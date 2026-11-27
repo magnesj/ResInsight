@@ -270,7 +270,8 @@ std::vector<double> RicMswTableDataTools::insertRequiredNodes( const std::vector
                                                                double                                        lastMD,
                                                                const std::vector<SegmentationInterval>&      intervals,
                                                                const std::vector<std::pair<double, double>>& singleSegmentRegions,
-                                                               std::vector<size_t>*                          ruleNodeToNode )
+                                                               std::vector<size_t>*                          ruleNodeToNode,
+                                                               const std::vector<std::pair<double, double>>& cellPieces )
 {
     const double tolerance = 1.0e-3;
 
@@ -297,7 +298,14 @@ std::vector<double> RicMswTableDataTools::insertRequiredNodes( const std::vector
     };
 
     // A rule node is dropped if a required depth is closer than the min length of its segmentation interval (the
-    // tolerance if there is no min length), or if its single segment region contains a required depth
+    // tolerance if there is no min length), if its single segment region contains a required depth, or if it is the
+    // centre of a cell piece with the outlet or a required depth at both ends
+    const auto isBoundary = [&]( double md )
+    {
+        return std::abs( md - outletMD ) <= tolerance ||
+               std::ranges::any_of( required, [&]( double r ) { return std::abs( r - md ) <= tolerance; } );
+    };
+
     std::vector<bool> keepRuleNode( nodes.size(), true );
     for ( size_t i = 0; i < nodes.size(); ++i )
     {
@@ -307,7 +315,13 @@ std::vector<double> RicMswTableDataTools::insertRequiredNodes( const std::vector
         const auto*  region      = regionContaining( nodeMD );
         const bool   closeToReq  = std::ranges::any_of( required, [&]( double md ) { return std::abs( md - nodeMD ) < minDistance; } );
         const bool regionHasReq  = region && std::ranges::any_of( required, [&]( double md ) { return regionContaining( md ) == region; } );
-        keepRuleNode[i]          = !closeToReq && !regionHasReq;
+        const bool pieceBetweenReq = !interval && std::ranges::any_of( cellPieces,
+                                                                       [&]( const std::pair<double, double>& piece )
+                                                                       {
+                                                                           return nodeMD > piece.first && nodeMD < piece.second &&
+                                                                                  isBoundary( piece.first ) && isBoundary( piece.second );
+                                                                       } );
+        keepRuleNode[i]            = !closeToReq && !regionHasReq && !pieceBetweenReq;
     }
 
     std::vector<double> result = required;

@@ -422,6 +422,24 @@ TEST( RicMswBranchBuilder, InsertRequiredNodes_DropsRuleNodesOfSingleSegmentRegi
     EXPECT_EQ( ( std::vector<size_t>{ 0, 4, 5 } ), mapping );
 }
 
+TEST( RicMswBranchBuilder, InsertRequiredNodes_DropsCentreNodeOfCellPieceBetweenRequiredDepths )
+{
+    // Pieces 0-20, 20-30 and 30-80 have centre nodes. The first starts at the outlet and ends at a required depth, the second
+    // is between required depths, the third ends at a depth that is not required.
+    const std::vector<double>                    nodes  = { 10.0, 25.0, 55.0 };
+    const std::vector<std::pair<double, double>> pieces = { { 0.0, 20.0 }, { 20.0, 30.0 }, { 30.0, 80.0 } };
+
+    std::vector<size_t> mapping;
+    EXPECT_EQ( ( std::vector<double>{ 20.0, 30.0, 55.0 } ),
+               RicMswTableDataTools::insertRequiredNodes( nodes, { 20.0, 30.0 }, 0.0, 80.0, {}, {}, &mapping, pieces ) );
+    EXPECT_EQ( ( std::vector<size_t>{ 0, 0, 2 } ), mapping );
+
+    // A segmentation interval governs its nodes, so the node is kept
+    const std::vector<RicMswTableDataTools::SegmentationInterval> intervals = { { 20.0, 30.0, std::nullopt, std::nullopt, 10.0 } };
+    EXPECT_EQ( ( std::vector<double>{ 20.0, 25.0, 30.0, 55.0 } ),
+               RicMswTableDataTools::insertRequiredNodes( { 25.0, 55.0 }, { 20.0, 30.0 }, 0.0, 80.0, intervals, {}, nullptr, pieces ) );
+}
+
 //==================================================================================================
 // Segment span tests
 //==================================================================================================

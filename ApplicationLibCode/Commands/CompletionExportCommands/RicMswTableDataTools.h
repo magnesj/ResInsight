@@ -100,6 +100,9 @@ std::vector<double> collapseNodesOutsidePerforations( const std::vector<double>&
 ///  - a required depth is closer than the min length of the segmentation interval it is inside (the
 ///    tolerance if there is no min length)
 ///  - it is inside a single segment region (exclusive bounds) that contains a required depth
+///  - it is inside a cell piece (exclusive bounds) that starts and ends at the outlet or a required
+///    depth, and no segmentation interval applies to it. The piece is then covered by the nodes at
+///    its ends, instead of an extra node in the middle.
 /// If ruleNodeToNode is given, it is set to the index in the returned nodes of the node serving each
 /// rule node: the rule node itself, or for a dropped rule node the nearest required depth (inside its
 /// single segment region if it has one).
@@ -110,7 +113,8 @@ std::vector<double> insertRequiredNodes( const std::vector<double>&             
                                          double                                        lastMD,
                                          const std::vector<SegmentationInterval>&      intervals            = {},
                                          const std::vector<std::pair<double, double>>& singleSegmentRegions = {},
-                                         std::vector<size_t>*                          ruleNodeToNode       = nullptr );
+                                         std::vector<size_t>*                          ruleNodeToNode       = nullptr,
+                                         const std::vector<std::pair<double, double>>& cellPieces           = {} );
 
 //--------------------------------------------------------------------------------------------------
 /// Index of the nearest node upstream of md, i.e. the node with the largest MD not greater than md.

@@ -596,7 +596,8 @@ RigMswBranch buildMainBoreBranch( const RimWellPath*                            
                                                            cellPieces.back().second,
                                                            segmentationSettings.intervals,
                                                            singleSegmentRegions,
-                                                           &ruleNodeToNode );
+                                                           &ruleNodeToNode,
+                                                           cellPieces );
 
         std::vector<bool> servesPiece( nodes.size(), false );
         for ( auto& span : spans )

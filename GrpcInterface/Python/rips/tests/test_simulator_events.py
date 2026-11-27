@@ -3550,9 +3550,13 @@ class TestSimulatorEventsIntegration:
                 lateral_outlet = outlet
         assert lateral_outlet == 1
 
-        main_mds = [md for branch, md in nodes.values() if branch == 1]
-        assert 3600.0 in main_mds
-        assert 3610.0 in main_mds
+        main_mds = [md for branch, md in nodes.values() if branch == 1 and md <= 3610.0]
+        lateral_mds = [
+            md for branch, md in nodes.values() if branch != 1 and md <= 3610.0
+        ]
+        # Nodes are only placed at the depths from the events, not in the middle of the intervals
+        assert main_mds == [3600.0, 3610.0]
+        assert lateral_mds == [3600.0, 3610.0]
 
     def test_apply_unknown_well_warns_and_applies_nothing(
         self, project_with_case_and_wells
