@@ -228,7 +228,7 @@ The segment lengths control the MSW segmentation of the interval. Lengths must b
 
 Applying a SEGMENT event also sets the well's segment *Reference MD Type* to *User Defined*, with *User Defined Reference MD* set to the start MD of the first (shallowest) segment interval. This value is written as `TOP_LENGTH` in `WELSEGS`.
 
-The `MDSTART` and `MDEND` values of PERFORATION and SEGMENT events, and the tie-in MD of a lateral, are exported unmodified as segment node depths in `WELSEGS`. These nodes are added to the nodes at the cell centres and the nodes placed by the segment lengths. A lateral is connected to the segment node at its tie-in MD. Depths above the top of the branch or below its last cell are not added.
+The `MDSTART` and `MDEND` values of PERFORATION and SEGMENT events, and the tie-in MD of a lateral, are exported unmodified as segment node depths in `WELSEGS`. These nodes are added to the nodes at the cell centres and the nodes placed by the segment lengths. A lateral is connected to the segment node at its tie-in MD. If the tie-in is above the first segment of the parent branch, `TOP_LENGTH` is moved up to the tie-in MD, and the lateral is connected to the first segment of the parent. A node is not added at the centre of a cell piece that is bounded by such depths on both sides, for example 3605 between 3600 and 3610, unless the piece is inside a segment interval with segment length settings. Depths above the top of the branch or below its last cell are not added.
 
 **VALVE** → `add_valve_event` (requires an existing perforation at the MD)
 
