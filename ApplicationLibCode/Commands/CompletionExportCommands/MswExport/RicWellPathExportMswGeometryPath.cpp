@@ -313,15 +313,23 @@ RigMswWellExportData buildMswWellExportData( RimEclipseCase*                    
 
     auto cellIntersections = RicWellPathExportMswTableData::generateCellSegments( eclipseCase, wellPath );
     double initialMD = RicWellPathExportMswTableData::computeIntitialMeasuredDepth( eclipseCase, wellPath, mswParameters, cellIntersections );
-    double initialTVD = -wellPath->wellPathGeometry()->interpolatedPointAlongWellPath( initialMD ).z();
 
     auto filteredIntersections =
         RicWellPathExportMswTableData::filterIntersections( cellIntersections, initialMD, wellPath->wellPathGeometry(), eclipseCase );
 
+    // A lateral tied in above the first segment is connected to the well heel, which is moved up to the tie-in so that the
+    // connection depth is explicit. The cells above the initial MD still give no segments.
+    double heelMD = initialMD;
+    for ( const auto* childWellPath : RicWellPathExportMswTableData::wellPathsWithTieIn( wellPath ) )
+    {
+        heelMD = std::min( heelMD, childWellPath->wellPathTieIn()->tieInMeasuredDepth() );
+    }
+    const double heelTVD = -wellPath->wellPathGeometry()->interpolatedPointAlongWellPath( heelMD ).z();
+
     WelsegsHeader header;
     header.well               = wellPath->completionSettings()->wellNameForExport().toStdString();
-    header.topLength          = initialMD;
-    header.topDepth           = initialTVD;
+    header.topLength          = heelMD;
+    header.topDepth           = heelTVD;
     header.infoType           = infoType;
     header.pressureComponents = wellPath->completionSettings()->pressureDrop().text().toStdString();
 
@@ -372,8 +380,8 @@ RigMswWellExportData buildMswWellExportData( RimEclipseCase*                    
                                                                     perforationIntervals,
                                                                     valvedIntervals,
                                                                     infoType,
-                                                                    initialMD,
-                                                                    initialTVD,
+                                                                    heelMD,
+                                                                    heelTVD,
                                                                     lateralBranchNumber,
                                                                     segmentNumber,
                                                                     1, // outlet = heel (segment 1)
@@ -453,9 +461,10 @@ RigMswWellExportData buildMswWellExportData( RimEclipseCase*                    
     std::vector<RigMswBranch> lateralBranches;
     for ( auto* childWellPath : RicWellPathExportMswTableData::wellPathsWithTieIn( wellPath ) )
     {
-        const int childOutlet =
-            RicMswBranchBuilder::findOutletSegmentForMD( cellSegMap, childWellPath->wellPathTieIn()->branchValveMeasuredDepth() );
-        auto childBranches = buildLateralBranches( eclipseCase,
+        // A lateral tied in at the heel is connected to the heel segment, as no node is placed at the heel
+        const double tieInMD       = childWellPath->wellPathTieIn()->branchValveMeasuredDepth();
+        const int    childOutlet   = tieInMD <= heelMD + 1.0e-3 ? 1 : RicMswBranchBuilder::findOutletSegmentForMD( cellSegMap, tieInMD );
+        auto         childBranches = buildLateralBranches( eclipseCase,
                                                    childWellPath,
                                                    mainGrid,
                                                    childOutlet,
