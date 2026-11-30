@@ -26,6 +26,8 @@
 #include "RiaStdStringTools.h"
 #include "RiaTextStringTools.h"
 #include "RigStatisticsTools.h"
+#include "RiuGuiTheme.h"
+
 #include "RiuMessageDialog.h"
 #include "Summary/Ensemble/RimSummaryEnsembleParameterCollection.h"
 #include "Summary/RiaSummaryAddressAnalyzer.h"
@@ -1001,6 +1003,30 @@ void RimSummaryEnsemble::fieldChangedByUi( const caf::PdmFieldHandle* changedFie
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+std::optional<cvf::Color3f> RimSummaryEnsemble::customColor() const
+{
+    return std::nullopt;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimSummaryEnsemble::onCustomColorChanged()
+{
+    updateConnectedEditors();
+
+    auto color = customColor();
+    if ( !color ) return;
+
+    for ( auto curveSet : objectsWithReferringPtrFieldsOfType<RimEnsembleCurveSet>() )
+    {
+        if ( curveSet->summaryEnsemble() == this ) curveSet->setColorAndUpdateCurves( *color );
+    }
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 void RimSummaryEnsemble::onCaseNameChanged( const SignalEmitter* emitter )
 {
     caseNameChanged.send();
@@ -1097,9 +1123,26 @@ void RimSummaryEnsemble::defineUiTreeOrdering( caf::PdmUiTreeOrdering& uiTreeOrd
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+void RimSummaryEnsemble::editCustomColor()
+{
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 std::vector<caf::PdmUiTreeViewItemTag> RimSummaryEnsemble::treeItemTags()
 {
     std::vector<caf::PdmUiTreeViewItemTag> tags;
+
+    if ( auto color = customColor() )
+    {
+        auto tag     = caf::PdmUiTreeViewItemTag::create();
+        tag.icon     = RimCurveStyleRule::swatchIcon( *color );
+        tag.position = caf::PdmUiTreeViewItemTag::Position::AT_END;
+        tag.toolTip  = "Ensemble color. Click to change";
+        tag.clicked  = [this]( size_t ) { editCustomColor(); };
+        tags.push_back( tag );
+    }
 
     if ( m_includeInAutoReload() )
     {

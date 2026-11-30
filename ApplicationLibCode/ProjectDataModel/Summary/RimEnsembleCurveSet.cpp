@@ -345,6 +345,8 @@ void RimEnsembleCurveSet::setColorAndUpdateCurves( cvf::Color3f color )
 {
     setColor( color );
     updateCurveColors();
+    updateAllTextInPlot();
+    updateConnectedEditors();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -884,6 +886,11 @@ void RimEnsembleCurveSet::setSummaryEnsemble( RimSummaryEnsemble* sumCaseCollect
 {
     m_yValuesSummaryEnsemble = sumCaseCollection;
     m_xAddressSelector->setEnsemble( sumCaseCollection );
+
+    if ( sumCaseCollection )
+    {
+        if ( auto color = sumCaseCollection->customColor() ) setColor( *color );
+    }
 }
 
 //--------------------------------------------------------------------------------------------------

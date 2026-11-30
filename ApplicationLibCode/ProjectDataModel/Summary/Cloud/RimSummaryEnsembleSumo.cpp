@@ -189,6 +189,31 @@ void RimSummaryEnsembleSumo::setSumoDataSource( RimSumoDataSource* sumoDataSourc
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+RimSumoDataSource* RimSummaryEnsembleSumo::sumoDataSource() const
+{
+    return m_sumoDataSource();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::optional<cvf::Color3f> RimSummaryEnsembleSumo::customColor() const
+{
+    if ( auto dataSource = m_sumoDataSource() ) return dataSource->customColor();
+    return std::nullopt;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimSummaryEnsembleSumo::editCustomColor()
+{
+    if ( auto dataSource = m_sumoDataSource() ) dataSource->editCustomColor();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 std::string RimSummaryEnsembleSumo::unitName( const RifEclipseSummaryAddress& resultAddress )
 {
     if ( !m_sumoDataSource() ) return {};
