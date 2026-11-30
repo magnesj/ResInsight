@@ -12,6 +12,7 @@
     }
   ],
   "overlay-ports": [
-    "ThirdParty/vcpkg-overlay-ports/thrift"
+    "ThirdParty/vcpkg-overlay-ports/thrift",
+    "ThirdParty/vcpkg-overlay-ports/tomlplusplus"
   ]
 }
