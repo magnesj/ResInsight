@@ -527,11 +527,9 @@ RigMswBranch buildMainBoreBranch( const RimWellPath*                            
     }
 
     const double        firstPieceMD = cellPieces.empty() ? heelMD : cellPieces.front().first;
-    std::vector<double> nodes        = RicMswTableDataTools::placeSegmentNodes( firstPieceMD,
-                                                                         candidateNodes,
-                                                                         segmentationSettings.intervals,
-                                                                         cellPieces.empty() ? heelMD : cellPieces.back().second,
-                                                                         firstPieceMD );
+    const double        lastPieceMD  = cellPieces.empty() ? heelMD : cellPieces.back().second;
+    std::vector<double> nodes =
+        RicMswTableDataTools::placeSegmentNodes( firstPieceMD, candidateNodes, segmentationSettings.intervals, lastPieceMD, firstPieceMD );
 
     const double inf                = std::numeric_limits<double>::infinity();
     double       firstPerforationMD = inf;
