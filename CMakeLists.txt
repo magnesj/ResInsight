@@ -860,7 +860,8 @@ list(APPEND THIRD_PARTY_LIBRARIES surfio_lib)
 # toml++
 # ##############################################################################
 
-add_subdirectory(ThirdParty/tomlplusplus)
+find_package(tomlplusplus CONFIG REQUIRED)
+list(APPEND THIRD_PARTY_LIBRARIES tomlplusplus::tomlplusplus)
 
 # ##############################################################################
 # spdlog and fast_float

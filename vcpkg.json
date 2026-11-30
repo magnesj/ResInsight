@@ -11,7 +11,8 @@
         "fast-float",
         "spdlog",
         "pugixml",
-        "nanoflann"
+        "nanoflann",
+        "tomlplusplus"
     ],
     "overrides": [
         {
