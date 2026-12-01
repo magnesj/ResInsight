@@ -40,6 +40,9 @@
 #include "RimSummaryPlot.h"
 
 #include "RiuPlotCurve.h"
+#include "RiuPlotMainWindowTools.h"
+
+#include "cafPdmUiLabel.h"
 
 #include <arrow/type_fwd.h>
 #include <arrow/util/key_value_metadata.h>
@@ -880,49 +883,21 @@ void RimSummaryEnsembleSumo::buildMetaData()
 //--------------------------------------------------------------------------------------------------
 void RimSummaryEnsembleSumo::defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering )
 {
-    uiOrdering.add( &m_sumoDataSource );
+    if ( m_sumoDataSource() )
+    {
+        auto* label = uiOrdering.addNewLabel(
+            QString( "Ensemble Data Source: <a href=\"dummy\">%1</a>" ).arg( m_sumoDataSource()->name().toHtmlEscaped() ) );
+        label->setLinkActivatedCallback(
+            [this]( const QString& )
+            {
+                if ( m_sumoDataSource() ) RiuPlotMainWindowTools::selectAsCurrentItem( m_sumoDataSource() );
+            } );
+    }
 
     auto nameGroup = uiOrdering.addNewGroup( "Name" );
     RimSummaryEnsemble::defineUiOrdering( uiConfigName, *nameGroup );
 
     uiOrdering.skipRemainingFields();
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-QList<caf::PdmOptionItemInfo> RimSummaryEnsembleSumo::calculateValueOptions( const caf::PdmFieldHandle* fieldNeedingOptions )
-{
-    QList<caf::PdmOptionItemInfo> options;
-    if ( fieldNeedingOptions == &m_sumoDataSource )
-    {
-        for ( const auto& sumoDataSource : RimCloudDataSourceCollection::instance()->sumoDataSources() )
-        {
-            options.push_back( { sumoDataSource->name(), sumoDataSource } );
-        }
-    }
-
-    return options;
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-void RimSummaryEnsembleSumo::fieldChangedByUi( const caf::PdmFieldHandle* changedField, const QVariant& oldValue, const QVariant& newValue )
-{
-    RimSummaryEnsemble::fieldChangedByUi( changedField, oldValue, newValue );
-
-    if ( changedField == &m_sumoDataSource )
-    {
-        clearCachedData();
-        updateResultAddresses();
-        RiaSummaryTools::updateSummaryEnsembleNames();
-        buildMetaData();
-
-        updateConnectedEditors();
-
-        RiaSummaryTools::updateConnectedPlots( this );
-    }
 }
 
 //--------------------------------------------------------------------------------------------------
