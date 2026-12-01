@@ -1016,11 +1016,24 @@ void RimSummaryEnsemble::onCustomColorChanged()
     updateConnectedEditors();
 
     auto color = customColor();
-    if ( !color ) return;
 
     for ( auto curveSet : objectsWithReferringPtrFieldsOfType<RimEnsembleCurveSet>() )
     {
-        if ( curveSet->summaryEnsemble() == this ) curveSet->setColorAndUpdateCurves( *color );
+        if ( curveSet->summaryEnsemble() != this ) continue;
+
+        if ( color )
+        {
+            curveSet->setColorAndUpdateCurves( *color );
+        }
+        else if ( auto plot = curveSet->firstAncestorOrThisOfType<RimSummaryPlot>() )
+        {
+            // Without a custom color the curve set gets a color of its own, as it would when added to the plot
+            if ( RimEnsembleCurveSetColorManager::hasSameColorForAllRealizationCurves( curveSet->colorMode() ) )
+            {
+                plot->applyDefaultCurveAppearances( std::vector<RimEnsembleCurveSet*>{ curveSet } );
+                curveSet->setColorAndUpdateCurves( curveSet->color() );
+            }
+        }
     }
 }
 

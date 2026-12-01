@@ -118,10 +118,7 @@ void RiuSumoEnsembleManagementDialog::populate()
         auto* colorItem = new QTableWidgetItem();
         colorItem->setFlags( colorItem->flags() & ~Qt::ItemIsEditable );
         colorItem->setToolTip( "Double-click to change the color" );
-        if ( auto color = ds->customColor() )
-        {
-            colorItem->setBackground( RiaColorTools::toQColor( *color ) );
-        }
+        colorItem->setBackground( RiaColorTools::toQColor( ds->color() ) );
         m_table->setItem( row, ColColor, colorItem );
 
         addReadOnly( ColAsset, ds->assetName() );
@@ -200,7 +197,7 @@ void RiuSumoEnsembleManagementDialog::onCellDoubleClicked( int row, int column )
     auto* ds = dataSourceForRow( row );
     if ( !ds ) return;
 
-    const QColor initial = ds->customColor() ? RiaColorTools::toQColor( *ds->customColor() ) : Qt::gray;
+    const QColor initial = RiaColorTools::toQColor( ds->color() );
     const QColor chosen  = QColorDialog::getColor( initial, this, "Ensemble Color" );
     if ( !chosen.isValid() ) return;
 

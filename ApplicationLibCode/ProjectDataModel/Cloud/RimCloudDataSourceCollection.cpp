@@ -168,7 +168,7 @@ cvf::Color3f nextEnsembleColor( const std::vector<RimSumoDataSource*>& dataSourc
     std::vector<cvf::Color3ub> usedColors;
     for ( auto dataSource : dataSources )
     {
-        if ( auto color = dataSource->customColor() ) usedColors.push_back( cvf::Color3ub( *color ) );
+        usedColors.push_back( cvf::Color3ub( dataSource->color() ) );
     }
 
     for ( size_t i = 0; i < palette.size(); i++ )
@@ -193,11 +193,6 @@ void RimCloudDataSourceCollection::createEnsemblesFromSelectedDataSources( const
         RimSummaryEnsembleSumo* ensemble = new RimSummaryEnsembleSumo();
         ensemble->setUsePathKey1( true );
         ensemble->setSumoDataSource( dataSource );
-
-        if ( !dataSource->customColor() )
-        {
-            dataSource->setCustomColor( nextEnsembleColor( RimCloudDataSourceCollection::instance()->sumoDataSources() ) );
-        }
 
         sumCaseMainColl->addEnsemble( ensemble );
         ensemble->loadDataAndUpdate();
@@ -524,6 +519,7 @@ RimSumoDataSource* RimCloudDataSourceCollection::addDataSource( const QString&  
     }
 
     dataSource->updateName();
+    dataSource->setCustomColor( nextEnsembleColor( sumoDataSources() ) );
 
     m_sumoDataSources.push_back( dataSource );
 

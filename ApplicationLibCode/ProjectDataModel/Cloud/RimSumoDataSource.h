@@ -90,7 +90,10 @@ public:
 
     bool doComputeMobileVolumeWeightedMean() const;
 
-    // The color shared by the ensembles made from this data source. Not set until a color is picked or assigned.
+    // The color shared by the ensembles made from this data source
+    cvf::Color3f color() const;
+
+    // The color, only when the custom color is enabled. This is the color the summary plots use.
     std::optional<cvf::Color3f> customColor() const;
     void                        setCustomColor( const cvf::Color3f& color );
     void                        editCustomColor();
@@ -132,5 +135,5 @@ private:
     caf::PdmField<bool>                 m_doComputeMobileVolumeWeightedMean;
 
     caf::PdmField<cvf::Color3f> m_color;
-    caf::PdmField<bool>         m_hasCustomColor;
+    caf::PdmField<bool>         m_useCustomColor;
 };
