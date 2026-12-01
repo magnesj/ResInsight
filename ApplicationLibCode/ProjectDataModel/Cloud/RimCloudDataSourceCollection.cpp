@@ -23,6 +23,7 @@
 #include "Cloud/RiaCloudApiService.h"
 #include "RiaApplication.h"
 #include "RiaColorTables.h"
+#include "RicDeleteSummaryCaseCollectionFeature.h"
 #include "Summary/RiaSummaryPlotTools.h"
 #include "Summary/RiaSummaryTools.h"
 
@@ -567,12 +568,16 @@ void RimCloudDataSourceCollection::removeDataSource( RimSumoDataSource* dataSour
     const auto ensembles = dependentEnsembles( dataSource );
 
     std::vector<caf::PdmObjectHandle*> toDelete;
+    std::set<caf::PdmObjectHandle*>    ownersToUpdate;
     for ( auto ensemble : ensembles )
     {
         caf::SelectionManager::instance()->removeObjectFromAllSelections( ensemble );
 
         if ( auto summaryEnsemble = dynamic_cast<RimSummaryEnsembleSumo*>( ensemble ) )
         {
+            // Remove the curves of the realization cases from the plots, as when deleting a summary ensemble
+            RicDeleteSummaryCaseCollectionFeature::deleteSummaryCaseCollection( summaryEnsemble );
+
             if ( auto mainColl = summaryEnsemble->firstAncestorOrThisOfType<RimSummaryCaseMainCollection>() )
             {
                 mainColl->removeEnsemble( summaryEnsemble );
@@ -582,6 +587,7 @@ void RimCloudDataSourceCollection::removeDataSource( RimSumoDataSource* dataSour
         }
         else if ( auto parentField = ensemble->parentField() )
         {
+            if ( auto owner = parentField->ownerObject() ) ownersToUpdate.insert( owner );
             parentField->removeChild( ensemble );
             toDelete.push_back( ensemble );
         }
@@ -593,6 +599,10 @@ void RimCloudDataSourceCollection::removeDataSource( RimSumoDataSource* dataSour
     // Update the tree while the detached objects are alive, then delete them
     RiaSummaryTools::updateSummaryEnsembleNames();
     if ( auto mainColl = RiaSummaryTools::summaryCaseMainCollection() ) mainColl->updateConnectedEditors();
+    for ( auto owner : ownersToUpdate )
+    {
+        if ( auto pdmObject = dynamic_cast<caf::PdmObject*>( owner ) ) pdmObject->updateConnectedEditors();
+    }
     updateConnectedEditors();
 
     for ( auto obj : toDelete )

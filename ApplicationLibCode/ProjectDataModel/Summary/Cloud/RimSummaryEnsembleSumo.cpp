@@ -283,7 +283,8 @@ void RimSummaryEnsembleSumo::updateName( const std::set<QString>& existingEnsemb
     if ( m_sumoDataSource() )
     {
         auto mainCollection = firstAncestorOrThisOfType<RimSummaryCaseMainCollection>();
-        bool isOnlyEnsemble = mainCollection && mainCollection->summaryEnsembles().size() == 1;
+        // A name given to the data source by the user wins over the short name of a lone ensemble
+        bool isOnlyEnsemble = mainCollection && mainCollection->summaryEnsembles().size() == 1 && m_sumoDataSource()->customName().isEmpty();
 
         candidateName = isOnlyEnsemble ? m_sumoDataSource()->ensembleName() : m_sumoDataSource()->name();
     }

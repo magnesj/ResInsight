@@ -1222,6 +1222,17 @@ void RimSummaryPlot::applyDefaultCurveAppearances( std::vector<RimEnsembleCurveS
         }
     }
 
+    // Reserve the colors of the ensembles with a custom color, so no other ensemble is given the same default color
+    for ( auto curveSet : ensembleCurvesToUpdate )
+    {
+        if ( curveSet->summaryAddressY().isHistoryVector() ) continue;
+
+        if ( auto ensemble = curveSet->summaryEnsemble() )
+        {
+            if ( auto ensembleColor = ensemble->customColor() ) usedColors.push_back( RiaColorTools::toQColor( *ensembleColor ) );
+        }
+    }
+
     for ( auto curveSet : ensembleCurvesToUpdate )
     {
         cvf::Color3f curveColor = cvf::Color3f::ORANGE;

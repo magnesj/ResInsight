@@ -119,4 +119,7 @@ private:
 
     int  m_pendingRequests;
     bool m_updatingList;
+
+    // Cases whose ensemble names have been asked for. A case answered with nothing is not asked again until Refresh.
+    std::set<QString> m_requestedEnsembleNames;
 };

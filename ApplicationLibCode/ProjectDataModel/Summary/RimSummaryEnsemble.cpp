@@ -1019,7 +1019,7 @@ void RimSummaryEnsemble::onCustomColorChanged()
 
     for ( auto curveSet : objectsWithReferringPtrFieldsOfType<RimEnsembleCurveSet>() )
     {
-        if ( curveSet->summaryEnsemble() != this ) continue;
+        if ( curveSet->summaryEnsemble() != this || curveSet->summaryAddressY().isHistoryVector() ) continue;
 
         if ( color )
         {

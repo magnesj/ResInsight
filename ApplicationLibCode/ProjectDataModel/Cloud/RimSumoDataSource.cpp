@@ -94,9 +94,11 @@ RimSumoDataSource::RimSumoDataSource()
                        "properties for every realization." );
 
     CAF_PDM_InitField( &m_color, "EnsembleColor", RiaColorTools::textColor3f(), "Ensemble Color" );
+    // Off for data sources read from older project files, which have no color. Data sources added to the collection
+    // get a palette color and enable it, see RimCloudDataSourceCollection::addDataSource
     CAF_PDM_InitField( &m_useCustomColor,
                        "UseCustomColor",
-                       true,
+                       false,
                        "Use Color in All Plots",
                        "",
                        "Use the color of this data source for its ensemble in all summary plots. When off, each plot picks its own "

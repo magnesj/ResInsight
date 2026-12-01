@@ -280,6 +280,7 @@ void RiuSumoEnsembleSelectionDialog::loadCases( bool forceRefresh )
     // Switching asset while a request is out lets that one finish into the cache, and it is only shown if it
     // is still the asset in view
     m_model.setCases( {} );
+    currentCaseChanged();
     m_pendingRequests++;
     updateStatus();
 
@@ -325,6 +326,15 @@ void RiuSumoEnsembleSelectionDialog::showCases( const QString& assetName )
 void RiuSumoEnsembleSelectionDialog::refresh()
 {
     m_cache.clearEnsembleNames();
+    m_requestedEnsembleNames.clear();
+
+    // Without assets there is no asset to reload the cases of, so start over from the assets
+    if ( m_assetCombo->count() == 0 )
+    {
+        loadAssets();
+        return;
+    }
+
     loadCases( true );
 }
 
@@ -360,8 +370,9 @@ void RiuSumoEnsembleSelectionDialog::currentCaseChanged()
             {
                 names = *cached;
             }
-            else
+            else if ( !m_requestedEnsembleNames.contains( caseId ) )
             {
+                m_requestedEnsembleNames.insert( caseId );
                 m_pendingRequests++;
                 updateStatus();
 
@@ -373,8 +384,16 @@ void RiuSumoEnsembleSelectionDialog::currentCaseChanged()
                         if ( !self ) return;
                         self->m_pendingRequests--;
                         if ( !ensembleNames.empty() ) self->m_cache.setEnsembleNames( caseId, ensembleNames );
-                        if ( self->currentCaseId() == caseId ) self->currentCaseChanged();
                         self->updateStatus();
+
+                        // Queued, as the answer can arrive while the list is being rebuilt
+                        QMetaObject::invokeMethod(
+                            self,
+                            [self, caseId]()
+                            {
+                                if ( self && self->currentCaseId() == caseId ) self->currentCaseChanged();
+                            },
+                            Qt::QueuedConnection );
                     },
                     this );
             }
@@ -425,7 +444,10 @@ void RiuSumoEnsembleSelectionDialog::ensembleItemChanged( QListWidgetItem* item 
 {
     if ( m_updatingList || !item ) return;
 
-    m_model.setEnsembleSelected( currentCaseId(), item->text(), item->checkState() == Qt::Checked );
+    const QString caseId = currentCaseId();
+    if ( caseId.isEmpty() ) return;
+
+    m_model.setEnsembleSelected( caseId, item->text(), item->checkState() == Qt::Checked );
     updateEnsembleButtons();
 }
 
