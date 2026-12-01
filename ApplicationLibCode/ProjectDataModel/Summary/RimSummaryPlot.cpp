@@ -3221,7 +3221,7 @@ void RimSummaryPlot::onPlotZoomed()
     }
 
     // Disable auto value for min/max fields
-    for ( auto p : plotAxes( RimPlotAxisProperties::Orientation::ANY ) )
+    for ( auto p : plotAxes() )
     {
         p->enableAutoValueMinMax( false );
     }
@@ -3643,7 +3643,7 @@ std::vector<RimPlotAxisPropertiesInterface*> RimSummaryPlot::allPlotAxes() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::vector<RimPlotAxisProperties*> RimSummaryPlot::plotAxes( RimPlotAxisProperties::Orientation orientation ) const
+std::vector<RimPlotAxisProperties*> RimSummaryPlot::plotAxes( std::optional<RiaDefines::Orientation> orientation ) const
 {
     std::vector<RimPlotAxisProperties*> axisProps;
     for ( const auto& ap : m_axisPropertiesArray )
@@ -3651,13 +3651,8 @@ std::vector<RimPlotAxisProperties*> RimSummaryPlot::plotAxes( RimPlotAxisPropert
         auto plotAxisProp = dynamic_cast<RimPlotAxisProperties*>( ap.p() );
         if ( !plotAxisProp ) continue;
 
-        if ( ( orientation == RimPlotAxisProperties::Orientation::ANY ) ||
-             ( orientation == RimPlotAxisProperties::Orientation::VERTICAL && plotAxisProp->plotAxis().isVertical() ) )
-        {
-            axisProps.push_back( plotAxisProp );
-        }
-        else if ( ( orientation == RimPlotAxisProperties::Orientation::ANY ) ||
-                  ( orientation == RimPlotAxisProperties::Orientation::HORIZONTAL && plotAxisProp->plotAxis().isHorizontal() ) )
+        if ( !orientation.has_value() || ( *orientation == RiaDefines::Orientation::VERTICAL && plotAxisProp->plotAxis().isVertical() ) ||
+             ( *orientation == RiaDefines::Orientation::HORIZONTAL && plotAxisProp->plotAxis().isHorizontal() ) )
         {
             axisProps.push_back( plotAxisProp );
         }

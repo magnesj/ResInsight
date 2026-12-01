@@ -51,7 +51,6 @@ public:
     void setAddress( const RifEclipseSummaryAddress& address );
     void setResamplingPeriod( RiaDefines::DateTimePeriodEnum resampling );
     void setPlotAxisProperties( RimPlotAxisPropertiesInterface* plotAxisProperties );
-    void setAxisOrientation( RimPlotAxisProperties::Orientation orientation );
 
     void setShowDataSource( bool enable );
     void setShowResampling( bool enable );
@@ -82,6 +81,4 @@ private:
     bool m_showDataSource;
     bool m_showResampling;
     bool m_showAxis;
-
-    RimPlotAxisProperties::Orientation m_plotAxisOrientation;
 };

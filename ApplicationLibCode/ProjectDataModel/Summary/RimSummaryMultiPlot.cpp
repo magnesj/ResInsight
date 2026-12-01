@@ -553,7 +553,7 @@ void RimSummaryMultiPlot::fieldChangedByUi( const caf::PdmFieldHandle* changedFi
         // The user has asked for a new computation of the Y axis range, release any user defined ranges
         for ( auto p : summaryPlots() )
         {
-            for ( auto axis : p->plotAxes( RimPlotAxisProperties::Orientation::VERTICAL ) )
+            for ( auto axis : p->plotAxes( RiaDefines::Orientation::VERTICAL ) )
             {
                 axis->setRangeUserDefined( false );
             }
@@ -988,7 +988,7 @@ void RimSummaryMultiPlot::syncAxisRanges()
 
     for ( auto p : summaryPlots() )
     {
-        for ( auto ax : p->plotAxes( RimPlotAxisProperties::Orientation::ANY ) )
+        for ( auto ax : p->plotAxes() )
         {
             ax->setAutoZoomIfNoCustomRangeIsSet();
         }
@@ -1002,7 +1002,7 @@ void RimSummaryMultiPlot::syncAxisRanges()
         // gather current min/max values for each category (axis label)
         for ( auto plot : summaryPlots() )
         {
-            for ( auto axis : plot->plotAxes( RimPlotAxisProperties::Orientation::ANY ) )
+            for ( auto axis : plot->plotAxes() )
             {
                 double minVal = axis->visibleRangeMin();
                 double maxVal = axis->visibleRangeMax();
@@ -1024,7 +1024,7 @@ void RimSummaryMultiPlot::syncAxisRanges()
         // set all plots to use the global min/max values for each category
         for ( auto plot : summaryPlots() )
         {
-            for ( auto axis : plot->plotAxes( RimPlotAxisProperties::Orientation::ANY ) )
+            for ( auto axis : plot->plotAxes() )
             {
                 auto [minVal, maxVal] = axisRanges[axis->objectName()];
                 if ( axis->isAxisInverted() ) std::swap( minVal, maxVal );
@@ -1207,7 +1207,7 @@ void RimSummaryMultiPlot::computeAggregatedAxisRange()
     {
         std::map<RiuPlotAxis, std::pair<double, double>> axisRanges;
 
-        for ( auto axis : plot->plotAxes( RimPlotAxisProperties::Orientation::ANY ) )
+        for ( auto axis : plot->plotAxes() )
         {
             for ( auto curve : plot->summaryCurves() )
             {
@@ -1273,7 +1273,7 @@ void RimSummaryMultiPlot::computeAggregatedAxisRange()
         }
 
         // set all plots to use the global min/max values for each category
-        for ( auto axis : plot->plotAxes( RimPlotAxisProperties::Orientation::ANY ) )
+        for ( auto axis : plot->plotAxes() )
         {
             auto [minVal, maxVal] = axisRanges[axis->plotAxis()];
             if ( RiaDefines::isVertical( axis->plotAxis().axis() ) && !std::isinf( minVal ) && !std::isinf( maxVal ) )
@@ -1344,7 +1344,7 @@ void RimSummaryMultiPlot::setAutoValueStatesForPlot( RimSummaryPlot* summaryPlot
     auto timeAxisProp = summaryPlot->timeAxisProperties();
     if ( timeAxisProp ) timeAxisProp->enableAutoValueForMajorTickmarkCount( enableAutoValueAppearance );
 
-    for ( auto plotAxis : summaryPlot->plotAxes( RimPlotAxisProperties::Orientation::ANY ) )
+    for ( auto plotAxis : summaryPlot->plotAxes() )
     {
         plotAxis->enableAutoValueMinMax( enableAutoValueMinMax );
         plotAxis->enableAutoValueForMajorTickmarkCount( enableAutoValueAppearance );
@@ -1405,7 +1405,7 @@ void RimSummaryMultiPlot::analyzePlotsAndAdjustAppearanceSettings()
                 timeAxisProp->setAutoValueForMajorTickmarkCount( tickMarkCount, notifyFieldChanged );
             }
 
-            for ( auto* axisProp : p->plotAxes( RimPlotAxisProperties::Orientation::ANY ) )
+            for ( auto* axisProp : p->plotAxes() )
             {
                 auto tickMarkCount = ( rowsPerPage() == 1 ) ? RimPlotAxisProperties::LegendTickmarkCount::TICKMARK_DEFAULT
                                                             : RimPlotAxisProperties::LegendTickmarkCount::TICKMARK_FEW;
@@ -1436,7 +1436,7 @@ void RimSummaryMultiPlot::analyzePlotsAndAdjustAppearanceSettings()
     {
         for ( auto p : summaryPlots() )
         {
-            for ( auto* axisProp : p->plotAxes( RimPlotAxisProperties::Orientation::ANY ) )
+            for ( auto* axisProp : p->plotAxes() )
             {
                 axisProp->computeAndSetAutoValueForScaleFactor();
                 axisProp->setShowUnitText( true );

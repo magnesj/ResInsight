@@ -32,6 +32,7 @@
 #include <QPointer>
 
 #include <memory>
+#include <optional>
 #include <vector>
 
 class RimHistogramCurve;
@@ -138,7 +139,7 @@ public:
 
     void onAxisSelected( RiuPlotAxis axis, bool toggle ) override;
 
-    std::vector<RimPlotAxisProperties*> plotAxes( RimPlotAxisProperties::Orientation orientation ) const;
+    std::vector<RimPlotAxisProperties*> plotAxes( std::optional<RiaDefines::Orientation> orientation = std::nullopt ) const;
 
     RimPlotAxisPropertiesInterface* axisPropertiesForPlotAxis( RiuPlotAxis plotAxis ) const;
     RimPlotAxisProperties*          addNewAxisProperties( RiaDefines::PlotAxis, const QString& name );

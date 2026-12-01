@@ -47,8 +47,6 @@ RimSummaryAddressSelector::RimSummaryAddressSelector()
     , m_showDataSource( true )
     , m_showResampling( true )
     , m_showAxis( true )
-    , m_plotAxisOrientation( RimPlotAxisProperties::Orientation::ANY )
-
 {
     CAF_PDM_InitFieldNoDefault( &m_summaryCase, "SummaryCase", "Case" );
     m_summaryCase.uiCapability()->setUiTreeChildrenHidden( true );
@@ -135,14 +133,6 @@ void RimSummaryAddressSelector::setShowResampling( bool enable )
 void RimSummaryAddressSelector::setShowAxis( bool enable )
 {
     m_showAxis = enable;
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-void RimSummaryAddressSelector::setAxisOrientation( RimPlotAxisProperties::Orientation orientation )
-{
-    m_plotAxisOrientation = orientation;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -294,7 +284,7 @@ QList<caf::PdmOptionItemInfo> RimSummaryAddressSelector::calculateValueOptions( 
         if ( auto plot = firstAncestorOrThisOfTypeAsserted<RimSummaryPlot>() )
         {
             QList<caf::PdmOptionItemInfo> options;
-            for ( auto axis : plot->plotAxes( m_plotAxisOrientation ) )
+            for ( auto axis : plot->plotAxes() )
             {
                 options.push_back( caf::PdmOptionItemInfo( axis->objectName(), axis ) );
             }
