@@ -297,7 +297,7 @@ QList<caf::PdmOptionItemInfo> RimHistogramCurve::calculateValueOptions( const ca
     {
         auto plot = firstAncestorOrThisOfTypeAsserted<RimHistogramPlot>();
 
-        for ( auto axis : plot->plotAxes( RimPlotAxisProperties::Orientation::VERTICAL ) )
+        for ( auto axis : plot->plotAxes( RiaDefines::Orientation::VERTICAL ) )
         {
             options.push_back( caf::PdmOptionItemInfo( axis->objectName(), axis ) );
         }
@@ -306,7 +306,7 @@ QList<caf::PdmOptionItemInfo> RimHistogramCurve::calculateValueOptions( const ca
     {
         auto plot = firstAncestorOrThisOfTypeAsserted<RimHistogramPlot>();
 
-        for ( auto axis : plot->plotAxes( RimPlotAxisProperties::Orientation::HORIZONTAL ) )
+        for ( auto axis : plot->plotAxes( RiaDefines::Orientation::HORIZONTAL ) )
         {
             options.push_back( caf::PdmOptionItemInfo( axis->objectName(), axis ) );
         }

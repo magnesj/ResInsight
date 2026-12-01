@@ -373,7 +373,7 @@ void RimHistogramMultiPlot::syncAxisRanges()
 
     for ( auto p : histogramPlots() )
     {
-        for ( auto ax : p->plotAxes( RimPlotAxisProperties::Orientation::ANY ) )
+        for ( auto ax : p->plotAxes() )
         {
             ax->setAutoZoomIfNoCustomRangeIsSet();
         }
@@ -385,7 +385,7 @@ void RimHistogramMultiPlot::syncAxisRanges()
     // gather current min/max values for each category (axis label)
     for ( auto plot : histogramPlots() )
     {
-        for ( auto axis : plot->plotAxes( RimPlotAxisProperties::Orientation::ANY ) )
+        for ( auto axis : plot->plotAxes() )
         {
             double minVal = axis->visibleRangeMin();
             double maxVal = axis->visibleRangeMax();
@@ -407,7 +407,7 @@ void RimHistogramMultiPlot::syncAxisRanges()
     // set all plots to use the global min/max values for each category
     for ( auto plot : histogramPlots() )
     {
-        for ( auto axis : plot->plotAxes( RimPlotAxisProperties::Orientation::ANY ) )
+        for ( auto axis : plot->plotAxes() )
         {
             auto [minVal, maxVal] = axisRanges[axis->objectName()];
             if ( axis->isAxisInverted() ) std::swap( minVal, maxVal );
@@ -450,7 +450,7 @@ void RimHistogramMultiPlot::analyzePlotsAndAdjustAppearanceSettings()
 
         for ( auto p : histogramPlots() )
         {
-            for ( auto* axisProp : p->plotAxes( RimPlotAxisProperties::Orientation::ANY ) )
+            for ( auto* axisProp : p->plotAxes() )
             {
                 auto tickMarkCount = ( rowsPerPage() == 1 ) ? RimPlotAxisProperties::LegendTickmarkCount::TICKMARK_DEFAULT
                                                             : RimPlotAxisProperties::LegendTickmarkCount::TICKMARK_FEW;
@@ -473,7 +473,7 @@ void RimHistogramMultiPlot::analyzePlotsAndAdjustAppearanceSettings()
     {
         for ( auto p : histogramPlots() )
         {
-            for ( auto* axisProp : p->plotAxes( RimPlotAxisProperties::Orientation::ANY ) )
+            for ( auto* axisProp : p->plotAxes() )
             {
                 axisProp->computeAndSetAutoValueForScaleFactor();
                 axisProp->setShowUnitText( true );
