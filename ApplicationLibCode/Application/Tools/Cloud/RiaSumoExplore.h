@@ -50,6 +50,7 @@ struct SumoCase
     QString latestDate;
     QString modelName;
     QString modelRevision;
+    int     ensembleCount = -1; // -1 when the service does not report it
 };
 
 //==================================================================================================

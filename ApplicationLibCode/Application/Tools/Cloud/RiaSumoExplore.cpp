@@ -179,6 +179,7 @@ std::vector<SumoCase> RiaSumoExplore::parseCases( const QByteArray& body )
         sumoCase.latestDate    = caseObj["latest_date"].toString();
         sumoCase.modelName     = caseObj["model_name"].toString();
         sumoCase.modelRevision = caseObj["model_revision"].toString();
+        sumoCase.ensembleCount = caseObj["ensemble_count"].toInt( -1 );
 
         cases.push_back( sumoCase );
     }

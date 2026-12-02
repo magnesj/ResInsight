@@ -177,7 +177,9 @@ QVariant RiuSumoCaseTableModel::data( const QModelIndex& idx, int role ) const
     {
         if ( role == Qt::DisplayRole )
         {
-            return QString::number( selectedEnsembles( sumoCase.caseId.get() ).size() );
+            const auto selected = selectedEnsembles( sumoCase.caseId.get() ).size();
+            return sumoCase.ensembleCount >= 0 ? QString( "%1/%2" ).arg( selected ).arg( sumoCase.ensembleCount )
+                                               : QString::number( selected );
         }
         if ( role == Qt::EditRole ) return static_cast<qulonglong>( selectedEnsembles( sumoCase.caseId.get() ).size() );
         return {};
