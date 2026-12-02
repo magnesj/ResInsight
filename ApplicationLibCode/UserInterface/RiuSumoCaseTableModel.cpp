@@ -153,8 +153,8 @@ QString RiuSumoCaseTableModel::columnText( const SumoCase& sumoCase, int column 
             return sumoCase.author;
         case Status:
             return sumoCase.status;
-        case Date:
-            return sumoCase.date;
+        case LatestDate:
+            return sumoCase.latestDate;
         case Model:
             return sumoCase.modelName;
         case Revision:
@@ -177,9 +177,7 @@ QVariant RiuSumoCaseTableModel::data( const QModelIndex& idx, int role ) const
     {
         if ( role == Qt::DisplayRole )
         {
-            const auto selected = selectedEnsembles( sumoCase.caseId.get() ).size();
-            const auto total    = sumoCase.ensembleNames.size();
-            return total > 0 ? QString( "%1/%2" ).arg( selected ).arg( total ) : QString::number( selected );
+            return QString::number( selectedEnsembles( sumoCase.caseId.get() ).size() );
         }
         if ( role == Qt::EditRole ) return static_cast<qulonglong>( selectedEnsembles( sumoCase.caseId.get() ).size() );
         return {};
@@ -198,7 +196,7 @@ QVariant RiuSumoCaseTableModel::headerData( int section, Qt::Orientation orienta
 {
     if ( orientation != Qt::Horizontal || role != Qt::DisplayRole ) return {};
 
-    static const char* headers[] = { "", "Case", "Description", "Author", "Status", "Date", "Model", "Revision" };
+    static const char* headers[] = { "Ensembles", "Case", "Description", "Author", "Status", "Last Changed", "Model", "Revision" };
     return section >= 0 && section < ColumnCount ? QString( headers[section] ) : QVariant();
 }
 

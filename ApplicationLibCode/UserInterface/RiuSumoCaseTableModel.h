@@ -43,7 +43,7 @@ public:
         Description,
         Author,
         Status,
-        Date,
+        LatestDate,
         Model,
         Revision,
         ColumnCount

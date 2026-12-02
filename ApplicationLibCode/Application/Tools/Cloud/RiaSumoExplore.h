@@ -44,13 +44,12 @@ struct SumoCase
     QString name;
 
     // Metadata from the cloud service. All of it is optional, an older service leaves it empty.
-    QString              author;
-    QString              status;
-    QString              description;
-    QString              date;
-    QString              modelName;
-    QString              modelRevision;
-    std::vector<QString> ensembleNames;
+    QString author;
+    QString status;
+    QString description;
+    QString latestDate;
+    QString modelName;
+    QString modelRevision;
 };
 
 //==================================================================================================

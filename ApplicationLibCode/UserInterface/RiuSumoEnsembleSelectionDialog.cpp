@@ -361,42 +361,37 @@ void RiuSumoEnsembleSelectionDialog::currentCaseChanged()
     const QString caseId = currentCaseId();
     if ( !caseId.isEmpty() )
     {
-        const auto current = m_proxy.mapToSource( m_caseView->selectionModel()->currentIndex() );
-
-        std::vector<QString> names = m_model.caseAt( current.row() ).ensembleNames;
-        if ( names.empty() )
+        std::vector<QString> names;
+        if ( const auto* cached = m_cache.ensembleNames( caseId ) )
         {
-            if ( const auto* cached = m_cache.ensembleNames( caseId ) )
-            {
-                names = *cached;
-            }
-            else if ( !m_requestedEnsembleNames.contains( caseId ) )
-            {
-                m_requestedEnsembleNames.insert( caseId );
-                m_pendingRequests++;
-                updateStatus();
+            names = *cached;
+        }
+        else if ( !m_requestedEnsembleNames.contains( caseId ) )
+        {
+            m_requestedEnsembleNames.insert( caseId );
+            m_pendingRequests++;
+            updateStatus();
 
-                QPointer<RiuSumoEnsembleSelectionDialog> self( this );
-                m_connector.explore().ensembleNamesAsync(
-                    SumoCaseId( caseId ),
-                    [self, caseId]( const std::vector<QString>& ensembleNames )
-                    {
-                        if ( !self ) return;
-                        self->m_pendingRequests--;
-                        if ( !ensembleNames.empty() ) self->m_cache.setEnsembleNames( caseId, ensembleNames );
-                        self->updateStatus();
+            QPointer<RiuSumoEnsembleSelectionDialog> self( this );
+            m_connector.explore().ensembleNamesAsync(
+                SumoCaseId( caseId ),
+                [self, caseId]( const std::vector<QString>& ensembleNames )
+                {
+                    if ( !self ) return;
+                    self->m_pendingRequests--;
+                    if ( !ensembleNames.empty() ) self->m_cache.setEnsembleNames( caseId, ensembleNames );
+                    self->updateStatus();
 
-                        // Queued, as the answer can arrive while the list is being rebuilt
-                        QMetaObject::invokeMethod(
-                            self,
-                            [self, caseId]()
-                            {
-                                if ( self && self->currentCaseId() == caseId ) self->currentCaseChanged();
-                            },
-                            Qt::QueuedConnection );
-                    },
-                    this );
-            }
+                    // Queued, as the answer can arrive while the list is being rebuilt
+                    QMetaObject::invokeMethod(
+                        self,
+                        [self, caseId]()
+                        {
+                            if ( self && self->currentCaseId() == caseId ) self->currentCaseChanged();
+                        },
+                        Qt::QueuedConnection );
+                },
+                this );
         }
 
         // Selected ensembles the case list does not know of are kept visible, so they can be deselected

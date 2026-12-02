@@ -176,14 +176,9 @@ std::vector<SumoCase> RiaSumoExplore::parseCases( const QByteArray& body )
         sumoCase.author        = caseObj["user"].toString();
         sumoCase.status        = caseObj["status"].toString();
         sumoCase.description   = caseObj["description"].toString();
-        sumoCase.date          = caseObj["timestamp"].toString();
+        sumoCase.latestDate    = caseObj["latest_date"].toString();
         sumoCase.modelName     = caseObj["model_name"].toString();
         sumoCase.modelRevision = caseObj["model_revision"].toString();
-
-        for ( const QJsonValue& ensembleName : caseObj["ensemble_names"].toArray() )
-        {
-            sumoCase.ensembleNames.push_back( ensembleName.toString() );
-        }
 
         cases.push_back( sumoCase );
     }

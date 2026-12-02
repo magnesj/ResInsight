@@ -9,11 +9,10 @@ namespace
 std::vector<SumoCase> testCases()
 {
     SumoCase a;
-    a.caseId        = SumoCaseId( "a" );
-    a.name          = "Alpha";
-    a.author        = "jdoe";
-    a.status        = "keep";
-    a.ensembleNames = { "iter-0", "iter-1" };
+    a.caseId = SumoCaseId( "a" );
+    a.name   = "Alpha";
+    a.author = "jdoe";
+    a.status = "keep";
 
     SumoCase b;
     b.caseId = SumoCaseId( "b" );
@@ -81,7 +80,7 @@ TEST( RiuSumoCaseTableModelTest, SelectionDiffAndBadge )
     model.setCases( testCases() );
     model.setExistingEnsembles( { { "a", "iter-0" } } );
 
-    EXPECT_EQ( QString( "1/2" ), model.data( model.index( 0, RiuSumoCaseTableModel::Selection ) ).toString() );
+    EXPECT_EQ( QString( "1" ), model.data( model.index( 0, RiuSumoCaseTableModel::Selection ) ).toString() );
 
     model.setEnsembleSelected( "a", "iter-0", false );
     model.setEnsembleSelected( "b", "iter-0", true );
@@ -99,7 +98,7 @@ TEST( RiuSumoCaseTableModelTest, SelectionDiffAndBadge )
 TEST( RiaSumoExploreTest, ParseCasesWithMetadata )
 {
     const QByteArray body = R"([{"id":"c1","name":"case1","user":"jdoe","status":"keep","description":"a case",
-        "timestamp":"2024-05-01T10:00:00Z","model_name":"drogon","model_revision":"2","ensemble_names":["iter-0","iter-1"]}])";
+        "latest_date":"2024-05-01T10:00:00Z","model_name":"drogon","model_revision":"2"}])";
 
     const auto cases = RiaSumoExplore::parseCases( body );
     ASSERT_EQ( 1u, cases.size() );
@@ -109,11 +108,9 @@ TEST( RiaSumoExploreTest, ParseCasesWithMetadata )
     EXPECT_EQ( QString( "jdoe" ), cases[0].author );
     EXPECT_EQ( QString( "keep" ), cases[0].status );
     EXPECT_EQ( QString( "a case" ), cases[0].description );
-    EXPECT_EQ( QString( "2024-05-01T10:00:00Z" ), cases[0].date );
+    EXPECT_EQ( QString( "2024-05-01T10:00:00Z" ), cases[0].latestDate );
     EXPECT_EQ( QString( "drogon" ), cases[0].modelName );
     EXPECT_EQ( QString( "2" ), cases[0].modelRevision );
-    ASSERT_EQ( 2u, cases[0].ensembleNames.size() );
-    EXPECT_EQ( QString( "iter-1" ), cases[0].ensembleNames[1] );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -127,5 +124,4 @@ TEST( RiaSumoExploreTest, ParseCasesWithMissingMetadata )
     EXPECT_EQ( QString( "case1" ), cases[0].name );
     EXPECT_TRUE( cases[0].author.isEmpty() );
     EXPECT_TRUE( cases[0].modelName.isEmpty() );
-    EXPECT_TRUE( cases[0].ensembleNames.empty() );
 }
