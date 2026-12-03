@@ -57,6 +57,7 @@ protected:
 
     void                          defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering ) override;
     QList<caf::PdmOptionItemInfo> calculateValueOptions( const caf::PdmFieldHandle* fieldNeedingOptions ) override;
+    void                          initAfterRead() override;
 
 private:
     RimPolygonInView* findPolygonInView( const RimPolygon* polygon ) const;
@@ -64,23 +65,22 @@ private:
     void fieldChangedByUi( const caf::PdmFieldHandle* changedField, const QVariant& oldValue, const QVariant& newValue ) override;
     void appendMenuItems( caf::CmdFeatureMenuBuilder& menuBuilder ) const override;
 
+    // Root mirror only: observes the owning view's control variables and resyncs when the
+    // realization or ensemble changes. Connecting is idempotent.
+    void connectToControlVariables();
+    void onControlVariableChanged( const caf::SignalEmitter* emitter, QString name );
+
     // Per-view choice: follow the source container's own per-view realization resolution (see
-    // RimPolygonContainer::resolveViewMatchingRealization). Shown only on the mirror node for a
+    // RimPolygonContainer::resolveRealization). Shown only on the mirror node for a
     // whole RimPolygonCloudSource, governing every leaf beneath it. When checked and resolved to a
     // realization other than the source's base one, every leaf substitutes that realization's
     // cached data for its own base items (see sourceItems()) -- this is also the base-realization
-    // comparison mechanism. Disabled with a tooltip when the view's case doesn't match the
-    // source's data source.
+    // comparison mechanism. Read-only, still showing its stored value, when the view's case
+    // doesn't match the source's data source.
     caf::PdmField<bool> m_useAutoRealization;
 
-    // Non-persisted UI-only shadow of m_useAutoRealization: when the checkbox is read-only
-    // (mismatched view case), it must visually read as unchecked even though the real field keeps
-    // its persisted value (so it re-applies once the case matches again). Synced with
-    // m_useAutoRealization whenever editable; user edits write back in fieldChangedByUi().
-    caf::PdmField<bool> m_useAutoRealizationUiState;
-
-    // Realization the owning view's case matches for the current source, or -1 if no match/no
-    // view ancestor. See RimPolygonContainer::resolveViewMatchingRealization.
+    // Realization the owning view's control variables resolve for the current source, or -1 if no
+    // match/no view ancestor. See RimPolygonContainer::resolveRealization.
     int viewMatchingRealizationOrMinusOne() const;
 
     // Walks up to the ancestor mirror node (this included) whose sourceCollection() is a

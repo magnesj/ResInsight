@@ -20,6 +20,7 @@
 
 #include "RimEclipseView.h"
 
+#include "Control/RiaControlVariableDefines.h"
 #include "RiaApplication.h"
 #include "RiaColorTables.h"
 #include "RiaFieldHandleTools.h"
@@ -543,6 +544,7 @@ void RimEclipseView::fieldChangedByUi( const caf::PdmFieldHandle* changedField, 
         }
 
         propagateEclipseCaseToChildObjects();
+        emitCaseControlVariableChanges();
 
         // Sync with RimReloadCaseTools::updateAll3dViews
         loadDataAndUpdate();
@@ -1795,6 +1797,16 @@ void RimEclipseView::setEclipseCase( RimEclipseCase* reservoir )
     m_eclipseCase = reservoir;
 
     propagateEclipseCaseToChildObjects();
+    emitCaseControlVariableChanges();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimEclipseView::emitCaseControlVariableChanges()
+{
+    controlVariableChanged.send( RiaControlVariableDefines::realization() );
+    controlVariableChanged.send( RiaControlVariableDefines::ensembleId() );
 }
 
 //--------------------------------------------------------------------------------------------------

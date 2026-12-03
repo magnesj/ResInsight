@@ -70,9 +70,11 @@ public:
     QString gridName() const;
     int     realization() const;
 
-    // Data source this case was created from -- used to check whether a view's case belongs to
-    // the same Sumo case/ensemble before auto-following that view's realization. See
-    // RimPolygonCloudSource::resolveViewMatchingRealization.
+    std::optional<int> realizationNumber() const override;
+    QString            ensembleId() const override;
+
+    // Data source this case was created from. Kept for navigation; ensemble matching uses
+    // ensembleId() so it does not depend on this pointer being resolved.
     RimSumoDataSource* dataSource() const;
 
     bool openEclipseGridFile() override;

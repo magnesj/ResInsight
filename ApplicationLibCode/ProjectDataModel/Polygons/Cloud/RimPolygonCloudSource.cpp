@@ -20,6 +20,9 @@
 
 #include "RiaApplication.h"
 
+#include "Control/RiaControlVariableDefines.h"
+#include "Control/RimControlVariableTools.h"
+
 #include "Cloud/RiaSumoConnector.h"
 #include "Cloud/RimCloudDataSourceCollection.h"
 #include "Cloud/RimSumoDataSource.h"
@@ -29,9 +32,6 @@
 #include "Polygons/RimPolygon.h"
 
 #include "Polygons/RimPolygonInViewCollection.h"
-
-#include "Rim3dView.h"
-#include "RimRoffCaseSumo.h"
 
 #include "cafCmdFeatureMenuBuilder.h"
 #include "cafPdmUiButtonBox.h"
@@ -230,22 +230,17 @@ std::vector<int> RimPolygonCloudSource::availableRealizationIdsForOverride() con
 }
 
 //--------------------------------------------------------------------------------------------------
-/// Follows a view's realization only when its case is a RimRoffCaseSumo from this same data
-/// source -- never a case belonging to a different field/ensemble.
+/// Follows the provider's realization only when its ensemble identity equals the applied data
+/// source's -- never a case belonging to a different field/ensemble.
 //--------------------------------------------------------------------------------------------------
-int RimPolygonCloudSource::resolveViewMatchingRealization( const Rim3dView* view ) const
+int RimPolygonCloudSource::resolveRealization( const RimControlVariableProvider* provider ) const
 {
-    if ( !view || !m_appliedDataSource() ) return -1;
+    if ( !provider || !m_appliedDataSource() ) return -1;
 
-    if ( auto* sumoCase = dynamic_cast<const RimRoffCaseSumo*>( view->ownerCase() ) )
-    {
-        if ( sumoCase->dataSource() == m_appliedDataSource() )
-        {
-            return sumoCase->realization();
-        }
-    }
+    auto ensembleId = RimControlVariableTools::stringValue( provider, RiaControlVariableDefines::ensembleId() );
+    if ( !ensembleId || *ensembleId != m_appliedDataSource()->ensembleId() ) return -1;
 
-    return -1;
+    return RimControlVariableTools::intValue( provider, RiaControlVariableDefines::realization() ).value_or( -1 );
 }
 
 //--------------------------------------------------------------------------------------------------

@@ -29,6 +29,7 @@
 
 #include "cvfVector3.h"
 
+#include <optional>
 #include <vector>
 
 class Rim3dView;
@@ -104,6 +105,13 @@ protected:
 
     virtual QString caseName() const;
 
+public:
+    // Realization number and ensemble identity this case represents. Empty by default; published
+    // by views as control variables. See RimControlVariableProvider.
+    virtual std::optional<int> realizationNumber() const;
+    virtual QString            ensembleId() const;
+
+protected:
     static QString uniqueShortNameCase( RimCase* rimCase, int shortNameLengthLimit );
 
 private:

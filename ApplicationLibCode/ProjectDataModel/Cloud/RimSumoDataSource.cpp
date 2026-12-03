@@ -160,6 +160,22 @@ void RimSumoDataSource::setEnsembleName( const QString& ensembleName )
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+QString RimSumoDataSource::ensembleId() const
+{
+    return makeEnsembleId( m_caseId(), m_ensembleName() );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+QString RimSumoDataSource::makeEnsembleId( const QString& sumoCaseId, const QString& ensembleName )
+{
+    return sumoCaseId + "/" + ensembleName;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 std::vector<QString> RimSumoDataSource::availableRealizationIds() const
 {
     return m_availableRealizationIds();
