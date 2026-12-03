@@ -129,6 +129,7 @@ set(SOURCE_UNITTEST_FILES
     ${CMAKE_CURRENT_LIST_DIR}/RimIntersectionCollection-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimDockWindowController-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimFilterInViewCollection-Test.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RimControlVariable-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimSummaryCaseCollection-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimSummaryCaseMainCollection-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimSummaryTimeAxisProperties-Test.cpp
