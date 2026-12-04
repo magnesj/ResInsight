@@ -25,6 +25,8 @@
 #include "RimNameConfig.h"
 #include "RimViewWindow.h"
 
+#include "Control/RimControlVariableProvider.h"
+
 #include "RiuViewerToViewInterface.h"
 
 #include "RivAnnotationLabelPositionStrategy.h"
@@ -91,7 +93,7 @@ enum PartRenderMaskEnum
 ///
 ///
 //==================================================================================================
-class Rim3dView : public RimViewWindow, public RiuViewerToViewInterface, public RimNameConfigHolderInterface
+class Rim3dView : public RimViewWindow, public RiuViewerToViewInterface, public RimNameConfigHolderInterface, public RimControlVariableProvider
 {
     CAF_PDM_HEADER_INIT;
 
@@ -175,6 +177,14 @@ public:
     caf::Signal<> updateAnimations;
     void          requestAnimationTimer();
     void          releaseAnimationTimer();
+
+    // Control variables published by this view. The default implementation reads the variables
+    // from ownerCase() and sets the case as origin; a view without a case publishes nothing.
+    std::vector<QString>              controlVariableNames() const override;
+    std::optional<RimControlVariable> controlVariable( const QString& name ) const override;
+
+    // Emitted with the variable name when the value of a published variable may have changed
+    caf::Signal<QString> controlVariableChanged;
 
     // Updating
     void         scheduleCreateDisplayModelAndRedraw();

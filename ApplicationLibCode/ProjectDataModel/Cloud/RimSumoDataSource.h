@@ -53,6 +53,10 @@ public:
     QString ensembleName() const;
     void    setEnsembleName( const QString& ensembleName );
 
+    // Identity of the ensemble: Sumo case id combined with ensemble name.
+    QString        ensembleId() const;
+    static QString makeEnsembleId( const QString& sumoCaseId, const QString& ensembleName );
+
     // All realizations available for the ensemble (the source of truth).
     std::vector<QString> availableRealizationIds() const;
     void                 setAvailableRealizationIds( const std::vector<QString>& realizationIds );

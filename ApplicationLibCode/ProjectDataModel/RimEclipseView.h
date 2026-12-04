@@ -251,6 +251,7 @@ private:
     void setVisibleGridPartsWatertight();
 
     void propagateEclipseCaseToChildObjects();
+    void emitCaseControlVariableChanges();
     void storeCurrentAndApplyNewCameraPosition( RimEclipseCase* previousCase, RimEclipseCase* newCase );
 
 protected:

@@ -20,7 +20,6 @@
 
 #include "RiaNameUniquenessTools.h"
 
-#include "Rim3dView.h"
 #include "RimPolygon.h"
 #include "RimPolygonCollection.h"
 
@@ -100,7 +99,7 @@ std::vector<int> RimPolygonContainer::availableRealizationIdsForOverride() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-int RimPolygonContainer::resolveViewMatchingRealization( const Rim3dView* view ) const
+int RimPolygonContainer::resolveRealization( const RimControlVariableProvider* provider ) const
 {
     return -1;
 }

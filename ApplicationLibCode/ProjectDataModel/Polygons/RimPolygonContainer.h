@@ -21,7 +21,7 @@
 #include "cafPdmNestedCollection.h"
 
 class RimPolygon;
-class Rim3dView;
+class RimControlVariableProvider;
 
 //==================================================================================================
 ///
@@ -52,11 +52,12 @@ public:
     // Realizations available for the override above. Default: empty.
     virtual std::vector<int> availableRealizationIdsForOverride() const;
 
-    // Resolves an automatic "follow the view's own case" realization, only when the view's case
-    // genuinely matches this container's own data source. Returns -1 otherwise (fall back to this
-    // container's own default items). Default: always -1; only RimPolygonCloudAddress overrides
-    // this, to avoid applying an unrelated view's realization to a different field/ensemble.
-    virtual int resolveViewMatchingRealization( const Rim3dView* view ) const;
+    // Resolves an automatic "follow the control variables" realization, only when the provider's
+    // ensemble identity matches this container's own data source. Returns -1 otherwise (fall back
+    // to this container's own default items). Default: always -1; only RimPolygonCloudSource
+    // overrides this, to avoid applying an unrelated view's realization to a different
+    // field/ensemble.
+    virtual int resolveRealization( const RimControlVariableProvider* provider ) const;
 
     // Renames the polygon if another polygon in this container already carries the same name.
     void ensureUniquePolygonName( RimPolygon* polygon );

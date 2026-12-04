@@ -20,6 +20,9 @@
 
 #include "RiaViewDefines.h"
 
+#include "Control/RiaControlVariableDefines.h"
+#include "Control/RimControlVariableTools.h"
+
 #include "ContourMap/RimEclipseContourMapView.h"
 #include "Rim3dView.h"
 #include "RimGridView.h"
@@ -51,11 +54,47 @@ RimPolygonInViewCollection::RimPolygonInViewCollection()
 
     CAF_PDM_InitField( &m_useAutoRealization, "UseAutoRealization", true, "Auto-Follow View Realization" );
 
-    CAF_PDM_InitField( &m_useAutoRealizationUiState, "UseAutoRealizationUiState", true, "Auto-Follow View Realization" );
-    m_useAutoRealizationUiState.xmlCapability()->setIOWritable( false );
-    m_useAutoRealizationUiState.xmlCapability()->setIOReadable( false );
-
     nameField()->uiCapability()->setUiHidden( true );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimPolygonInViewCollection::initAfterRead()
+{
+    RimCheckableNamedObject::initAfterRead();
+
+    connectToControlVariables();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimPolygonInViewCollection::connectToControlVariables()
+{
+    if ( firstAncestorOfType<RimPolygonInViewCollection>() ) return;
+
+    if ( auto* view = firstAncestorOfType<Rim3dView>() )
+    {
+        view->controlVariableChanged.connect( this, &RimPolygonInViewCollection::onControlVariableChanged );
+    }
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimPolygonInViewCollection::onControlVariableChanged( const caf::SignalEmitter* emitter, QString name )
+{
+    if ( name != RiaControlVariableDefines::realization() && name != RiaControlVariableDefines::ensembleId() ) return;
+
+    updateFromPolygonCollection();
+    updateConnectedEditors();
+
+    if ( auto view = firstAncestorOfType<Rim3dView>() )
+    {
+        view->updateViewTreeItems( RiaDefines::ItemIn3dView::POLYGON );
+        view->scheduleCreateDisplayModelAndRedraw();
+    }
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -63,6 +102,8 @@ RimPolygonInViewCollection::RimPolygonInViewCollection()
 //--------------------------------------------------------------------------------------------------
 void RimPolygonInViewCollection::updateFromPolygonCollection()
 {
+    connectToControlVariables();
+
     if ( !sourceCollection() )
     {
         setSourceCollection( RimTools::polygonCollection() );
@@ -169,11 +210,9 @@ void RimPolygonInViewCollection::fieldChangedByUi( const caf::PdmFieldHandle* ch
         // Unchecking only hides the node; it never evicts fetched data (that only happens via an
         // explicit Reload or project reload).
     }
-    else if ( changedField == &m_useAutoRealizationUiState )
+    else if ( changedField == &m_useAutoRealization )
     {
         // Only reachable while editable (matching case), so this is always a genuine user edit.
-        m_useAutoRealization = m_useAutoRealizationUiState();
-
         updateFromPolygonCollection();
 
         if ( auto view = firstAncestorOfType<Rim3dView>() )
@@ -201,29 +240,22 @@ void RimPolygonInViewCollection::appendMenuItems( caf::CmdFeatureMenuBuilder& me
 //--------------------------------------------------------------------------------------------------
 void RimPolygonInViewCollection::defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering )
 {
-    // m_useAutoRealizationUiState is only meaningful on the mirror node for a whole
+    // m_useAutoRealization is only meaningful on the mirror node for a whole
     // RimPolygonCloudSource -- skipRemainingFields() below keeps it off every other node.
     if ( auto* src = sourceCollection(); src && src->supportsRealizationOverride() )
     {
-        if ( viewMatchingRealizationOrMinusOne() == -1 )
-        {
-            // Not meaningful here: force the checkbox to read unchecked, but leave the real,
-            // persisted m_useAutoRealization untouched so it re-applies once the case matches.
-            m_useAutoRealizationUiState = false;
-            m_useAutoRealizationUiState.uiCapability()->setUiReadOnly( true );
-            m_useAutoRealizationUiState.uiCapability()->setUiToolTip(
-                "This view's case belongs to a different Sumo case/ensemble than this polygon "
-                "cloud source -- realization cannot be followed automatically. Using the polygon "
-                "source's own Applied realization instead." );
-        }
-        else
-        {
-            m_useAutoRealizationUiState = m_useAutoRealization();
-            m_useAutoRealizationUiState.uiCapability()->setUiReadOnly( false );
-            m_useAutoRealizationUiState.uiCapability()->setUiToolTip( "" );
-        }
+        const bool resolved = viewMatchingRealizationOrMinusOne() != -1;
 
-        uiOrdering.add( &m_useAutoRealizationUiState );
+        // Without a matching realization the checkbox is read-only and keeps its stored value, so it
+        // re-applies once the case matches again.
+        m_useAutoRealization.uiCapability()->setUiReadOnly( !resolved );
+        uiOrdering.add( &m_useAutoRealization );
+
+        if ( !resolved )
+        {
+            uiOrdering.addNewLabel( "Not following: the view's case belongs to a different Sumo ensemble than this polygon "
+                                    "cloud source. Using the source's Applied Base Realization." );
+        }
     }
 
     uiOrdering.skipRemainingFields();
@@ -248,17 +280,15 @@ std::vector<RimPolygonContainer*> RimPolygonInViewCollection::sourceSubCollectio
 }
 
 //--------------------------------------------------------------------------------------------------
-/// Realization the owning view's case matches for the current source, or -1 if no match/no view.
+/// Realization the owning view's control variables resolve for the current source, or -1 if no
+/// match/no view.
 //--------------------------------------------------------------------------------------------------
 int RimPolygonInViewCollection::viewMatchingRealizationOrMinusOne() const
 {
     auto* src = sourceCollection();
     if ( !src ) return -1;
 
-    auto* view = firstAncestorOfType<Rim3dView>();
-    if ( !view ) return -1;
-
-    return src->resolveViewMatchingRealization( view );
+    return src->resolveRealization( RimControlVariableTools::providerFor( this ) );
 }
 
 //--------------------------------------------------------------------------------------------------

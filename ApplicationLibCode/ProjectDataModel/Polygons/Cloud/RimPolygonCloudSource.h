@@ -27,7 +27,7 @@
 class RimSumoDataSource;
 class RimPolygonCloudAddress;
 class RiaSumoConnector;
-class Rim3dView;
+class RimControlVariableProvider;
 
 //==================================================================================================
 ///
@@ -82,7 +82,7 @@ public:
 
     bool             supportsRealizationOverride() const override;
     std::vector<int> availableRealizationIdsForOverride() const override;
-    int              resolveViewMatchingRealization( const Rim3dView* view ) const override;
+    int              resolveRealization( const RimControlVariableProvider* provider ) const override;
 
 protected:
     void defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering ) override;

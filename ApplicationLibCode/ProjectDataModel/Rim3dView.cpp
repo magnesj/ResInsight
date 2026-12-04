@@ -19,6 +19,7 @@
 
 #include "Rim3dView.h"
 
+#include "Control/RiaControlVariableDefines.h"
 #include "RiaApplication.h"
 #include "RiaFieldHandleTools.h"
 #include "RiaGuiApplication.h"
@@ -102,6 +103,7 @@ CAF_PDM_XML_ABSTRACT_SOURCE_INIT( Rim3dView, "View" ); // Do not use. Abstract c
 //--------------------------------------------------------------------------------------------------
 Rim3dView::Rim3dView()
     : updateAnimations( this )
+    , controlVariableChanged( this )
     , m_isCallingUpdateDisplayModelForCurrentTimestepAndRedraw( false )
     , m_animationIntervalMillisec( 50 )
     , m_animationTimerUsers( 0 )
@@ -250,6 +252,43 @@ void Rim3dView::releaseAnimationTimer()
     m_animationTimerUsers--;
     CAF_ASSERT( m_animationTimerUsers >= 0 );
     if ( m_animationTimerUsers == 0 ) m_animationTimer->stop();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::vector<QString> Rim3dView::controlVariableNames() const
+{
+    if ( !ownerCase() ) return {};
+
+    return { RiaControlVariableDefines::realization(), RiaControlVariableDefines::ensembleId() };
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::optional<RimControlVariable> Rim3dView::controlVariable( const QString& name ) const
+{
+    auto* rimCase = ownerCase();
+    if ( !rimCase ) return std::nullopt;
+
+    if ( name == RiaControlVariableDefines::realization() )
+    {
+        if ( auto realization = rimCase->realizationNumber() )
+        {
+            return RimControlVariable{ RimControlValue( *realization ), caf::PdmPointer<caf::PdmObject>( rimCase ) };
+        }
+    }
+    else if ( name == RiaControlVariableDefines::ensembleId() )
+    {
+        const QString id = rimCase->ensembleId();
+        if ( !id.isEmpty() )
+        {
+            return RimControlVariable{ RimControlValue( id ), caf::PdmPointer<caf::PdmObject>( rimCase ) };
+        }
+    }
+
+    return std::nullopt;
 }
 
 //--------------------------------------------------------------------------------------------------
