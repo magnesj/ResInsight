@@ -22,6 +22,7 @@
 #include "RigActiveCellInfo.h"
 #include "RigCaseCellResultsData.h"
 #include "RigCell.h"
+#include "RigEclipseResultCalculatorRegistry.h"
 #include "RigEclipseResultInfo.h"
 #include "RigMainGrid.h"
 
@@ -39,6 +40,16 @@ RigCellVolumeResultCalculator::RigCellVolumeResultCalculator( RigCaseCellResults
 RigCellVolumeResultCalculator::~RigCellVolumeResultCalculator()
 {
 }
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::vector<RigEclipseResultAddress> RigCellVolumeResultCalculator::providedResults() const
+{
+    return { RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::riCellVolumeResultName() ) };
+}
+
+RIG_REGISTER_RESULT_CALCULATOR( RigCellVolumeResultCalculator );
 
 //--------------------------------------------------------------------------------------------------
 ///
