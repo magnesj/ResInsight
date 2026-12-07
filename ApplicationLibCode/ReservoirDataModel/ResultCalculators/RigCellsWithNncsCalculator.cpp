@@ -52,7 +52,7 @@ std::vector<RigEclipseResultAddress> RigCellsWithNncsCalculator::providedResults
         RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE, RiaDefines::ResultDataType::INTEGER, RiaResultNames::riNncCells() ) };
 }
 
-RIG_REGISTER_RESULT_CALCULATOR( RigCellsWithNncsCalculator );
+static RigEclipseResultCalculatorRegistrar<RigCellsWithNncsCalculator> s_registrar( "RigCellsWithNncsCalculator" );
 
 //--------------------------------------------------------------------------------------------------
 ///

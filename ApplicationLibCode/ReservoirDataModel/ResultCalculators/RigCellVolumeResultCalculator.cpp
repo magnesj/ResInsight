@@ -49,7 +49,7 @@ std::vector<RigEclipseResultAddress> RigCellVolumeResultCalculator::providedResu
     return { RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::riCellVolumeResultName() ) };
 }
 
-RIG_REGISTER_RESULT_CALCULATOR( RigCellVolumeResultCalculator );
+static RigEclipseResultCalculatorRegistrar<RigCellVolumeResultCalculator> s_registrar( "RigCellVolumeResultCalculator" );
 
 //--------------------------------------------------------------------------------------------------
 ///

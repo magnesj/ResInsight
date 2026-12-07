@@ -31,7 +31,7 @@ class RigEclipseResultCalculator;
 
 //==================================================================================================
 /// Registry of the calculators for results computed by ResInsight. A calculator is registered by
-/// RIG_REGISTER_RESULT_CALCULATOR() in its .cpp file, and is then taken into account when creating
+/// a static RigEclipseResultCalculatorRegistrar in its .cpp file, and is then taken into account when creating
 /// placeholder entries and when loading results, without any change in RigCaseCellResultsData.
 //==================================================================================================
 class RigEclipseResultCalculatorRegistry
@@ -73,7 +73,16 @@ private:
     std::string m_name;
 };
 
-#define RIG_REGISTER_RESULT_CALCULATOR( ClassName )                                                              \
-    static RigEclipseResultCalculatorRegistration s_registration_##ClassName( #ClassName,                        \
-                                                                              []( RigCaseCellResultsData& data ) \
-                                                                              { return std::make_unique<ClassName>( data ); } )
+//==================================================================================================
+/// Registers calculator type T for the lifetime of the object. Declare a static instance in the .cpp
+/// file of the calculator.
+//==================================================================================================
+template <typename T>
+class RigEclipseResultCalculatorRegistrar : public RigEclipseResultCalculatorRegistration
+{
+public:
+    explicit RigEclipseResultCalculatorRegistrar( const std::string& name )
+        : RigEclipseResultCalculatorRegistration( name, []( RigCaseCellResultsData& data ) { return std::make_unique<T>( data ); } )
+    {
+    }
+};

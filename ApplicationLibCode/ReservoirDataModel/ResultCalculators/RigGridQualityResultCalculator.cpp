@@ -48,7 +48,7 @@ RigGridQualityResultCalculator::~RigGridQualityResultCalculator()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-RIG_REGISTER_RESULT_CALCULATOR( RigGridQualityResultCalculator );
+static RigEclipseResultCalculatorRegistrar<RigGridQualityResultCalculator> s_registrar( "RigGridQualityResultCalculator" );
 
 //--------------------------------------------------------------------------------------------------
 ///

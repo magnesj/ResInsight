@@ -51,7 +51,7 @@ std::vector<RigEclipseResultAddress> RigFaultDistanceResultCalculator::providedR
     return { RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::faultDistanceName() ) };
 }
 
-RIG_REGISTER_RESULT_CALCULATOR( RigFaultDistanceResultCalculator );
+static RigEclipseResultCalculatorRegistrar<RigFaultDistanceResultCalculator> s_registrar( "RigFaultDistanceResultCalculator" );
 
 //--------------------------------------------------------------------------------------------------
 ///

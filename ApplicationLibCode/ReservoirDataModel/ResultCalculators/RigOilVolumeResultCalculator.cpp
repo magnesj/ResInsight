@@ -73,7 +73,7 @@ RigEclipseResultCalculator::Scope RigOilVolumeResultCalculator::scope() const
     return Scope::ALL_TIME_STEPS;
 }
 
-RIG_REGISTER_RESULT_CALCULATOR( RigOilVolumeResultCalculator );
+static RigEclipseResultCalculatorRegistrar<RigOilVolumeResultCalculator> s_registrar( "RigOilVolumeResultCalculator" );
 
 //--------------------------------------------------------------------------------------------------
 ///

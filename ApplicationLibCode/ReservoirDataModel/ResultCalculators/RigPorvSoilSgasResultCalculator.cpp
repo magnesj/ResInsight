@@ -92,7 +92,7 @@ RigEclipseResultCalculator::Scope RigPorvSoilSgasResultCalculator::scope() const
     return Scope::ALL_TIME_STEPS;
 }
 
-RIG_REGISTER_RESULT_CALCULATOR( RigPorvSoilSgasResultCalculator );
+static RigEclipseResultCalculatorRegistrar<RigPorvSoilSgasResultCalculator> s_registrar( "RigPorvSoilSgasResultCalculator" );
 
 //--------------------------------------------------------------------------------------------------
 ///

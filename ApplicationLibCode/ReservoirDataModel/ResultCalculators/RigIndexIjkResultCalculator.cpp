@@ -51,7 +51,7 @@ std::vector<RigEclipseResultAddress> RigIndexIjkResultCalculator::providedResult
              RiaResultNames::staticIntegerAddress( RiaResultNames::indexKResultName() ) };
 }
 
-RIG_REGISTER_RESULT_CALCULATOR( RigIndexIjkResultCalculator );
+static RigEclipseResultCalculatorRegistrar<RigIndexIjkResultCalculator> s_registrar( "RigIndexIjkResultCalculator" );
 
 //--------------------------------------------------------------------------------------------------
 ///

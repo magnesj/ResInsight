@@ -67,7 +67,7 @@ std::vector<RigEclipseResultCalculator::Dependency>
              { RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE, "MULTPV" ), false } };
 }
 
-RIG_REGISTER_RESULT_CALCULATOR( RigMobilePoreVolumeResultCalculator );
+static RigEclipseResultCalculatorRegistrar<RigMobilePoreVolumeResultCalculator> s_registrar( "RigMobilePoreVolumeResultCalculator" );
 
 //--------------------------------------------------------------------------------------------------
 ///
