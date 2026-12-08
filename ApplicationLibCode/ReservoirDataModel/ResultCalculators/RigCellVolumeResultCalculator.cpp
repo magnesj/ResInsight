@@ -97,7 +97,4 @@ void RigCellVolumeResultCalculator::calculate( const RigEclipseResultAddress& re
             }
         }
     }
-
-    // Clear oil volume so it will have to be recalculated.
-    m_resultsData->clearScalarResult( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::riOilVolumeResultName() );
 }

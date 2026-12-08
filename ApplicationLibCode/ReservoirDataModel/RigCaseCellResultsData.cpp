@@ -2905,6 +2905,7 @@ void RigCaseCellResultsData::computeCellVolumes()
 
     RigCellVolumeResultCalculator calculator( *this );
     calculator.calculate( addr, 0 );
+    invalidateDependentResults( addr );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -2957,6 +2958,31 @@ void RigCaseCellResultsData::computeWithCalculator( RigEclipseResultCalculator& 
 
     // Calculators computing all time steps ignore the time step index
     calculator.calculate( resVarAddr, 0 );
+    invalidateDependentResults( resVarAddr );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Clears the results computed from a result that has been recomputed, so they are recomputed on next use
+//--------------------------------------------------------------------------------------------------
+void RigCaseCellResultsData::invalidateDependentResults( const RigEclipseResultAddress& resVarAddr )
+{
+    for ( const auto& calculator : RigEclipseResultCalculatorRegistry::instance().createAll( *this ) )
+    {
+        for ( const auto& providedAddress : calculator->providedResults() )
+        {
+            if ( providedAddress == resVarAddr || findScalarResultIndexFromAddress( providedAddress ) == cvf::UNDEFINED_SIZE_T ) continue;
+
+            for ( const auto& dependency : calculator->dependencies( providedAddress ) )
+            {
+                if ( dependency.address == resVarAddr )
+                {
+                    clearScalarResult( providedAddress );
+                    invalidateDependentResults( providedAddress );
+                    break;
+                }
+            }
+        }
+    }
 }
 
 //--------------------------------------------------------------------------------------------------

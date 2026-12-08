@@ -233,6 +233,7 @@ private:
     size_t createComputedEntry( const RigEclipseResultAddress& resVarAddr, RigEclipseResultCalculator::Scope scope );
     bool   hasDataFor( size_t scalarResultIndex, RigEclipseResultCalculator::Scope scope ) const;
     void   computeWithCalculator( RigEclipseResultCalculator& calculator, const RigEclipseResultAddress& resVarAddr );
+    void   invalidateDependentResults( const RigEclipseResultAddress& resVarAddr );
 
     void computeSOILForTimeStep( size_t timeStepIndex );
     void computeSgasForTimeStep( size_t timeStepIndex );
