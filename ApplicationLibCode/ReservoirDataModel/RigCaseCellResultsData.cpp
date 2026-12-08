@@ -2899,7 +2899,9 @@ double RigCaseCellResultsData::darchysValue()
 void RigCaseCellResultsData::computeCellVolumes()
 {
     RigEclipseResultAddress addr( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::riCellVolumeResultName() );
-    createComputedEntry( addr, RigEclipseResultCalculator::Scope::STATIC );
+    const size_t            resultIndex = createComputedEntry( addr, RigEclipseResultCalculator::Scope::STATIC );
+
+    if ( hasDataFor( resultIndex, RigEclipseResultCalculator::Scope::STATIC ) ) return;
 
     RigCellVolumeResultCalculator calculator( *this );
     calculator.calculate( addr, 0 );
