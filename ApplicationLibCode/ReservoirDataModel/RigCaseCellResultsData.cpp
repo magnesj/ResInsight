@@ -33,7 +33,6 @@
 #include "RigAllanUtil.h"
 #include "RigCaseCellResultCalculator.h"
 #include "RigCell.h"
-#include "RigCellVolumeResultCalculator.h"
 #include "RigEclipseAllanFaultsStatCalc.h"
 #include "RigEclipseCaseData.h"
 #include "RigEclipseMultiPropertyStatCalc.h"
@@ -2903,9 +2902,10 @@ void RigCaseCellResultsData::computeCellVolumes()
 
     if ( hasDataFor( resultIndex, RigEclipseResultCalculator::Scope::STATIC ) ) return;
 
-    RigCellVolumeResultCalculator calculator( *this );
-    calculator.calculate( addr, 0 );
-    invalidateDependentResults( addr );
+    if ( auto calculator = RigEclipseResultCalculatorRegistry::instance().createFor( *this, addr ) )
+    {
+        computeWithCalculator( *calculator, addr );
+    }
 }
 
 //--------------------------------------------------------------------------------------------------
