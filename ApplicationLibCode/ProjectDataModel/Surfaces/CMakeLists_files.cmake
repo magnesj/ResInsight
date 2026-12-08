@@ -3,6 +3,7 @@ set(SOURCE_GROUP_SOURCE_FILES
     ${CMAKE_CURRENT_LIST_DIR}/RimFileSurface.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimGridCaseSurface.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimSurfaceCollection.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RimSurfaceDisplaySettings.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimSurfaceInView.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimSurfaceInViewCollection.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimSurfaceResultDefinition.cpp

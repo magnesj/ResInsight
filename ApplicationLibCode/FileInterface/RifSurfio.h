@@ -18,20 +18,11 @@
 
 #pragma once
 
+#include "Surface/RigRegularSurfaceData.h"
+
 #include <expected>
 #include <string>
 #include <vector>
-
-struct RigRegularSurfaceData
-{
-    int    nx;
-    int    ny;
-    double originX;
-    double originY;
-    double incrementX;
-    double incrementY;
-    double rotation;
-};
 
 //==================================================================================================
 ///

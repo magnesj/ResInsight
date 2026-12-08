@@ -32,6 +32,7 @@
 #include <array>
 #include <cmath>
 #include <limits>
+#include <numbers>
 
 //--------------------------------------------------------------------------------------------------
 ///
@@ -40,6 +41,26 @@ RigContourMapTopography::RigContourMapTopography( const RigContourMapGrid&      
                                                   const RigMainGrid&              mainGrid,
                                                   const cvf::UByteArray*          cellVisibility,
                                                   const std::vector<RigSurface*>& surfaces )
+    : RigContourMapTopography( rasterFromContourMapGrid( contourMapGrid ), mainGrid, cellVisibility, surfaces )
+{
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+RigContourMapTopography::RigContourMapTopography( const RigTopographyRaster&      raster,
+                                                  const RigMainGrid&              mainGrid,
+                                                  const cvf::UByteArray*          cellVisibility,
+                                                  const std::vector<RigSurface*>& surfaces )
+    : m_raster( raster )
+{
+    sampleRaster( mainGrid, cellVisibility, surfaces );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+RigTopographyRaster RigContourMapTopography::rasterFromContourMapGrid( const RigContourMapGrid& contourMapGrid )
 {
     // The contour map grid is far too coarse to follow stair stepped cell geometry. Between two of its
     // vertices the interpolated elevation ramps smoothly while the geometry steps, so a curve drawn on
@@ -47,10 +68,27 @@ RigContourMapTopography::RigContourMapTopography( const RigContourMapGrid&      
     // instead, which is what decides how closely a draped curve can follow the geometry.
     const cvf::Vec2ui mapSize = contourMapGrid.numberOfElementsIJ();
 
-    m_sampleSpacing = contourMapGrid.sampleSpacing() / sm_refinementFactor;
-    m_vertexCountIJ = cvf::Vec2ui( mapSize.x() * sm_refinementFactor + 1u, mapSize.y() * sm_refinementFactor + 1u );
+    RigTopographyRaster raster;
+    raster.origin2d      = contourMapGrid.origin2d();
+    raster.spacingX      = contourMapGrid.sampleSpacing() / sm_refinementFactor;
+    raster.spacingY      = raster.spacingX;
+    raster.vertexCountIJ = cvf::Vec2ui( mapSize.x() * sm_refinementFactor + 1u, mapSize.y() * sm_refinementFactor + 1u );
 
-    const cvf::Vec2d origin2d = contourMapGrid.origin2d();
+    return raster;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RigContourMapTopography::sampleRaster( const RigMainGrid&              mainGrid,
+                                            const cvf::UByteArray*          cellVisibility,
+                                            const std::vector<RigSurface*>& surfaces )
+{
+    const cvf::Vec2ui& vertexCountIJ = m_raster.vertexCountIJ;
+
+    const double angle    = m_raster.rotationDegrees * std::numbers::pi / 180.0;
+    const double cosAngle = std::cos( angle );
+    const double sinAngle = std::sin( angle );
 
     // The rays are cast against the grid of the view the map is shown in, which need not be the grid of
     // the case the contour map was computed from. A ray has to clear that grid at both ends, otherwise
@@ -68,18 +106,22 @@ RigContourMapTopography::RigContourMapTopography( const RigContourMapGrid&      
     // A surface can lie outside the depth range of the case, so each one is given its own ray range
     const std::vector<SurfaceAndZRange> surfacesToSearch = surfacesWithZRange( surfaces );
 
-    const size_t vertexCount = static_cast<size_t>( m_vertexCountIJ.x() ) * m_vertexCountIJ.y();
+    const size_t vertexCount = static_cast<size_t>( vertexCountIJ.x() ) * vertexCountIJ.y();
 
     m_vertexElevations.resize( vertexCount, std::numeric_limits<double>::infinity() );
 
 #pragma omp parallel for
     for ( int index = 0; index < static_cast<int>( vertexCount ); ++index )
     {
-        const unsigned int i = static_cast<unsigned int>( index ) % m_vertexCountIJ.x();
-        const unsigned int j = static_cast<unsigned int>( index ) / m_vertexCountIJ.x();
+        const unsigned int i = static_cast<unsigned int>( index ) % vertexCountIJ.x();
+        const unsigned int j = static_cast<unsigned int>( index ) / vertexCountIJ.x();
 
-        // Vertex (0,0) of the contour map grid sits on the local origin, so the finer lattice shares it
-        cvf::Vec2d domainPos2d( origin2d.x() + i * m_sampleSpacing, origin2d.y() + j * m_sampleSpacing );
+        // Vertex (0,0) sits on the raster origin, so a finer raster over the same extent shares it
+        const double dx = i * m_raster.spacingX;
+        const double dy = j * m_raster.spacingY;
+
+        cvf::Vec2d domainPos2d( m_raster.origin2d.x() + dx * cosAngle - dy * sinAngle,
+                                m_raster.origin2d.y() + dx * sinAngle + dy * cosAngle );
 
         const double cellElevation    = topCellElevationAtDomainPos( domainPos2d, mainGrid, cellVisibility, highestZ, lowestZ );
         const double surfaceElevation = topSurfaceElevationAtDomainPos( domainPos2d, surfacesToSearch );
@@ -217,7 +259,7 @@ double RigContourMapTopography::topCellElevationAtDomainPos( const cvf::Vec2d&  
 //--------------------------------------------------------------------------------------------------
 double RigContourMapTopography::sampleSpacing() const
 {
-    return m_sampleSpacing;
+    return std::min( m_raster.spacingX, m_raster.spacingY );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -225,9 +267,9 @@ double RigContourMapTopography::sampleSpacing() const
 //--------------------------------------------------------------------------------------------------
 double RigContourMapTopography::elevationAtVertex( unsigned int i, unsigned int j ) const
 {
-    if ( i >= m_vertexCountIJ.x() || j >= m_vertexCountIJ.y() ) return std::numeric_limits<double>::infinity();
+    if ( i >= m_raster.vertexCountIJ.x() || j >= m_raster.vertexCountIJ.y() ) return std::numeric_limits<double>::infinity();
 
-    size_t index = static_cast<size_t>( j ) * m_vertexCountIJ.x() + i;
+    size_t index = static_cast<size_t>( j ) * m_raster.vertexCountIJ.x() + i;
     if ( index >= m_vertexElevations.size() ) return std::numeric_limits<double>::infinity();
 
     return m_vertexElevations[index];
@@ -236,17 +278,30 @@ double RigContourMapTopography::elevationAtVertex( unsigned int i, unsigned int 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+std::optional<double> RigContourMapTopography::elevationAtDomainPos( const cvf::Vec2d& domainPos2d ) const
+{
+    // Rotate the offset from the origin back into the unrotated raster frame
+    const double angle = m_raster.rotationDegrees * std::numbers::pi / 180.0;
+    const double dx    = domainPos2d.x() - m_raster.origin2d.x();
+    const double dy    = domainPos2d.y() - m_raster.origin2d.y();
+
+    return elevationAtLocalPos( cvf::Vec2d( dx * std::cos( angle ) + dy * std::sin( angle ), -dx * std::sin( angle ) + dy * std::cos( angle ) ) );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 std::optional<double> RigContourMapTopography::elevationAtLocalPos( const cvf::Vec2d& localPos2d ) const
 {
-    if ( m_sampleSpacing <= 0.0 || m_vertexCountIJ.x() < 2u || m_vertexCountIJ.y() < 2u ) return {};
+    if ( m_raster.spacingX <= 0.0 || m_raster.spacingY <= 0.0 || m_raster.vertexCountIJ.x() < 2u || m_raster.vertexCountIJ.y() < 2u ) return {};
 
-    // The vertices form a regular lattice with the sample spacing as the step, with vertex (0,0) at
+    // The vertices form a regular lattice with the raster spacing as the step, with vertex (0,0) at
     // the local origin. Interpolate bilinearly between the four vertices surrounding the position.
-    double u = localPos2d.x() / m_sampleSpacing;
-    double v = localPos2d.y() / m_sampleSpacing;
+    double u = localPos2d.x() / m_raster.spacingX;
+    double v = localPos2d.y() / m_raster.spacingY;
 
-    const double maxU = static_cast<double>( m_vertexCountIJ.x() - 1u );
-    const double maxV = static_cast<double>( m_vertexCountIJ.y() - 1u );
+    const double maxU = static_cast<double>( m_raster.vertexCountIJ.x() - 1u );
+    const double maxV = static_cast<double>( m_raster.vertexCountIJ.y() - 1u );
 
     // The lattice covers the full extent of the map, so a position on the far edge is inside it
     const double tolerance = 1.0e-6;

@@ -168,6 +168,7 @@ set(SOURCE_UNITTEST_FILES
     ${CMAKE_CURRENT_LIST_DIR}/RigSlice2D-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RigConvexHull-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RigSurfaceResampler-Test.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RigRegularSurfaceContourLines-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RigSurfaceStatisticsCalculator-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/StructGridInterface-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/opm-summary-Test.cpp

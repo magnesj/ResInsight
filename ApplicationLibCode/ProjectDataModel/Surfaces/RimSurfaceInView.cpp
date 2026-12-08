@@ -22,11 +22,16 @@
 
 #include "Surface/RigSurface.h"
 
+#include "ContourMap/RigContourMapTopography.h"
+#include "RigEclipseCaseData.h"
+#include "RigMainGrid.h"
+#include "RimEclipseCase.h"
 #include "RimEclipseView.h"
 #include "RimGeoMechView.h"
 #include "RimGridView.h"
 #include "RimRegularLegendConfig.h"
 #include "RimSurface.h"
+#include "RimSurfaceDisplaySettings.h"
 #include "RimSurfaceInViewCollection.h"
 #include "RimSurfaceResultDefinition.h"
 
@@ -34,6 +39,8 @@
 
 #include "RivSurfacePartMgr.h"
 
+#include "cafPdmFieldScriptingCapability.h"
+#include "cafPdmObjectScriptingCapability.h"
 #include "cafPdmUiTreeOrdering.h"
 
 CAF_PDM_SOURCE_INIT( RimSurfaceInView, "SurfaceInView" );
@@ -58,7 +65,7 @@ void caf::AppEnum<RimSurfaceInView::SurfaceColorMode>::setUp()
 //--------------------------------------------------------------------------------------------------
 RimSurfaceInView::RimSurfaceInView()
 {
-    CAF_PDM_InitObject( "Surface", ":/ReservoirSurface16x16.png" );
+    CAF_PDM_InitScriptableObject( "Surface", ":/ReservoirSurface16x16.png", "", "" );
 
     CAF_PDM_InitFieldNoDefault( &m_name, "Name", "Name" );
     m_name.registerGetMethod( this, &RimSurfaceInView::name );
@@ -76,6 +83,136 @@ RimSurfaceInView::RimSurfaceInView()
     m_resultDefinition = new RimSurfaceResultDefinition;
     m_resultDefinition->setCheckState( false );
     m_resultDefinition->setSurfaceInView( this );
+
+    CAF_PDM_InitScriptableField( &m_useCollectionSettings, "UseCollectionSettings", true, "Use Collection Settings" );
+    m_useCollectionSettings.uiCapability()->setUiToolTip( "Use the display settings of the surface collection instead of the settings of this surface." );
+
+    CAF_PDM_InitScriptableFieldNoDefault( &m_displaySettings, "DisplaySettings", "Display Settings" );
+    m_displaySettings.uiCapability()->setUiTreeHidden( true );
+    m_displaySettings.uiCapability()->setUiTreeChildrenHidden( true );
+    m_displaySettings = new RimSurfaceDisplaySettings;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool RimSurfaceInView::useCollectionSettings() const
+{
+    return m_useCollectionSettings();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimSurfaceInView::setUseCollectionSettings( bool useCollectionSettings )
+{
+    m_useCollectionSettings = useCollectionSettings;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+RimSurfaceDisplaySettings* RimSurfaceInView::displaySettings() const
+{
+    return m_displaySettings();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+const RimSurfaceDisplaySettings* RimSurfaceInView::effectiveDisplaySettings() const
+{
+    if ( m_useCollectionSettings() )
+    {
+        if ( auto collection = firstAncestorOfType<RimSurfaceInViewCollection>() )
+        {
+            return collection->displaySettings();
+        }
+    }
+    return m_displaySettings();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+int RimSurfaceInView::drapeRefinementFactor() const
+{
+    constexpr int    maxRefinement  = 4;
+    constexpr double maxVertexCount = 1.5e6;
+
+    const auto gridData = m_surface ? m_surface->regularGridData() : std::nullopt;
+    if ( !gridData.has_value() ) return 1;
+
+    const double baseVertexCount = static_cast<double>( gridData->nx ) * static_cast<double>( gridData->ny );
+    int          factor          = maxRefinement;
+    while ( factor > 1 && baseVertexCount * factor * factor > maxVertexCount )
+    {
+        factor--;
+    }
+    return factor;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::shared_ptr<const RigContourMapTopography> RimSurfaceInView::topography()
+{
+    if ( !m_surface ) return nullptr;
+
+    auto gridData    = m_surface->regularGridData();
+    auto surfaceData = m_surface->surfaceData();
+    if ( !gridData.has_value() || !surfaceData ) return nullptr;
+
+    auto hostView = firstAncestorOfType<RimEclipseView>();
+    if ( !hostView || !hostView->eclipseCase() || !hostView->eclipseCase()->eclipseCaseData() ) return nullptr;
+
+    RigMainGrid* mainGrid = hostView->eclipseCase()->eclipseCaseData()->mainGrid();
+    if ( !mainGrid ) return nullptr;
+
+    cvf::ref<cvf::UByteArray> cellVisibility = hostView->currentTotalCellVisibility();
+
+    // A view can be showing surfaces and no grid cells at all, so both are drape targets. A surface that is
+    // itself draped, this one included, is not a target.
+    std::vector<RigSurface*> surfaces;
+    if ( auto surfaceCollection = hostView->surfaceInViewCollection() )
+    {
+        for ( RimSurfaceInView* surfaceInView : surfaceCollection->visibleSurfacesInView() )
+        {
+            if ( surfaceInView == this || !surfaceInView->surface() ) continue;
+
+            auto* settings = surfaceInView->effectiveDisplaySettings();
+            if ( settings && settings->projectSurfaceOnGeometry() && surfaceInView->surface()->regularGridData().has_value() )
+            {
+                continue;
+            }
+
+            if ( RigSurface* data = surfaceInView->surface()->surfaceData() ) surfaces.push_back( data );
+        }
+    }
+
+    const int refinement = drapeRefinementFactor();
+
+    if ( m_topography && m_topographyMainGrid == mainGrid && m_topographyCellVisibility.p() == cellVisibility.p() &&
+         m_topographySurfaces == surfaces && m_topographySurfaceData.p() == surfaceData && m_topographyRefinement == refinement )
+    {
+        return m_topography;
+    }
+
+    RigTopographyRaster raster;
+    raster.origin2d        = cvf::Vec2d( gridData->originX, gridData->originY );
+    raster.spacingX        = std::abs( gridData->incrementX ) / refinement;
+    raster.spacingY        = std::abs( gridData->incrementY ) / refinement;
+    raster.rotationDegrees = gridData->rotation;
+    raster.vertexCountIJ   = cvf::Vec2ui( ( gridData->nx - 1 ) * refinement + 1, ( gridData->ny - 1 ) * refinement + 1 );
+
+    m_topography               = std::make_shared<const RigContourMapTopography>( raster, *mainGrid, cellVisibility.p(), surfaces );
+    m_topographyMainGrid       = mainGrid;
+    m_topographyCellVisibility = cellVisibility;
+    m_topographySurfaces       = surfaces;
+    m_topographySurfaceData    = surfaceData;
+    m_topographyRefinement     = refinement;
+
+    return m_topography;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -301,9 +438,11 @@ void RimSurfaceInView::fieldChangedByUi( const caf::PdmFieldHandle* changedField
         scheduleRedraw = true;
     }
 
-    if ( changedField == &m_showInactiveCells || changedField == &m_showMeshLines || changedField == &m_surfaceColorMode )
+    if ( changedField == &m_showInactiveCells || changedField == &m_showMeshLines ||     changedField == &m_surfaceColorMode ||
+             changedField == &m_useCollectionSettings )
     {
         clearGeometry();
+            if ( changedField == &m_useCollectionSettings ) updateConnectedEditors();
         scheduleRedraw = true;
     }
 
@@ -322,6 +461,12 @@ void RimSurfaceInView::defineUiOrdering( QString uiConfigName, caf::PdmUiOrderin
     uiOrdering.add( &m_name );
     uiOrdering.add( &m_surfaceColorMode );
     uiOrdering.add( &m_showInactiveCells );
+
+    if ( m_surface && m_surface->regularGridData().has_value() )
+    {
+        uiOrdering.add( &m_useCollectionSettings );
+        m_displaySettings->uiOrdering( uiConfigName, uiOrdering );
+    }
 
     defineSeparateDataSourceUi( uiConfigName, uiOrdering );
 }

@@ -110,6 +110,40 @@ def test_surface_settings_in_view(rips_instance, initialize_test):
         first_view.set_surface_visible(surface=None, visible=True)
 
 
+def test_surface_display_settings(rips_instance, initialize_test):
+    case_path = dataroot.PATH + "/Case_with_10_timesteps/Real0/BRUGGE_0000.EGRID"
+    case = rips_instance.project.load_case(path=case_path)
+
+    surface_collection = rips_instance.project.descendants(rips.SurfaceCollection)[0]
+    folder = surface_collection.add_folder(folder_name="Display surfaces")
+    surface = folder.new_regular_surface(name="Display surface", nx=2, ny=2)
+
+    view = case.create_view()
+    surface_in_view = view.surface_in_view(surface=surface)
+    assert surface_in_view is not None
+    assert surface_in_view.use_collection_settings is True
+
+    surface_in_view.use_collection_settings = False
+    surface_in_view.update()
+    settings = surface_in_view.display_settings()
+    settings.show_contour_lines = True
+    settings.project_surface_on_geometry = True
+    settings.line_thickness = 3
+    settings.update()
+
+    settings = view.surface_in_view(surface=surface).display_settings()
+    assert settings.show_contour_lines is True
+    assert settings.project_surface_on_geometry is True
+    assert settings.line_thickness == 3
+
+    collections = view.descendants(rips.SurfaceInViewCollection)
+    assert len(collections) > 0
+    assert collections[0].display_settings().show_surface is True
+
+    with pytest.raises(rips.RipsError, match="Surface is null"):
+        view.surface_in_view(surface=None)
+
+
 def test_get_property(rips_instance, initialize_test):
     case_path = dataroot.PATH + "/Case_with_10_timesteps/Real0/BRUGGE_0000.EGRID"
     c = rips_instance.project.load_case(path=case_path)

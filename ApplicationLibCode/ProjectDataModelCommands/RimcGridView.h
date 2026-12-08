@@ -100,6 +100,23 @@ private:
 };
 
 //==================================================================================================
+/// Get the object controlling how a surface is displayed in this view.
+//==================================================================================================
+class Rim3dView_surfaceInView : public caf::PdmObjectMethod
+{
+    CAF_PDM_HEADER_INIT;
+
+public:
+    Rim3dView_surfaceInView( caf::PdmObjectHandle* self );
+
+    std::expected<caf::PdmObjectHandle*, QString> execute() override;
+    QString                                       classKeywordReturnedType() const override;
+
+private:
+    caf::PdmPtrField<RimSurface*> m_surface;
+};
+
+//==================================================================================================
 /// Show or hide the grid cells in the view.
 //==================================================================================================
 class RimcGridView_setGridCellsVisible : public caf::PdmVoidObjectMethod
