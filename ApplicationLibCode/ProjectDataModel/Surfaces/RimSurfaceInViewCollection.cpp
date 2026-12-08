@@ -29,11 +29,14 @@
 #include "RimProject.h"
 #include "RimSurface.h"
 #include "RimSurfaceCollection.h"
+#include "RimSurfaceDisplaySettings.h"
 #include "RimSurfaceInView.h"
 #include "RimSurfaceResultDefinition.h"
 
 #include "RivSurfacePartMgr.h"
 
+#include "cafPdmFieldScriptingCapability.h"
+#include "cafPdmObjectScriptingCapability.h"
 #include "cafPdmUiTreeOrdering.h"
 
 #include "cvfModelBasicList.h"
@@ -47,7 +50,7 @@ CAF_PDM_SOURCE_INIT( RimSurfaceInViewCollection, "SurfaceInViewCollection" );
 //--------------------------------------------------------------------------------------------------
 RimSurfaceInViewCollection::RimSurfaceInViewCollection()
 {
-    CAF_PDM_InitObject( "Surfaces", ":/ReservoirSurfaces16x16.png" );
+    CAF_PDM_InitScriptableObject( "Surfaces", ":/ReservoirSurfaces16x16.png", "", "" );
 
     CAF_PDM_InitFieldNoDefault( &m_collectionName, "CollectionName", "Name" );
     m_collectionName.registerGetMethod( this, &RimSurfaceInViewCollection::name );
@@ -65,6 +68,50 @@ RimSurfaceInViewCollection::RimSurfaceInViewCollection()
                                                    { SurfaceColorMode::BOTH, SurfaceColorMode::SURFACE_COLOR, SurfaceColorMode::RESULT_COLORS } );
 
     nameField()->uiCapability()->setUiHidden( true );
+
+    CAF_PDM_InitScriptableFieldNoDefault( &m_displaySettings, "DisplaySettings", "Display Settings" );
+    m_displaySettings.uiCapability()->setUiTreeHidden( true );
+    m_displaySettings.uiCapability()->setUiTreeChildrenHidden( true );
+    m_displaySettings = new RimSurfaceDisplaySettings;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+RimSurfaceDisplaySettings* RimSurfaceInViewCollection::displaySettings() const
+{
+    return m_displaySettings();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool RimSurfaceInViewCollection::hasRegularSurfaces() const
+{
+    for ( auto surfInView : m_surfacesInView )
+    {
+        if ( surfInView->surface() && surfInView->surface()->regularGridData().has_value() ) return true;
+    }
+
+    for ( auto collection : m_collectionsInView )
+    {
+        if ( collection->hasRegularSurfaces() ) return true;
+    }
+
+    return false;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimSurfaceInViewCollection::defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering )
+{
+    uiOrdering.add( &m_surfaceColorMode );
+
+    if ( hasRegularSurfaces() )
+    {
+        m_displaySettings->uiOrdering( uiConfigName, uiOrdering );
+    }
 }
 
 //--------------------------------------------------------------------------------------------------

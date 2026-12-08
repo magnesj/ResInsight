@@ -90,6 +90,14 @@ RimSurface* RimRegularSurface::createCopy()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+std::optional<RigRegularSurfaceData> RimRegularSurface::regularGridData() const
+{
+    return RigRegularSurfaceData{ m_nx(), m_ny(), m_originX(), m_originY(), m_incrementX(), m_incrementY(), m_rotation() };
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 void RimRegularSurface::fieldChangedByUi( const caf::PdmFieldHandle* changedField, const QVariant& oldValue, const QVariant& newValue )
 {
     RimSurface::fieldChangedByUi( changedField, oldValue, newValue );

@@ -62,6 +62,7 @@
 #include "cvfPart.h"
 #include "cvfScene.h"
 
+#include "cafPdmFieldScriptingCapability.h"
 #include "cafPdmUiTreeOrdering.h"
 
 #include <set>
@@ -100,7 +101,7 @@ RimGridView::RimGridView()
     CAF_PDM_InitFieldNoDefault( &m_wellMeasurementCollection, "WellMeasurements", "Well Measurements" );
     m_wellMeasurementCollection = new RimWellMeasurementInViewCollection;
 
-    CAF_PDM_InitFieldNoDefault( &m_surfaceCollection, "SurfaceInViewCollection", "Surface Collection Field" );
+    CAF_PDM_InitScriptableFieldNoDefault( &m_surfaceCollection, "SurfaceInViewCollection", "Surface Collection Field" );
 
     CAF_PDM_InitFieldNoDefault( &m_seismicSectionCollection, "SeismicSectionCollection", "Seismic Collection Field" );
     m_seismicSectionCollection = new RimSeismicSectionCollection();

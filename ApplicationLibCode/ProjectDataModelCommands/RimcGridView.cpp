@@ -37,6 +37,7 @@
 #include "RimGeoMechView.h"
 #include "RimGridView.h"
 #include "Surfaces/RimSurface.h"
+#include "Surfaces/RimSurfaceInView.h"
 #include "Surfaces/RimSurfaceInViewCollection.h"
 
 #include "Riu3DMainWindowTools.h"
@@ -310,6 +311,45 @@ std::expected<caf::PdmObjectHandle*, QString> RimcGridView_setSurfaceProperty::e
 
     view->scheduleCreateDisplayModelAndRedraw();
     return nullptr;
+}
+
+CAF_PDM_OBJECT_METHOD_SOURCE_INIT( Rim3dView, Rim3dView_surfaceInView, "surface_in_view" );
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+Rim3dView_surfaceInView::Rim3dView_surfaceInView( caf::PdmObjectHandle* self )
+    : caf::PdmObjectMethod( self, caf::PdmObjectMethod::NullPointerType::NULL_IS_VALID, caf::PdmObjectMethod::ResultType::PERSISTENT_TRUE )
+{
+    CAF_PDM_InitObject( "Surface In View", "", "", "Get the object controlling how a surface is displayed in this view" );
+
+    CAF_PDM_InitScriptableFieldNoDefault( &m_surface, "Surface", "Surface" );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::expected<caf::PdmObjectHandle*, QString> Rim3dView_surfaceInView::execute()
+{
+    auto* view = self<Rim3dView>();
+    if ( !view ) return std::unexpected( QString( "No view is available." ) );
+    if ( !m_surface() ) return std::unexpected( QString( "Surface is null." ) );
+
+    auto* collection = view->surfaceInViewCollection();
+    auto* surfaceInView = collection ? collection->findSurfaceInView( m_surface() ) : nullptr;
+    if ( !surfaceInView )
+    {
+        return std::unexpected( QString( "Surface '%1' is not available in this view." ).arg( m_surface()->fullName() ) );
+    }
+    return surfaceInView;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+QString Rim3dView_surfaceInView::classKeywordReturnedType() const
+{
+    return RimSurfaceInView::classKeywordStatic();
 }
 
 CAF_PDM_OBJECT_METHOD_SOURCE_INIT( Rim3dView, Rim3dView_clone, "clone" );

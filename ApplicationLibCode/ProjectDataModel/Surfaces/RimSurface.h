@@ -19,6 +19,8 @@
 
 #include "Rim3dPropertiesInterface.h"
 
+#include "Surface/RigRegularSurfaceData.h"
+
 #include "cafPdmField.h"
 #include "cafPdmFieldCvfColor.h"
 #include "cafPdmObject.h"
@@ -27,6 +29,7 @@
 #include "cvfObject.h"
 #include "cvfVector3.h"
 
+#include <optional>
 #include <vector>
 
 class RimRegularLegendConfig;
@@ -80,6 +83,9 @@ public:
     virtual void updateMinMaxValues( RimRegularLegendConfig* legend, const QString& propertyName, int currentTimeStep ) const;
 
     virtual bool isMeshLinesEnabledDefault() const;
+
+    // The regular grid of the surface when it is one, which makes display options based on the grid available
+    virtual std::optional<RigRegularSurfaceData> regularGridData() const;
 
     void appendMenuItems( caf::CmdFeatureMenuBuilder& menuBuilder ) const override;
 

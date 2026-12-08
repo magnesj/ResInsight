@@ -37,6 +37,7 @@ class ScalarMapper;
 
 class RimSurfaceInView;
 class RimSurface;
+class RimSurfaceDisplaySettings;
 class RimSurfaceCollection;
 class RimEnsembleSurface;
 class RimRegularLegendConfig;
@@ -56,6 +57,8 @@ public:
     QString name() const override;
 
     SurfaceColorMode      surfaceColorMode() const;
+    RimSurfaceDisplaySettings* displaySettings() const;
+    bool                  hasRegularSurfaces() const;
     RimSurfaceCollection* surfaceCollection() const;
     void                  setSurfaceCollection( RimSurfaceCollection* surfcoll );
 
@@ -65,6 +68,7 @@ public:
     std::expected<void, QString> setSurfaceProperty( RimSurface* surface, const QString& propertyName );
     bool                         isSurfaceVisible( const RimSurface* surface ) const;
     QString                      surfaceProperty( const RimSurface* surface ) const;
+    RimSurfaceInView*            findSurfaceInView( const RimSurface* surface ) const;
 
     void loadData( int timeStep );
     void clearGeometry();
@@ -87,12 +91,12 @@ protected:
     caf::PdmFieldHandle* userDescriptionField() override;
 
     void defineUiTreeOrdering( caf::PdmUiTreeOrdering& uiTreeOrdering, QString uiConfigName = "" ) override;
+    void defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering ) override;
 
 private:
     void fieldChangedByUi( const caf::PdmFieldHandle* changedField, const QVariant& oldValue, const QVariant& newValue ) override;
 
     RimSurfaceInView*           getSurfaceInViewForSurface( const RimSurface* surf ) const;
-    RimSurfaceInView*           findSurfaceInView( const RimSurface* surface ) const;
     RimSurfaceInViewCollection* getCollectionInViewForCollection( const RimSurfaceCollection* coll ) const;
 
     void updateAllViewItems();
@@ -106,4 +110,6 @@ private:
 
     caf::PdmPtrField<RimSurfaceCollection*>       m_surfaceCollection;
     caf::PdmField<caf::AppEnum<SurfaceColorMode>> m_surfaceColorMode;
+
+    caf::PdmChildField<RimSurfaceDisplaySettings*> m_displaySettings;
 };
