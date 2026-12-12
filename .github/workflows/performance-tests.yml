@@ -84,6 +84,8 @@ jobs:
           "-DRESINSIGHT_ENABLE_HDF5=false"
           "-DCMAKE_TOOLCHAIN_FILE=ThirdParty/vcpkg/scripts/buildsystems/vcpkg.cmake"
           "-DCMAKE_POLICY_VERSION_MINIMUM=3.5"
+          "-DVCPKG_TARGET_TRIPLET=${{ runner.os == 'Windows' && 'x64-windows-release' || 'x64-linux-release' }}"
+          "-DVCPKG_HOST_TRIPLET=${{ runner.os == 'Windows' && 'x64-windows-release' || 'x64-linux-release' }}"
           -G Ninja
 
       - name: Build
