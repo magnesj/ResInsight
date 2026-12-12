@@ -27,7 +27,7 @@ jobs:
   performance-tests:
     # The job runs on a self-hosted runner. It must only be started by a schedule or by a person with
     # write access, and never by pull_request or push, as it would then run code from forks on the machine.
-    if: github.repository == 'OPM/ResInsight'
+    if: github.repository == 'magnesj/ResInsight'
     runs-on: [self-hosted, resinsight-perf]
     timeout-minutes: 360
     env:
