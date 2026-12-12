@@ -10,6 +10,7 @@ reason.
 """
 
 import os
+import signal
 import subprocess
 import sys
 from pathlib import Path
@@ -21,6 +22,7 @@ import rips
 
 RIPS_DIR = Path(rips.__file__).resolve().parent
 EXAMPLES_DIR = RIPS_DIR / "PythonExamples"
+EXAMPLE_RUNNER = Path(__file__).resolve().with_name("example_runner.py")
 TEST_MODELS_DIR = Path(
     os.environ.get("RESINSIGHT_TESTMODELS") or RIPS_DIR.parents[2] / "TestModels"
 ).resolve()
@@ -133,6 +135,24 @@ def test_skipped_examples_exist():
     assert not unknown, f"Entries for examples that do not exist: {sorted(unknown)}"
 
 
+def _stop_processes(pid_file):
+    """Stop processes started by an example, for instance ResInsight instances it did not exit"""
+    if not pid_file.exists():
+        return
+    for pid in pid_file.read_text().split():
+        if sys.platform == "win32":
+            subprocess.run(
+                ["taskkill", "/F", "/T", "/PID", pid],
+                capture_output=True,
+                check=False,
+            )
+        else:
+            try:
+                os.kill(int(pid), signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+
+
 @pytest.mark.parametrize("example", _example_files())
 def test_example_runs(rips_instance, initialize_test, tmp_path, example):
     if example in SKIPPED_EXAMPLES:
@@ -157,26 +177,32 @@ def test_example_runs(rips_instance, initialize_test, tmp_path, example):
     # Examples that write to the home folder must not touch the real one
     env["HOME"] = env["USERPROFILE"] = str(tmp_path)
 
-    result = subprocess.run(
-        [
-            sys.executable,
-            "-W",
-            "error::DeprecationWarning",
-            str(EXAMPLES_DIR / example),
-            *[
-                argument.format(test_models=TEST_MODELS_DIR)
-                for argument in EXAMPLE_ARGUMENTS.get(example, [])
+    pid_file = tmp_path / "started_processes.txt"
+    try:
+        result = subprocess.run(
+            [
+                sys.executable,
+                "-W",
+                "error::DeprecationWarning",
+                str(EXAMPLE_RUNNER),
+                str(pid_file),
+                str(EXAMPLES_DIR / example),
+                *[
+                    argument.format(test_models=TEST_MODELS_DIR)
+                    for argument in EXAMPLE_ARGUMENTS.get(example, [])
+                ],
             ],
-        ],
-        cwd=tmp_path,
-        env=env,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        timeout=EXAMPLE_TIMEOUT_SECONDS,
-        check=False,
-    )
+            cwd=tmp_path,
+            env=env,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=EXAMPLE_TIMEOUT_SECONDS,
+            check=False,
+        )
+    finally:
+        _stop_processes(pid_file)
 
     assert result.returncode == 0, (
         f"{example} exited with {result.returncode}\n"
