@@ -10,7 +10,7 @@
 # Requires the environment variable RESINSIGHT_EXECUTABLE.
 # The TestModels must be installed with ResInsight
 # (RESINSIGHT_BUNDLE_TESTMODELS), or set the environment variable
-# MODEL_PATH to an .EGRID file.
+# RESINSIGHT_TESTMODELS to the TestModels folder or MODEL_PATH to an .EGRID file.
 #############################################################
 import os
 import sys
@@ -28,8 +28,8 @@ if not resinsight_exe_path:
     sys.exit("Set the environment variable RESINSIGHT_EXECUTABLE")
 
 MODEL_PATH = os.environ.get("MODEL_PATH") or os.path.join(
-    os.path.dirname(resinsight_exe_path),
-    "TestModels",
+    os.environ.get("RESINSIGHT_TESTMODELS")
+    or os.path.join(os.path.dirname(resinsight_exe_path), "TestModels"),
     "TEST10K_FLT_LGR_NNC",
     "TEST10K_FLT_LGR_NNC.EGRID",
 )

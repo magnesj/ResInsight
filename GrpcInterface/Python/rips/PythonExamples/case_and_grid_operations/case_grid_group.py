@@ -3,7 +3,9 @@ import rips
 
 resinsight = rips.Instance.find()
 
-test_model_path = "e:/gitroot-second/ResInsight/TestModels"
+test_model_path = os.environ.get("RESINSIGHT_TESTMODELS") or os.path.join(
+    os.path.dirname(os.environ["RESINSIGHT_EXECUTABLE"]), "TestModels"
+)
 
 case_paths = []
 case_paths.append(test_model_path + "/Case_with_10_timesteps/Real0/BRUGGE_0000.EGRID")

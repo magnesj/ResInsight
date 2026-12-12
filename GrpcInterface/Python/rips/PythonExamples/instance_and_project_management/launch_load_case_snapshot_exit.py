@@ -1,5 +1,6 @@
 # Access to environment variables
 import os
+import tempfile
 
 # Load ResInsight Processing Server Client Library
 import rips
@@ -7,17 +8,16 @@ import rips
 # Connect to ResInsight instance
 resinsight = rips.Instance.launch()
 
-# This requires the TestModels to be installed with ResInsight (RESINSIGHT_BUNDLE_TESTMODELS):
-resinsight_exe_path = os.environ.get("RESINSIGHT_EXECUTABLE")
-
-# Get the TestModels path from the executable path
-resinsight_install_path = os.path.dirname(resinsight_exe_path)
-test_models_path = os.path.join(resinsight_install_path, "TestModels")
+# Set RESINSIGHT_TESTMODELS to the TestModels folder, or install the TestModels
+# with ResInsight (RESINSIGHT_BUNDLE_TESTMODELS) to use the folder next to the executable
+test_models_path = os.environ.get("RESINSIGHT_TESTMODELS") or os.path.join(
+    os.path.dirname(os.environ["RESINSIGHT_EXECUTABLE"]), "TestModels"
+)
 path_name = os.path.join(
     test_models_path, "TEST10K_FLT_LGR_NNC/TEST10K_FLT_LGR_NNC.EGRID"
 )
 
-# Load an example case. Needs to be replaced with a valid path!
+# Load an example case
 case = resinsight.project.load_case(path_name)
 
 # Get a view
@@ -32,7 +32,7 @@ view1.apply_cell_result(
 )
 
 # Set export folder for snapshots
-export_folder = "e:/temp"
+export_folder = tempfile.mkdtemp()
 resinsight.set_export_folder(export_type="SNAPSHOTS", path=export_folder)
 
 # Export all snapshots
