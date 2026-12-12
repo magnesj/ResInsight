@@ -20,8 +20,9 @@ path_name = os.path.join(
 # Load an example case
 case = resinsight.project.load_case(path_name)
 
-# Get a view
-view1 = case.views()[0]
+# Get a view, a case loaded from a script has no view until one is created
+views = case.views()
+view1 = views[0] if views else case.create_view()
 
 # Set the time step for view1 only
 view1.set_time_step(time_step=2)
