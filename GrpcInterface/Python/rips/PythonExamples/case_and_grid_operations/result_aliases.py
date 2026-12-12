@@ -18,11 +18,7 @@ import rips
 # Connect to ResInsight instance
 resinsight = rips.Instance.find()
 
-# Set RESINSIGHT_TESTMODELS to the TestModels folder, or install the TestModels
-# with ResInsight (RESINSIGHT_BUNDLE_TESTMODELS) to use the folder next to the executable
-test_models_path = os.environ.get("RESINSIGHT_TESTMODELS") or os.path.join(
-    os.path.dirname(os.environ["RESINSIGHT_EXECUTABLE"]), "TestModels"
-)
+test_models_path = rips.test_models_path()
 
 # Get the .roff case
 roff_case_path = os.path.join(test_models_path, "reek/reek_box_grid_w_props.roff")

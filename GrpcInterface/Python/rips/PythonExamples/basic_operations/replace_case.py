@@ -8,11 +8,7 @@ resinsight = rips.Instance.find()
 # Example code
 print("ResInsight version: " + resinsight.version_string())
 
-# Set RESINSIGHT_TESTMODELS to the TestModels folder, or install the TestModels
-# with ResInsight (RESINSIGHT_BUNDLE_TESTMODELS) to use the folder next to the executable
-test_models_path = os.environ.get("RESINSIGHT_TESTMODELS") or os.path.join(
-    os.path.dirname(os.environ["RESINSIGHT_EXECUTABLE"]), "TestModels"
-)
+test_models_path = rips.test_models_path()
 
 case = resinsight.project.case(case_id=0)
 case.replace_grid(

@@ -18,11 +18,7 @@ if not resinsight_exe_path:
         "ResInsight executable (Linux: the bundled 'resinsight' launcher script)."
     )
 
-# Set RESINSIGHT_TESTMODELS to the TestModels folder, or install the TestModels
-# with ResInsight (RESINSIGHT_BUNDLE_TESTMODELS) to use the folder next to the executable
-test_models_path = os.environ.get("RESINSIGHT_TESTMODELS") or os.path.join(
-    os.path.dirname(resinsight_exe_path), "TestModels"
-)
+test_models_path = rips.test_models_path()
 path_name = os.path.join(
     test_models_path, "TEST10K_FLT_LGR_NNC/TEST10K_FLT_LGR_NNC.EGRID"
 )
