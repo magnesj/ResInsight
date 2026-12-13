@@ -30,6 +30,21 @@ class RigSurface;
 
 //==================================================================================================
 ///
+/// Where the elevation raster is sampled: a regular grid in the horizontal plane, optionally rotated
+/// around its origin. Vertex (i, j) sits at origin2d + R( rotationDegrees ) * ( i * spacingX, j * spacingY ).
+///
+//==================================================================================================
+struct RigTopographyRaster
+{
+    cvf::Vec2d  origin2d;
+    double      spacingX        = 0.0;
+    double      spacingY        = 0.0;
+    double      rotationDegrees = 0.0;
+    cvf::Vec2ui vertexCountIJ;
+};
+
+//==================================================================================================
+///
 /// Elevation of the top of the visible geometry, sampled on a raster over a contour map grid.
 ///
 /// Used to drape contour map geometry on what the view is showing. A vertical ray is dropped at
@@ -55,9 +70,20 @@ public:
                              const cvf::UByteArray*          cellVisibility,
                              const std::vector<RigSurface*>& surfaces );
 
-    // localPos2d is relative to RigContourMapGrid::origin2d(). Returns nothing when the position is
-    // outside the map, or when any of the vertices used for the interpolation is undefined.
+    // Samples an arbitrary raster instead of one derived from a contour map grid. The raster is used
+    // as is, so the caller decides how much finer than the geometry to drape it has to be.
+    RigContourMapTopography( const RigTopographyRaster&      raster,
+                             const RigMainGrid&              mainGrid,
+                             const cvf::UByteArray*          cellVisibility,
+                             const std::vector<RigSurface*>& surfaces );
+
+    // localPos2d is relative to the raster origin, in the unrotated raster frame (for a contour map
+    // grid that is RigContourMapGrid::origin2d()). Returns nothing when the position is outside the
+    // raster, or when any of the vertices used for the interpolation is undefined.
     std::optional<double> elevationAtLocalPos( const cvf::Vec2d& localPos2d ) const;
+
+    // Same as elevationAtLocalPos, but for a position in domain coordinates.
+    std::optional<double> elevationAtDomainPos( const cvf::Vec2d& domainPos2d ) const;
 
     // Spacing of the underlying raster, finer than the contour map grid. Elevations vary at this scale,
     // so it is also the scale a curve has to be sampled at to follow them.
@@ -81,6 +107,10 @@ private:
 
     static std::vector<SurfaceAndZRange> surfacesWithZRange( const std::vector<RigSurface*>& surfaces );
 
+    void sampleRaster( const RigMainGrid& mainGrid, const cvf::UByteArray* cellVisibility, const std::vector<RigSurface*>& surfaces );
+
+    static RigTopographyRaster rasterFromContourMapGrid( const RigContourMapGrid& contourMapGrid );
+
     double elevationAtVertex( unsigned int i, unsigned int j ) const;
 
 private:
@@ -91,6 +121,5 @@ private:
 
 private:
     std::vector<double> m_vertexElevations; // infinity marks an undefined vertex
-    cvf::Vec2ui         m_vertexCountIJ;
-    double              m_sampleSpacing = 0.0;
+    RigTopographyRaster m_raster;
 };

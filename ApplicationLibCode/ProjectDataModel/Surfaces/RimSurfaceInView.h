@@ -27,8 +27,16 @@
 #include "cafPdmPtrField.h"
 
 #include "cvfObject.h"
+#include "cvfArray.h"
 
+#include <memory>
+#include <vector>
+
+class RigContourMapTopography;
+class RigMainGrid;
+class RigSurface;
 class RimSurface;
+class RimSurfaceDisplaySettings;
 class RimSurfaceResultDefinition;
 class RivSurfacePartMgr;
 class RivIntersectionHexGridInterface;
@@ -76,6 +84,19 @@ public:
     void setMeshLinesEnabled( bool meshLinesEnabled );
     bool isMeshLinesEnabled() const;
 
+    bool                             useCollectionSettings() const;
+    void                             setUseCollectionSettings( bool useCollectionSettings );
+    RimSurfaceDisplaySettings*       displaySettings() const;
+    const RimSurfaceDisplaySettings* effectiveDisplaySettings() const;
+
+    // Elevation of the top of the visible geometry under this surface, for draping. Null when the surface is not
+    // regular, is not shown in an Eclipse view, or when nothing is visible to drape on. Cached until the visible
+    // geometry or the surface changes.
+    std::shared_ptr<const RigContourMapTopography> topography();
+
+    // How much finer than the regular grid of the surface the drape is sampled
+    int drapeRefinementFactor() const;
+
 protected:
 private:
     RimIntersectionResultsDefinitionCollection* findSeparateResultsCollection() override;
@@ -93,5 +114,15 @@ private:
 
     caf::PdmChildField<RimSurfaceResultDefinition*> m_resultDefinition;
 
+    caf::PdmField<bool>                          m_useCollectionSettings;
+    caf::PdmChildField<RimSurfaceDisplaySettings*> m_displaySettings;
+
     cvf::ref<RivSurfacePartMgr> m_surfacePartMgr;
+
+    std::shared_ptr<const RigContourMapTopography> m_topography;
+    const RigMainGrid*                             m_topographyMainGrid = nullptr;
+    cvf::ref<cvf::UByteArray>                      m_topographyCellVisibility;
+    std::vector<RigSurface*>                       m_topographySurfaces;
+    cvf::ref<RigSurface>                           m_topographySurfaceData;
+    int                                            m_topographyRefinement = 0;
 };

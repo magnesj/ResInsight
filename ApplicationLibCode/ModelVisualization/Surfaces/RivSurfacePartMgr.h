@@ -21,6 +21,10 @@
 
 #include "cvfArray.h"
 #include "cvfObject.h"
+#include "cvfVector3.h"
+
+#include <memory>
+#include <vector>
 
 namespace cvf
 {
@@ -32,6 +36,7 @@ class DrawableGeo;
 } // namespace cvf
 
 class RimSurfaceInView;
+class RigContourMapTopography;
 class RigSurface;
 class RigResultAccessor;
 class Rim3dView;
@@ -62,6 +67,15 @@ private:
     void generateNativePartGeometry();
     void generateNativeLinesPartGeometry();
 
+    void appendContourLinesToModel( cvf::ModelBasicList* model, cvf::Transform* scaleTransform );
+    void updateContourLineParts();
+    bool isContourLinesEnabled() const;
+
+    bool isSurfaceDraped() const;
+    bool areContourLinesDraped() const;
+    void generateDrapedSurface( const RigContourMapTopography& topography );
+    void updateDrapedSurfaceColors();
+
     cvf::ref<cvf::Vec3fArray> convertToDisplayOffsetVertices( const std::vector<cvf::Vec3d>& vertices ) const;
 
     static std::vector<unsigned> createLineIndicesFromTriangleIndices( const std::vector<unsigned>& triangleIndices );
@@ -75,6 +89,20 @@ private:
 
     cvf::ref<cvf::Part> m_nativeTrianglesPart;
     cvf::ref<cvf::Part> m_nativeMeshLinesPart;
+
+    std::vector<cvf::ref<cvf::Part>> m_contourLineParts;
+    std::vector<double>              m_contourLineKey; // What the contour line parts were created from
+    cvf::ref<RigSurface>             m_contourLineSourceData;
+    std::shared_ptr<const RigContourMapTopography> m_contourLineTopography;
+
+    // Surface draped on the visible geometry
+    cvf::ref<cvf::Part>                            m_drapedTrianglesPart;
+    std::shared_ptr<const RigContourMapTopography> m_drapedTopography;
+    cvf::ref<RigSurface>                           m_drapedSourceData;
+    std::vector<cvf::Vec3d>                        m_drapedVertices;
+    std::vector<unsigned>                          m_drapedTriangleIndices;
+    std::vector<double>                            m_drapedVertexValues; // NaN where there is no value
+    cvf::ref<cvf::Vec2fArray>                      m_drapedTextureCoords;
 
     cvf::ref<cvf::Part> m_intersectionFaces;
     cvf::ref<cvf::Part> m_intersectionGridLines;

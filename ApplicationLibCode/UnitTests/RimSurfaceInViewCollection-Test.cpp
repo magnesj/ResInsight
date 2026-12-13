@@ -19,6 +19,8 @@
 
 #include "RimRegularSurface.h"
 #include "RimSurfaceCollection.h"
+#include "RimSurfaceDisplaySettings.h"
+#include "RimSurfaceInView.h"
 #include "RimSurfaceInViewCollection.h"
 
 #include <memory>
@@ -72,4 +74,40 @@ TEST( RimSurfaceInViewCollection, SurfaceSettingsAreIndependentPerView )
     auto unrelatedSurface = std::make_unique<RimRegularSurface>();
     EXPECT_FALSE( firstViewCollection.setSurfaceVisible( unrelatedSurface.get(), false ) );
     EXPECT_FALSE( firstViewCollection.setSurfaceProperty( unrelatedSurface.get(), "Property A" ).has_value() );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+TEST( RimSurfaceInViewCollection, DisplaySettingsComeFromCollectionUnlessOverridden )
+{
+    auto sourceCollection = std::make_unique<RimSurfaceCollection>();
+
+    auto* surface = new RimRegularSurface();
+    surface->setNx( 2 );
+    surface->setNy( 2 );
+    surface->onLoadData();
+    sourceCollection->addSurface( surface );
+
+    RimSurfaceInViewCollection viewCollection;
+    viewCollection.setSurfaceCollection( sourceCollection.get() );
+    viewCollection.updateFromSurfaceCollection();
+
+    ASSERT_TRUE( viewCollection.hasRegularSurfaces() );
+
+    auto surfaces = viewCollection.visibleSurfacesInView();
+    ASSERT_EQ( 1u, surfaces.size() );
+    RimSurfaceInView* surfaceInView = surfaces.front();
+
+    EXPECT_TRUE( surfaceInView->useCollectionSettings() );
+    EXPECT_EQ( viewCollection.displaySettings(), surfaceInView->effectiveDisplaySettings() );
+
+    viewCollection.displaySettings()->setShowContourLines( true );
+    EXPECT_TRUE( surfaceInView->effectiveDisplaySettings()->showContourLines() );
+    EXPECT_FALSE( surfaceInView->displaySettings()->showContourLines() );
+
+    surfaceInView->setUseCollectionSettings( false );
+    EXPECT_EQ( surfaceInView->displaySettings(), surfaceInView->effectiveDisplaySettings() );
+    EXPECT_FALSE( surfaceInView->effectiveDisplaySettings()->showContourLines() );
+    EXPECT_TRUE( surfaceInView->effectiveDisplaySettings()->showSurface() );
 }

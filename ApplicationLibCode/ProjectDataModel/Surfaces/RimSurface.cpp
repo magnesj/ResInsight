@@ -359,6 +359,14 @@ bool RimSurface::isMeshLinesEnabledDefault() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+std::optional<RigRegularSurfaceData> RimSurface::regularGridData() const
+{
+    return std::nullopt;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 cvf::BoundingBox RimSurface::boundingBoxInDomainCoords() const
 {
     cvf::BoundingBox boundingBox;

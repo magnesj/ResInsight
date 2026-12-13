@@ -18,14 +18,19 @@
 
 #include "RivSurfacePartMgr.h"
 
+#include "RiaColorTools.h"
 #include "RiaPreferences.h"
 
+#include "ContourMap/RigContourMapTopography.h"
+#include "Surface/RigRegularSurfaceContourLines.h"
 #include "Surface/RigSurface.h"
 
 #include "ProjectDataModel/RimCase.h"
 #include "Rim3dView.h"
+#include "RimEclipseView.h"
 #include "RimRegularLegendConfig.h"
 #include "RimSurface.h"
+#include "RimSurfaceDisplaySettings.h"
 #include "RimSurfaceInView.h"
 #include "RimSurfaceInViewCollection.h"
 #include "RimSurfaceResultDefinition.h"
@@ -46,10 +51,15 @@
 #include "cvfPart.h"
 #include "cvfPrimitiveSet.h"
 #include "cvfPrimitiveSetIndexedUInt.h"
+#include "cvfPrimitiveSetDirect.h"
 #include "cvfRenderStateBlending.h"
+#include "cvfScalarMapper.h"
 #include "cvfVector3.h"
 
+#include <algorithm>
+#include <cmath>
 #include <limits>
+#include <optional>
 
 //--------------------------------------------------------------------------------------------------
 ///
@@ -94,18 +104,405 @@ void RivSurfacePartMgr::appendNativeGeometryPartsToModel( cvf::ModelBasicList* m
         m_nativeTrianglesPart->setTransform( scaleTransform );
         updateNativeSurfaceColors();
 
-        model->addPart( m_nativeTrianglesPart.p() );
+        const auto* displaySettings = m_surfaceInView->effectiveDisplaySettings();
+        const bool  showSurface     = !displaySettings || displaySettings->showSurface();
 
-        if ( ( m_nativeMeshLinesPart.isNull() || surfaceDataChanged ) && m_surfaceInView->isMeshLinesEnabled() )
+        if ( isSurfaceDraped() )
         {
-            generateNativeLinesPartGeometry();
+            if ( showSurface )
+            {
+                if ( auto topography = m_surfaceInView->topography() )
+                {
+                    if ( m_drapedTrianglesPart.isNull() || m_drapedTopography != topography || m_drapedSourceData.p() != m_usedSurfaceData.p() )
+                    {
+                        generateDrapedSurface( *topography );
+                        m_drapedTopography = topography;
+                        m_drapedSourceData = m_usedSurfaceData;
+                    }
+
+                    if ( m_drapedTrianglesPart.notNull() )
+                    {
+                        m_drapedTrianglesPart->setTransform( scaleTransform );
+                        updateDrapedSurfaceColors();
+                        model->addPart( m_drapedTrianglesPart.p() );
+                    }
+                }
+            }
+        }
+        else
+        {
+            if ( showSurface ) model->addPart( m_nativeTrianglesPart.p() );
+
+            if ( showSurface && ( m_nativeMeshLinesPart.isNull() || surfaceDataChanged ) && m_surfaceInView->isMeshLinesEnabled() )
+            {
+                generateNativeLinesPartGeometry();
+            }
+
+            if ( showSurface && m_nativeMeshLinesPart.notNull() )
+            {
+                m_nativeMeshLinesPart->setTransform( scaleTransform );
+                model->addPart( m_nativeMeshLinesPart.p() );
+            }
         }
 
-        if ( m_nativeMeshLinesPart.notNull() )
+        appendContourLinesToModel( model, scaleTransform );
+    }
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool RivSurfacePartMgr::isSurfaceDraped() const
+{
+    const auto* settings = m_surfaceInView->effectiveDisplaySettings();
+    return settings && settings->projectSurfaceOnGeometry() && m_surfaceInView->surface() && m_surfaceInView->surface()->regularGridData().has_value() &&
+           m_surfaceInView->firstAncestorOfType<RimEclipseView>() != nullptr;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool RivSurfacePartMgr::areContourLinesDraped() const
+{
+    const auto* settings = m_surfaceInView->effectiveDisplaySettings();
+    return settings && settings->projectLinesOnGeometry() && m_surfaceInView->firstAncestorOfType<RimEclipseView>() != nullptr;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RivSurfacePartMgr::generateDrapedSurface( const RigContourMapTopography& topography )
+{
+    m_drapedTrianglesPart = nullptr;
+    m_drapedVertices.clear();
+    m_drapedTriangleIndices.clear();
+    m_drapedVertexValues.clear();
+
+    auto gridData = m_surfaceInView->surface()->regularGridData();
+    if ( !gridData.has_value() || m_usedSurfaceData.isNull() || gridData->nx < 2 || gridData->ny < 2 ) return;
+
+    const int r  = m_surfaceInView->drapeRefinementFactor();
+    const int nx = ( gridData->nx - 1 ) * r + 1;
+    const int ny = ( gridData->ny - 1 ) * r + 1;
+
+    auto       resultDefinition = m_surfaceInView->surfaceResultDefinition();
+    const bool useProperty      = resultDefinition->isChecked();
+
+    std::vector<float> nodeValues;
+    if ( useProperty ) nodeValues = m_usedSurfaceData->propertyValues( resultDefinition->propertyName() );
+    const bool hasValues = useProperty && nodeValues.size() == static_cast<size_t>( gridData->nx ) * static_cast<size_t>( gridData->ny );
+
+    const double lift = 0.01 * std::min( std::abs( gridData->incrementX ), std::abs( gridData->incrementY ) );
+
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    m_drapedVertices.resize( static_cast<size_t>( nx ) * ny );
+    m_drapedVertexValues.assign( m_drapedVertices.size(), nan );
+    std::vector<char> valid( m_drapedVertices.size(), 0 );
+
+    for ( int J = 0; J < ny; J++ )
+    {
+        const int    j0 = std::min( J / r, gridData->ny - 2 );
+        const double fy = ( J - j0 * r ) / static_cast<double>( r );
+
+        for ( int I = 0; I < nx; I++ )
         {
-            m_nativeMeshLinesPart->setTransform( scaleTransform );
-            model->addPart( m_nativeMeshLinesPart.p() );
+            const int    i0 = std::min( I / r, gridData->nx - 2 );
+            const double fx = ( I - i0 * r ) / static_cast<double>( r );
+
+            const size_t index = static_cast<size_t>( J ) * nx + I;
+            const auto   pos   = RigRegularSurfaceContourLines::nodePosition( *gridData, static_cast<double>( I ) / r, static_cast<double>( J ) / r );
+            const auto   z     = topography.elevationAtDomainPos( pos );
+            if ( !z.has_value() ) continue;
+
+            m_drapedVertices[index] = cvf::Vec3d( pos.x(), pos.y(), *z + lift );
+            valid[index]            = 1;
+
+            if ( hasValues )
+            {
+                const size_t n00 = static_cast<size_t>( j0 ) * gridData->nx + i0;
+                const double v00 = nodeValues[n00];
+                const double v10 = nodeValues[n00 + 1];
+                const double v01 = nodeValues[n00 + gridData->nx];
+                const double v11 = nodeValues[n00 + gridData->nx + 1];
+
+                if ( RigRegularSurfaceContourLines::isUndefined( v00 ) || RigRegularSurfaceContourLines::isUndefined( v10 ) ||
+                     RigRegularSurfaceContourLines::isUndefined( v01 ) || RigRegularSurfaceContourLines::isUndefined( v11 ) )
+                {
+                    valid[index] = 0;
+                    continue;
+                }
+
+                m_drapedVertexValues[index] = ( 1 - fy ) * ( ( 1 - fx ) * v00 + fx * v10 ) + fy * ( ( 1 - fx ) * v01 + fx * v11 );
+            }
         }
+    }
+
+    for ( int J = 0; J + 1 < ny; J++ )
+    {
+        for ( int I = 0; I + 1 < nx; I++ )
+        {
+            const unsigned v00 = static_cast<unsigned>( J * nx + I );
+            const unsigned v10 = v00 + 1;
+            const unsigned v01 = v00 + nx;
+            const unsigned v11 = v01 + 1;
+
+            if ( !( valid[v00] && valid[v10] && valid[v01] && valid[v11] ) ) continue;
+
+            m_drapedTriangleIndices.insert( m_drapedTriangleIndices.end(), { v00, v10, v11, v00, v11, v01 } );
+        }
+    }
+
+    if ( m_drapedTriangleIndices.empty() ) return;
+
+    cvf::ref<cvf::Vec3fArray>              cvfVertices = convertToDisplayOffsetVertices( m_drapedVertices );
+    cvf::ref<cvf::UIntArray>               cvfIndices  = new cvf::UIntArray( m_drapedTriangleIndices );
+    cvf::ref<cvf::PrimitiveSetIndexedUInt> indexSet    = new cvf::PrimitiveSetIndexedUInt( cvf::PT_TRIANGLES );
+    indexSet->setIndices( cvfIndices.p() );
+
+    cvf::ref<cvf::DrawableGeo> drawGeo = new cvf::DrawableGeo;
+    drawGeo->addPrimitiveSet( indexSet.p() );
+    drawGeo->setVertexArray( cvfVertices.p() );
+    drawGeo->computeNormals();
+
+    m_drapedTrianglesPart = new cvf::Part();
+    m_drapedTrianglesPart->setName( "Draped Reservoir Surface" );
+    m_drapedTrianglesPart->setDrawable( drawGeo.p() );
+    m_drapedTrianglesPart->setSourceInfo( new RivObjectSourceInfo( m_surfaceInView ) );
+    m_drapedTrianglesPart->updateBoundingBox();
+
+    m_drapedTextureCoords = new cvf::Vec2fArray;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RivSurfacePartMgr::updateDrapedSurfaceColors()
+{
+    if ( m_drapedTrianglesPart.isNull() ) return;
+
+    const auto [opacityEnabled, surfaceOpacityValue] = m_surfaceInView->surface()->opacity();
+    const auto opacityValueToUse                     = opacityEnabled ? surfaceOpacityValue : 1.0f;
+
+    auto resultDefinition = m_surfaceInView->surfaceResultDefinition();
+    if ( resultDefinition->isChecked() )
+    {
+        auto mapper = resultDefinition->legendConfig()->scalarMapper();
+
+        m_drapedTextureCoords->resize( m_drapedVertexValues.size() );
+        m_drapedTextureCoords->setAll( cvf::Vec2f( 0.5f, 1.0f ) );
+        for ( size_t i = 0; i < m_drapedVertexValues.size(); i++ )
+        {
+            const double val = m_drapedVertexValues[i];
+            if ( std::isfinite( val ) ) m_drapedTextureCoords->set( i, mapper->mapToTextureCoord( val ) );
+        }
+
+        const bool disableLighting = true;
+        RivScalarMapperUtils::applyTextureResultsToPart( m_drapedTrianglesPart.p(), m_drapedTextureCoords.p(), mapper, 1.0f, caf::FC_NONE, disableLighting );
+    }
+    else
+    {
+        caf::SurfaceEffectGenerator surfaceGen( cvf::Color4f( m_surfaceInView->surface()->color(), opacityValueToUse ), caf::PO_1 );
+        cvf::ref<cvf::Effect>       eff = surfaceGen.generateCachedEffect();
+        if ( opacityEnabled )
+        {
+            m_drapedTrianglesPart->setPriority( RivPartPriority::PartType::Transparent );
+            cvf::ref<cvf::RenderStateBlending> blending = new cvf::RenderStateBlending;
+            blending->configureTransparencyBlending();
+            eff->setRenderState( blending.p() );
+        }
+        m_drapedTrianglesPart->setEffect( eff.p() );
+    }
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool RivSurfacePartMgr::isContourLinesEnabled() const
+{
+    const auto* displaySettings = m_surfaceInView->effectiveDisplaySettings();
+    return displaySettings && displaySettings->showContourLines() && m_surfaceInView->surface() &&
+           m_surfaceInView->surface()->regularGridData().has_value();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RivSurfacePartMgr::appendContourLinesToModel( cvf::ModelBasicList* model, cvf::Transform* scaleTransform )
+{
+    if ( !isContourLinesEnabled() ) return;
+
+    updateContourLineParts();
+
+    for ( auto& part : m_contourLineParts )
+    {
+        part->setTransform( scaleTransform );
+        model->addPart( part.p() );
+    }
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RivSurfacePartMgr::updateContourLineParts()
+{
+    auto surfaceData = m_surfaceInView->surface()->surfaceData();
+    auto gridData    = m_surfaceInView->surface()->regularGridData();
+    if ( !surfaceData || !gridData.has_value() ) return;
+
+    const auto&  vertices         = surfaceData->vertices();
+    const size_t expectedVertices = static_cast<size_t>( gridData->nx ) * static_cast<size_t>( gridData->ny );
+    if ( vertices.size() != expectedVertices )
+    {
+        m_contourLineParts.clear();
+        return;
+    }
+
+    const auto* displaySettings = m_surfaceInView->effectiveDisplaySettings();
+
+    auto resultDefinition = m_surfaceInView->surfaceResultDefinition();
+    const bool useProperty = resultDefinition->isChecked() && resultDefinition->legendConfig() &&
+                             !surfaceData->propertyValues( resultDefinition->propertyName() ).empty();
+
+    cvf::ScalarMapper*  mapper = useProperty ? resultDefinition->legendConfig()->scalarMapper() : nullptr;
+    std::vector<double> nodeValues;
+    std::vector<double> levels;
+
+    if ( useProperty )
+    {
+        const auto values = surfaceData->propertyValues( resultDefinition->propertyName() );
+        nodeValues.assign( values.begin(), values.end() );
+        mapper->majorTickValues( &levels );
+    }
+    else
+    {
+        nodeValues.reserve( vertices.size() );
+        for ( const auto& v : vertices )
+        {
+            nodeValues.push_back( -v.z() );
+        }
+        levels = RigRegularSurfaceContourLines::niceLevels( nodeValues, 10 );
+    }
+
+    std::vector<double> key = levels;
+    key.push_back( useProperty ? 1.0 : 0.0 );
+    key.push_back( displaySettings->lineThickness() );
+    key.push_back( static_cast<double>( displaySettings->lineColorMode() ) );
+    key.push_back( displaySettings->lineColor().r() );
+    key.push_back( displaySettings->lineColor().g() );
+    key.push_back( displaySettings->lineColor().b() );
+    const auto [opacityEnabled, opacity] = m_surfaceInView->surface()->opacity();
+    const auto surfaceColor              = m_surfaceInView->surface()->color();
+    key.push_back( surfaceColor.r() );
+    key.push_back( surfaceColor.g() );
+    key.push_back( surfaceColor.b() );
+
+    const bool linesDraped = areContourLinesDraped();
+    key.push_back( linesDraped ? 1.0 : 0.0 );
+
+    std::shared_ptr<const RigContourMapTopography> topography;
+    if ( linesDraped )
+    {
+        topography = m_surfaceInView->topography();
+        if ( !topography )
+        {
+            m_contourLineParts.clear();
+            return;
+        }
+    }
+
+    if ( !m_contourLineParts.empty() && m_contourLineSourceData.p() == surfaceData && m_contourLineKey == key && m_contourLineTopography == topography ) return;
+
+    m_contourLineParts.clear();
+    m_contourLineSourceData = surfaceData;
+    m_contourLineKey        = key;
+    m_contourLineTopography = topography;
+
+    std::vector<double> elevations;
+    if ( !linesDraped )
+    {
+        elevations.reserve( vertices.size() );
+        for ( const auto& v : vertices )
+        {
+            elevations.push_back( v.z() );
+        }
+    }
+
+    const auto contourLevels = RigRegularSurfaceContourLines::create( *gridData, nodeValues, levels, elevations );
+
+    // Line primitives are not affected by polygon offset, so lift the lines clear of the surface instead
+    const double lift = 2.0 * 0.01 * std::min( std::abs( gridData->incrementX ), std::abs( gridData->incrementY ) );
+
+    for ( const auto& level : contourLevels )
+    {
+        if ( level.segments.empty() ) continue;
+
+        std::vector<cvf::Vec3d> points;
+        points.reserve( level.segments.size() * 2 );
+        for ( const auto& [p0, p1] : level.segments )
+        {
+            if ( !topography )
+            {
+                points.emplace_back( p0.x(), p0.y(), p0.z() + lift );
+                points.emplace_back( p1.x(), p1.y(), p1.z() + lift );
+                continue;
+            }
+
+            // The elevation varies at the scale of the topography raster, so follow it at that scale
+            const double length   = ( p1 - p0 ).length();
+            const int    subCount = std::max( 1, static_cast<int>( std::ceil( length / topography->sampleSpacing() ) ) );
+
+            std::optional<cvf::Vec3d> previous;
+            for ( int k = 0; k <= subCount; k++ )
+            {
+                const auto   xy = p0 + ( p1 - p0 ) * ( static_cast<double>( k ) / subCount );
+                const auto   z  = topography->elevationAtDomainPos( cvf::Vec2d( xy.x(), xy.y() ) );
+                if ( !z.has_value() )
+                {
+                    previous.reset();
+                    continue;
+                }
+
+                const cvf::Vec3d current( xy.x(), xy.y(), *z + lift );
+                if ( previous.has_value() )
+                {
+                    points.push_back( *previous );
+                    points.push_back( current );
+                }
+                previous = current;
+            }
+        }
+
+        if ( points.empty() ) continue;
+        cvf::ref<cvf::Vec3fArray> cvfVertices = convertToDisplayOffsetVertices( points );
+
+        cvf::ref<cvf::PrimitiveSetDirect> primitiveSet = new cvf::PrimitiveSetDirect( cvf::PT_LINES );
+        primitiveSet->setStartIndex( 0 );
+        primitiveSet->setIndexCount( points.size() );
+
+        cvf::ref<cvf::DrawableGeo> drawGeo = new cvf::DrawableGeo;
+        drawGeo->addPrimitiveSet( primitiveSet.p() );
+        drawGeo->setVertexArray( cvfVertices.p() );
+
+        cvf::Color3f lineColor = displaySettings->lineColor();
+        if ( displaySettings->lineColorMode() == RimSurfaceDisplaySettings::LineColorMode::CONTRAST_TO_SURFACE )
+        {
+            cvf::Color3f background = useProperty ? cvf::Color3f( mapper->mapToColor( level.value ) ) : surfaceColor;
+            lineColor               = RiaColorTools::contrastColor( background );
+        }
+
+        caf::MeshEffectGenerator effectGen( lineColor );
+        effectGen.setLineWidth( static_cast<float>( displaySettings->lineThickness() ) );
+
+        cvf::ref<cvf::Part> part = new cvf::Part;
+        part->setName( "Surface Contour Lines" );
+        part->setDrawable( drawGeo.p() );
+        part->updateBoundingBox();
+        part->setEnableMask( meshFaultBit );
+        part->setPriority( RivPartPriority::PartType::MeshLines );
+        part->setSourceInfo( new RivMeshLinesSourceInfo( m_surfaceInView ) );
+        part->setEffect( effectGen.generateCachedEffect().p() );
+
+        m_contourLineParts.push_back( part );
     }
 }
 
@@ -142,7 +539,7 @@ void RivSurfacePartMgr::appendIntersectionGeometryPartsToModel( cvf::ModelBasicL
     bool includeSurfaceColor = ( surfaceColorMode == SurfaceColorMode::BOTH || surfaceColorMode == SurfaceColorMode::SURFACE_COLOR );
 
     if ( includeCellResults && m_surfaceInView->surface() && m_surfaceInView->surface()->showIntersectionCellResults() &&
-         !m_surfaceInView->surfaceResultDefinition()->isChecked() )
+         !m_surfaceInView->surfaceResultDefinition()->isChecked() && !isSurfaceDraped() )
     {
         if ( m_intersectionFaces.isNull() )
         {
@@ -178,6 +575,11 @@ void RivSurfacePartMgr::appendIntersectionGeometryPartsToModel( cvf::ModelBasicL
     if ( includeSurfaceColor )
     {
         appendNativeGeometryPartsToModel( model, scaleTransform );
+    }
+    else
+    {
+        // Contour lines are shown regardless of the color mode
+        if ( m_surfaceInView->surface() && m_surfaceInView->surface()->surfaceData() ) appendContourLinesToModel( model, scaleTransform );
     }
 }
 
@@ -288,6 +690,28 @@ void RivSurfacePartMgr::updateNativeSurfaceColors()
 QString RivSurfacePartMgr::resultInfoText( Rim3dView* view, uint hitPart, cvf::Vec3d hitPoint )
 {
     QString retval;
+
+    if ( m_surfaceInView->surfaceResultDefinition()->isChecked() && isSurfaceDraped() && m_drapedTrianglesPart.notNull() )
+    {
+        const size_t indIndex = static_cast<size_t>( hitPart ) * 3;
+        if ( m_drapedTriangleIndices.size() <= indIndex + 2 ) return "";
+
+        double bestDistance = std::numeric_limits<double>::infinity();
+        double resultValue  = std::numeric_limits<double>::quiet_NaN();
+        for ( size_t k = 0; k < 3; k++ )
+        {
+            const unsigned vertexIndex = m_drapedTriangleIndices[indIndex + k];
+            const double   distance    = m_drapedVertices[vertexIndex].pointDistance( hitPoint );
+            if ( distance < bestDistance )
+            {
+                bestDistance = distance;
+                resultValue  = m_drapedVertexValues[vertexIndex];
+            }
+        }
+
+        retval += QString( "%1 : %2\n\n" ).arg( m_surfaceInView->surfaceResultDefinition()->propertyName() ).arg( resultValue );
+        return retval;
+    }
 
     if ( m_surfaceInView->surfaceResultDefinition()->isChecked() )
     {

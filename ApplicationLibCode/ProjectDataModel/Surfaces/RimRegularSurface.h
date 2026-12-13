@@ -30,6 +30,8 @@ public:
     bool        onLoadData() override;
     RimSurface* createCopy() override;
 
+    std::optional<RigRegularSurfaceData> regularGridData() const override;
+
     void setOriginX( double originX );
     void setOriginY( double originY );
     void setNx( int nx );
