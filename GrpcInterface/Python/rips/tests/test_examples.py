@@ -64,8 +64,10 @@ SKIPPED_EXAMPLES: dict[str, str] = {
     "wells_and_fractures/import_wells_no_grouping.py": "Needs well path files that are not in TestModels",
 }
 
-# Examples that start their own ResInsight instance. They need a display on Linux.
+# Examples that start their own ResInsight instance. They hang on headless CI
+# runners, so they only run when RIPS_RUN_LAUNCHING_EXAMPLES is set.
 LAUNCHING_EXAMPLES = {
+    "export_and_plotting/headless_snapshot_export.py",
     "instance_and_project_management/launch_load_case_snapshot_exit.py",
     "instance_and_project_management/launch_with_commandline_options.py",
     "surfaces_and_visualization/view_rotate_animation.py",
@@ -158,12 +160,12 @@ def test_example_runs(rips_instance, initialize_test, tmp_path, example):
     if example in SKIPPED_EXAMPLES:
         pytest.skip(SKIPPED_EXAMPLES[example])
 
-    if (
-        example in LAUNCHING_EXAMPLES
-        and sys.platform != "win32"
-        and not os.environ.get("DISPLAY")
+    if example in LAUNCHING_EXAMPLES and not os.environ.get(
+        "RIPS_RUN_LAUNCHING_EXAMPLES"
     ):
-        pytest.skip("Starts a ResInsight instance that needs a display")
+        pytest.skip(
+            "Starts its own ResInsight instance, set RIPS_RUN_LAUNCHING_EXAMPLES to run"
+        )
 
     _setup_project(rips_instance, SETUP_OVERRIDES.get(example, "case"), tmp_path)
 
