@@ -146,17 +146,74 @@ RicImportGridAndSummaryEnsembleDialogResult RicImportGridAndSummaryEnsembleDialo
         app->setLastUsedDialogDirectory( "GRID_SUMMARY_ENSEMBLE", dirToSave );
     }
 
+    return dialog.collectResult();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+RicImportGridAndSummaryEnsembleDialogResult
+    RicImportGridAndSummaryEnsembleDialog::runReplaceSummaryDialog( QWidget* parent, const RicImportGridAndSummaryEnsembleReplaceValues& values )
+{
+    RicImportGridAndSummaryEnsembleDialog dialog( parent );
+    dialog.m_replaceSummaryMode = true;
+    {
+        QSignalBlocker blocker1( dialog.m_pathFilterField );
+
+        dialog.setWindowTitle( "Replace Summary Ensemble" );
+        dialog.m_importGroup->setVisible( false );
+
+        QString pathFilter = values.pathFilter;
+        if ( pathFilter.isEmpty() )
+        {
+            pathFilter = RiaApplication::instance()->lastUsedDialogDirectory( "GRID_SUMMARY_ENSEMBLE" );
+            RiaFilePathTools::appendSeparatorIfNo( pathFilter );
+            pathFilter += "*";
+        }
+        dialog.m_pathFilterField->addItem( QDir::toNativeSeparators( pathFilter ) );
+        dialog.m_pathFilterField->setCurrentText( QDir::toNativeSeparators( pathFilter ) );
+        dialog.m_pathFilterField->setEditable( true );
+
+        dialog.m_filePatternField->setText( "*" );
+
+        for ( const auto& s : caf::AppEnum<RiaDefines::EnsembleGroupingMode>::uiTexts() )
+        {
+            dialog.m_ensembleGroupingMode->addItem( s );
+        }
+        dialog.m_ensembleGroupingMode->setCurrentIndex(
+            static_cast<int>( caf::AppEnum<RiaDefines::EnsembleGroupingMode>::index( values.groupingMode ) ) );
+
+        dialog.m_createGridEnsembleCheckBox->setChecked( false );
+        dialog.m_createSummaryEnsembleCheckBox->setChecked( true );
+
+        dialog.updateEffectiveFilter();
+        dialog.clearFileList();
+        dialog.setOkButtonEnabled( false );
+
+        dialog.resize( 800, 150 );
+    }
+
+    if ( dialog.exec() != QDialog::Accepted ) return {};
+
+    return dialog.collectResult();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+RicImportGridAndSummaryEnsembleDialogResult RicImportGridAndSummaryEnsembleDialog::collectResult() const
+{
     // Collect checked realization items
     RicImportGridAndSummaryEnsembleDialogResult result;
     result.ok                    = true;
-    result.rootDir               = dialog.rootDirWithSeparator();
-    result.pathFilter            = dialog.pathFilterWithoutRoot();
-    result.filePattern           = dialog.filePattern();
-    result.groupingMode          = dialog.ensembleGroupingMode();
-    result.createGridEnsemble    = dialog.m_createGridEnsembleCheckBox->isChecked();
-    result.createSummaryEnsemble = dialog.m_createSummaryEnsembleCheckBox->isChecked();
+    result.rootDir               = rootDirWithSeparator();
+    result.pathFilter            = pathFilterWithoutRoot();
+    result.filePattern           = filePattern();
+    result.groupingMode          = ensembleGroupingMode();
+    result.createGridEnsemble    = m_createGridEnsembleCheckBox->isChecked();
+    result.createSummaryEnsemble = m_createSummaryEnsembleCheckBox->isChecked();
 
-    auto* rootItem = dialog.m_filePathModel.invisibleRootItem();
+    auto* rootItem = m_filePathModel.invisibleRootItem();
     for ( int i = 0; i < rootItem->rowCount(); ++i )
     {
         auto ensembleItem = rootItem->child( i );
@@ -171,8 +228,8 @@ RicImportGridAndSummaryEnsembleDialogResult RicImportGridAndSummaryEnsembleDialo
             QString basePath = childItem->data( Qt::UserRole ).toString();
             if ( basePath.isEmpty() ) continue;
 
-            auto it = dialog.m_foundRealizations.find( basePath );
-            if ( it == dialog.m_foundRealizations.end() ) continue;
+            auto it = m_foundRealizations.find( basePath );
+            if ( it == m_foundRealizations.end() ) continue;
 
             if ( !it->gridFile.isEmpty() ) result.gridFiles.append( it->gridFile );
             if ( !it->summaryFile.isEmpty() ) result.summaryFiles.append( it->summaryFile );
@@ -188,6 +245,7 @@ RicImportGridAndSummaryEnsembleDialogResult RicImportGridAndSummaryEnsembleDialo
 RicImportGridAndSummaryEnsembleDialog::RicImportGridAndSummaryEnsembleDialog( QWidget* parent )
     : QDialog( parent, RiuTools::defaultDialogFlags() )
     , m_blockItemUpdates( false )
+    , m_replaceSummaryMode( false )
 {
     // Create widgets
     m_pathFilterField = new QComboBox();
@@ -337,7 +395,8 @@ RicImportGridAndSummaryEnsembleDialog::RicImportGridAndSummaryEnsembleDialog( QW
     searchGroup->setLayout( searchGridLayout );
 
     // Import group
-    QGroupBox*   importGroup  = new QGroupBox( "Import" );
+    QGroupBox* importGroup    = new QGroupBox( "Import" );
+    m_importGroup             = importGroup;
     QHBoxLayout* importLayout = new QHBoxLayout();
     importLayout->addWidget( m_createGridEnsembleCheckBox );
     importLayout->addWidget( m_createSummaryEnsembleCheckBox );
@@ -471,7 +530,8 @@ void RicImportGridAndSummaryEnsembleDialog::updateFileListWidget()
     m_filePathModel.clear();
     m_foundRealizations.clear();
 
-    QStringList gridFiles    = findMatchingFiles( { "EGRID" } );
+    QStringList gridFiles;
+    if ( !m_replaceSummaryMode ) gridFiles = findMatchingFiles( { "EGRID" } );
     QStringList summaryFiles = findMatchingFiles( { "SMSPEC", "ESMRY" } );
 
     // Sort so ESMRY comes before SMSPEC (alphabetically E < S)
@@ -516,8 +576,11 @@ void RicImportGridAndSummaryEnsembleDialog::updateFileListWidget()
 
     auto mode = ensembleGroupingMode();
 
-    auto ensembleLabel = []( const QString& name, int gridCount, int summaryCount )
-    { return QString( "%1 (%2 grids, %3 summary cases)" ).arg( name ).arg( gridCount ).arg( summaryCount ); };
+    auto ensembleLabel = [this]( const QString& name, int gridCount, int summaryCount )
+    {
+        if ( m_replaceSummaryMode ) return QString( "%1 (%2 summary cases)" ).arg( name ).arg( summaryCount );
+        return QString( "%1 (%2 grids, %3 summary cases)" ).arg( name ).arg( gridCount ).arg( summaryCount );
+    };
 
     if ( mode == RiaDefines::EnsembleGroupingMode::NONE )
     {
@@ -707,6 +770,7 @@ void RicImportGridAndSummaryEnsembleDialog::slotSearchClicked()
     m_createSummaryEnsembleCheckBox->setEnabled( hasSummary );
     if ( !hasGrid ) m_createGridEnsembleCheckBox->setChecked( false );
     if ( !hasSummary ) m_createSummaryEnsembleCheckBox->setChecked( false );
+    if ( m_replaceSummaryMode ) m_createSummaryEnsembleCheckBox->setChecked( hasSummary );
 
     int realizationCount = m_foundRealizations.size();
     if ( realizationCount > 0 )

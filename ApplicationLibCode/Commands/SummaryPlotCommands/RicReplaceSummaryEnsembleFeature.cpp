@@ -19,11 +19,13 @@
 #include "RicReplaceSummaryEnsembleFeature.h"
 
 #include "Ensemble/RiaEnsembleImportTools.h"
+#include "RiaFilePathTools.h"
+#include "RiaGuiApplication.h"
 #include "RiaLogging.h"
 #include "RiaQStringFormatter.h"
 #include "Summary/RiaSummaryTools.h"
 
-#include "RicImportSummaryCasesFeature.h"
+#include "RicImportGridAndSummaryEnsembleDialog.h"
 
 #include "EnsembleFileSet/RimEnsembleFileSet.h"
 #include "EnsembleFileSet/RimEnsembleFileSetCollection.h"
@@ -39,6 +41,46 @@
 #include <QAction>
 
 CAF_CMD_SOURCE_INIT( RicReplaceSummaryEnsembleFeature, "RicReplaceSummaryEnsembleFeature" );
+
+//--------------------------------------------------------------------------------------------------
+/// Find the path pattern of the existing ensemble, where the varying realization number is replaced by '*'
+//--------------------------------------------------------------------------------------------------
+static RicImportGridAndSummaryEnsembleReplaceValues findInitialSearchValues( RimSummaryEnsemble* summaryEnsemble )
+{
+    RicImportGridAndSummaryEnsembleReplaceValues initialValues;
+    initialValues.groupingMode = summaryEnsemble->groupingMode();
+
+    QString pattern;
+    if ( auto fileSetEnsemble = dynamic_cast<RimSummaryFileSetEnsemble*>( summaryEnsemble ) )
+    {
+        if ( auto fileSet = fileSetEnsemble->ensembleFileSet() ) pattern = fileSet->pathPattern();
+    }
+
+    if ( pattern.isEmpty() )
+    {
+        QStringList paths;
+        for ( auto summaryCase : summaryEnsemble->allSummaryCases() )
+        {
+            paths.append( RiaFilePathTools::toInternalSeparator( summaryCase->summaryHeaderFilename() ) );
+        }
+
+        if ( !paths.isEmpty() )
+        {
+            pattern = RiaEnsembleImportTools::findPathPattern( paths, "*" ).first;
+            if ( pattern.isEmpty() ) pattern = paths.front();
+        }
+    }
+
+    pattern = RiaFilePathTools::removeFileExtension( RiaFilePathTools::toInternalSeparator( pattern ) );
+
+    const auto separatorIndex = pattern.lastIndexOf( '/' );
+    if ( separatorIndex > 0 )
+    {
+        initialValues.pathFilter = pattern.left( separatorIndex );
+    }
+
+    return initialValues;
+}
 
 //--------------------------------------------------------------------------------------------------
 ///
@@ -59,13 +101,14 @@ void RicReplaceSummaryEnsembleFeature::onActionTriggered( bool isChecked )
 
     RiaLogging::info( std::format( "Starting replace ensemble for '{}'", summaryEnsemble->name() ) );
 
-    QString pathCacheName = "ENSEMBLE_FILES";
-    auto    result = RicImportSummaryCasesFeature::runRecursiveSummaryCaseFileSearchDialogWithGrouping( "Import Ensemble", pathCacheName );
-    QStringList          fileNames = result.files;
-    RiaDefines::FileType fileType  = RicRecursiveFileSearchDialog::mapSummaryFileType( result.fileType );
+    auto result = RicImportGridAndSummaryEnsembleDialog::runReplaceSummaryDialog( RiaGuiApplication::widgetToUseAsParent(),
+                                                                                  findInitialSearchValues( summaryEnsemble ) );
+    if ( !result.ok ) return;
+
+    const QStringList          fileNames = result.summaryFiles;
+    const RiaDefines::FileType fileType  = RiaDefines::FileType::SMSPEC;
 
     if ( fileNames.isEmpty() ) return;
-    if ( fileType != RiaDefines::FileType::SMSPEC ) return;
 
     if ( auto fileSetEnsemble = dynamic_cast<RimSummaryFileSetEnsemble*>( summaryEnsemble ) )
     {
