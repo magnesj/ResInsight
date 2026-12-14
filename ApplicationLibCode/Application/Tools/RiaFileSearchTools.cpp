@@ -77,20 +77,31 @@ void findMatchingFoldersRecursivelyImpl( const QString&                         
         pathFilterPartList = folderFilter.split( RiaFilePathTools::separator() );
     }
 
-    QDir        qdir( currentDir, pathFilterPartList[0], QDir::NoSort, QDir::Dirs | QDir::NoDotAndDotDot );
-    QStringList subDirs = qdir.entryList();
+    QDir                qdir( currentDir, pathFilterPartList[0], QDir::NoSort, QDir::Dirs | QDir::NoDotAndDotDot );
+    const QFileInfoList subDirs = qdir.entryInfoList();
 
     if ( pathFilterPartList.size() == 1 && pathFilterPartList[0] == "*" )
     {
         matchingFolders.push_back( currentDir );
     }
 
-    for ( const QString& subDir : subDirs )
+    for ( const QFileInfo& subDirInfo : subDirs )
     {
-        QString fullPath = qdir.absoluteFilePath( subDir );
+        const QString fullPath = subDirInfo.absoluteFilePath();
+
+        // Resolving the canonical path is expensive, especially on network drives. Only do it for links, as the
+        // canonical path of a regular folder can be derived from the canonical path of its parent.
+        QString canonicalPath;
+        if ( subDirInfo.isSymLink() || subDirInfo.isJunction() || canonicalAncestors.isEmpty() || canonicalAncestors.last().isEmpty() )
+        {
+            canonicalPath = subDirInfo.canonicalFilePath();
+        }
+        else
+        {
+            canonicalPath = QDir::cleanPath( canonicalAncestors.last() + "/" + subDirInfo.fileName() );
+        }
 
         // Skip symbolic links pointing to a folder already in the current search path
-        const QString canonicalPath = QFileInfo( fullPath ).canonicalFilePath();
         if ( !canonicalPath.isEmpty() && canonicalAncestors.contains( canonicalPath ) ) continue;
 
         QString nextPathFilter;
