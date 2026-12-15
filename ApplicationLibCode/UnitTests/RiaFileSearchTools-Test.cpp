@@ -21,9 +21,15 @@
 #include "RiaFileSearchTools.h"
 
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QTemporaryDir>
+
+#include <algorithm>
+#include <functional>
+#include <iostream>
+#include <limits>
 
 namespace
 {
@@ -37,6 +43,39 @@ bool createFolderLink( const QString& targetFolder, const QString& linkPath )
 
     QFileInfo linkInfo( linkPath );
     return linkInfo.isSymLink() && linkInfo.isDir();
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Folder search as it was before canonical paths were derived from the parent folder. Resolves the
+/// canonical path of every folder.
+//--------------------------------------------------------------------------------------------------
+void legacyFindMatchingFolders( const QString& currentDir, const QString& folderFilter, QStringList& matchingFolders, QStringList& canonicalAncestors )
+{
+    QStringList filterParts = folderFilter.isEmpty() ? QStringList( "*" ) : folderFilter.split( "/" );
+
+    QDir        qdir( currentDir, filterParts[0], QDir::NoSort, QDir::Dirs | QDir::NoDotAndDotDot );
+    QStringList subDirs = qdir.entryList();
+
+    if ( filterParts.size() == 1 && filterParts[0] == "*" ) matchingFolders.push_back( currentDir );
+
+    for ( const QString& subDir : subDirs )
+    {
+        QString       fullPath      = qdir.absoluteFilePath( subDir );
+        const QString canonicalPath = QFileInfo( fullPath ).canonicalFilePath();
+        if ( !canonicalPath.isEmpty() && canonicalAncestors.contains( canonicalPath ) ) continue;
+
+        QString nextFilter = "*";
+        if ( !( filterParts.size() == 1 && filterParts[0] == "*" ) )
+        {
+            QStringList nextParts = filterParts;
+            nextParts.removeFirst();
+            nextFilter = nextParts.join( "/" );
+        }
+
+        canonicalAncestors.push_back( canonicalPath );
+        legacyFindMatchingFolders( fullPath, nextFilter, matchingFolders, canonicalAncestors );
+        canonicalAncestors.pop_back();
+    }
 }
 } // namespace
 
@@ -212,4 +251,69 @@ TEST( RiaFileSearchTools, SymlinkToParentFolderWithPathFilter )
 
     ASSERT_EQ( 1, matchingFolders.size() );
     EXPECT_EQ( modelFolder, matchingFolders.front() );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Benchmark on a real ensemble. Set RESINSIGHT_FOLDER_SEARCH_BENCHMARK_DIR to the root folder of an
+/// ensemble, for example drogon-run. Timings are printed, and the result is compared with the legacy search
+//--------------------------------------------------------------------------------------------------
+TEST( RiaFileSearchTools, DISABLED_BenchmarkFolderSearchOnEnsemble )
+{
+    const QString rootFolder = qEnvironmentVariable( "RESINSIGHT_FOLDER_SEARCH_BENCHMARK_DIR", "/home/builder/fmu/drogon-run" );
+    if ( !QDir( rootFolder ).exists() ) GTEST_SKIP() << "Ensemble folder not found: " << rootFolder.toStdString();
+
+    const QStringList filters = { "*", "realization-*/iter-*", "realization-*/iter-*/eclipse/model", "realization-0/iter-0/eclipse/model" };
+    const QStringList extensions = { "*.EGRID", "*.SMSPEC", "*.ESMRY" };
+
+    // Report the fastest of several runs to reduce the influence of file system caching and other load
+    const int runCount = 5;
+    auto      fastest  = []( const std::function<void()>& run, int count )
+    {
+        qint64 best = std::numeric_limits<qint64>::max();
+        for ( int i = 0; i < count; i++ )
+        {
+            QElapsedTimer timer;
+            timer.start();
+            run();
+            best = std::min( best, timer.elapsed() );
+        }
+        return best;
+    };
+
+    for ( const QString& filter : filters )
+    {
+        // dev: one folder search for grid files and one for summary files, canonical path resolved for every folder
+        QStringList  legacyFolders;
+        const qint64 legacyMs = fastest(
+            [&]()
+            {
+                for ( int i = 0; i < 2; i++ )
+                {
+                    legacyFolders.clear();
+                    QStringList ancestors = { QFileInfo( rootFolder ).canonicalFilePath() };
+                    legacyFindMatchingFolders( rootFolder, filter, legacyFolders, ancestors );
+                    RiaFileSearchTools::findFilesInFolders( legacyFolders, extensions );
+                }
+            },
+            runCount );
+
+        // Current: a single folder search shared by both file searches
+        QStringList  folders;
+        const qint64 newMs = fastest(
+            [&]()
+            {
+                folders.clear();
+                RiaFileSearchTools::findMatchingFoldersRecursively( rootFolder, filter, folders );
+                RiaFileSearchTools::findFilesInFolders( folders, extensions );
+                RiaFileSearchTools::findFilesInFolders( folders, extensions );
+            },
+            runCount );
+
+        legacyFolders.sort();
+        folders.sort();
+        EXPECT_EQ( legacyFolders, folders ) << "Filter: " << filter.toStdString();
+
+        std::cout << "Filter '" << filter.toStdString() << "': " << folders.size() << " folders, dev " << legacyMs << " ms, new " << newMs
+                  << " ms\n";
+    }
 }
