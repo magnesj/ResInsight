@@ -254,6 +254,30 @@ TEST( RiaFileSearchTools, SymlinkToParentFolderWithPathFilter )
 }
 
 //--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+TEST( RiaFileSearchTools, LiteralFilterPartsMatchOnlyExistingFolders )
+{
+    QTemporaryDir tempDir;
+    ASSERT_TRUE( tempDir.isValid() );
+
+    QDir rootDir( tempDir.path() );
+    ASSERT_TRUE( rootDir.mkpath( "real-0/eclipse/model" ) );
+    ASSERT_TRUE( rootDir.mkpath( "real-1/eclipse/other" ) );
+    ASSERT_TRUE( rootDir.mkpath( "real-2/share" ) );
+    QFile file( rootDir.absoluteFilePath( "real-2/eclipse" ) );
+    ASSERT_TRUE( file.open( QIODevice::WriteOnly ) );
+    file.close();
+
+    QStringList matchingFolders;
+    RiaFileSearchTools::findMatchingFoldersRecursively( tempDir.path(), "real-*/eclipse/model", matchingFolders );
+
+    // real-1 has no model folder, and in real-2 'eclipse' is a file
+    ASSERT_EQ( 1, matchingFolders.size() );
+    EXPECT_EQ( rootDir.absoluteFilePath( "real-0/eclipse/model" ), matchingFolders.first() );
+}
+
+//--------------------------------------------------------------------------------------------------
 /// Benchmark on a real ensemble. Set RESINSIGHT_FOLDER_SEARCH_BENCHMARK_DIR to the root folder of an
 /// ensemble, for example drogon-run. Timings are printed, and the result is compared with the legacy search
 //--------------------------------------------------------------------------------------------------

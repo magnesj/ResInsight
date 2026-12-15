@@ -54,6 +54,24 @@ QStringList RiaFileSearchTools::findFilesInFolders( const QStringList&          
 namespace
 {
 //--------------------------------------------------------------------------------------------------
+/// A filter part without wildcards names a single folder. Check it directly instead of listing and matching all
+/// entries in the parent folder, which is expensive for folders with many entries and on network drives.
+//--------------------------------------------------------------------------------------------------
+QFileInfoList findSubFolders( const QString& parentDir, const QString& filterPart )
+{
+    const bool isLiteralName = !filterPart.isEmpty() && !filterPart.startsWith( '.' ) && !filterPart.contains( '*' ) &&
+                               !filterPart.contains( '?' ) && !filterPart.contains( '[' );
+    if ( isLiteralName )
+    {
+        const QFileInfo folderInfo( QDir( parentDir ).absoluteFilePath( filterPart ) );
+        return folderInfo.isDir() ? QFileInfoList{ folderInfo } : QFileInfoList{};
+    }
+
+    QDir qdir( parentDir, filterPart, QDir::NoSort, QDir::Dirs | QDir::NoDotAndDotDot );
+    return qdir.entryInfoList();
+}
+
+//--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
 void findMatchingFoldersRecursivelyImpl( const QString&                               currentDir,
@@ -77,8 +95,7 @@ void findMatchingFoldersRecursivelyImpl( const QString&                         
         pathFilterPartList = folderFilter.split( RiaFilePathTools::separator() );
     }
 
-    QDir                qdir( currentDir, pathFilterPartList[0], QDir::NoSort, QDir::Dirs | QDir::NoDotAndDotDot );
-    const QFileInfoList subDirs = qdir.entryInfoList();
+    const QFileInfoList subDirs = findSubFolders( currentDir, pathFilterPartList[0] );
 
     if ( pathFilterPartList.size() == 1 && pathFilterPartList[0] == "*" )
     {
