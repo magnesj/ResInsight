@@ -22,6 +22,7 @@
 
 #include "Rim3dView.h"
 #include "RimCase.h"
+#include "RimGridView.h"
 
 #include "Riu3dSelectionManager.h"
 #include "RiuMainWindow.h"
@@ -81,7 +82,7 @@ void RiuTimeStepChangedHandler::handleTimeStepChanged( Rim3dView* changedView ) 
         {
             resultPlot->showTimeStep( dates[ts] );
         }
-        resultPlot->showTimeStepIndex( ts );
+        resultPlot->showTimeStepIndex( changedView->ownerCase(), ts );
         resultPlot->replot();
     }
 
@@ -99,7 +100,11 @@ void RiuTimeStepChangedHandler::handleTimeStepChanged( Rim3dView* changedView ) 
         }
         else if ( RiuGeoMechSelectionItem* geoMechItem = dynamic_cast<RiuGeoMechSelectionItem*>( item ) )
         {
-            geoMechItem->m_timestepIdx = changedView->currentTimeStep();
+            // The time step index is local to the case of the view that changed
+            if ( geoMechItem->m_view && geoMechItem->m_view->ownerCase() == changedView->ownerCase() )
+            {
+                geoMechItem->m_timestepIdx = changedView->currentTimeStep();
+            }
         }
     }
 

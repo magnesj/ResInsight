@@ -62,7 +62,7 @@ public:
                    const std::vector<double>& timeHistoryValues );
 
     void showTimeStep( const QDateTime& dateTime );
-    void showTimeStepIndex( int timeStepIndex );
+    void showTimeStepIndex( const RimCase* rimCase, int timeStepIndex );
 
     void deleteAllCurves();
 

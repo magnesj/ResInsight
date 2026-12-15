@@ -103,8 +103,9 @@ static QStringList shortenedStepLabels( const QStringList& stepLabels )
     }
 
     if ( QSet<QString>( withoutValue.begin(), withoutValue.end() ).size() == withoutValue.size() ) return withoutValue;
+    if ( QSet<QString>( withCompactValue.begin(), withCompactValue.end() ).size() == withCompactValue.size() ) return withCompactValue;
 
-    return withCompactValue;
+    return stepLabels;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -200,7 +201,24 @@ void RiuResultQwtPlot::addCurve( const RimCase*             rimCase,
         return;
     }
 
+    // Keep labels aligned with the samples, also if some frames are missing from the result
+    QStringList alignedLabels = stepLabels.mid( 0, static_cast<int>( timeHistoryValues.size() ) );
+    while ( alignedLabels.size() < static_cast<int>( timeHistoryValues.size() ) )
+    {
+        alignedLabels.push_back( QString::number( alignedLabels.size() ) );
+    }
+
     setXAxisMode( XAxisMode::STEP_LABELS );
+
+    // All curves share the x-axis, so curves with other step labels can not be shown together with this one
+    for ( const auto& [existingCaseId, existingLabels] : m_stepLabels )
+    {
+        if ( existingLabels != alignedLabels )
+        {
+            deleteAllCurves();
+            break;
+        }
+    }
 
     std::vector<double> stepIndices;
     for ( size_t i = 0; i < timeHistoryValues.size(); i++ )
@@ -215,7 +233,7 @@ void RiuResultQwtPlot::addCurve( const RimCase*             rimCase,
     plotCurve->attach( this );
     m_plotItems.push_back( plotCurve );
 
-    m_currentStepLabels = wrappedStepLabels( shortenedStepLabels( stepLabels ) );
+    m_currentStepLabels = wrappedStepLabels( shortenedStepLabels( alignedLabels ) );
     setAxisScaleDraw( QwtAxis::XBottom, new StepLabelScaleDraw( m_currentStepLabels ) );
     applyFontSizes( false );
     updateStepLabelAxisScale();
@@ -229,7 +247,7 @@ void RiuResultQwtPlot::addCurve( const RimCase*             rimCase,
     m_caseNames[caseId] = rimCase->caseUserDescription();
     m_curveNames[caseId].push_back( curveName );
     m_curveData[caseId].push_back( timeHistoryValues );
-    m_stepLabels[caseId] = stepLabels;
+    m_stepLabels[caseId] = alignedLabels;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -265,6 +283,7 @@ void RiuResultQwtPlot::resizeEvent( QResizeEvent* event )
     RiuDockedQwtPlot::resizeEvent( event );
 
     updateStepLabelAxisScale();
+    replot();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -321,12 +340,17 @@ void RiuResultQwtPlot::setXAxisMode( XAxisMode mode )
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RiuResultQwtPlot::showTimeStepIndex( int timeStepIndex )
+void RiuResultQwtPlot::showTimeStepIndex( const RimCase* rimCase, int timeStepIndex )
 {
-    if ( m_xAxisMode != XAxisMode::STEP_LABELS || timeStepIndex < 0 ) return;
+    if ( m_xAxisMode != XAxisMode::STEP_LABELS || timeStepIndex < 0 || !rimCase ) return;
+
+    // The time step index is only meaningful for the case it belongs to
+    auto it = m_stepLabels.find( rimCase->caseId() );
+    if ( it == m_stepLabels.end() || timeStepIndex >= it->second.size() ) return;
 
     ensureMarker();
     m_timeMarker->setXValue( timeStepIndex );
+    replot();
 }
 
 //--------------------------------------------------------------------------------------------------
