@@ -336,7 +336,7 @@ TEST( RiaFileSearchTools, DISABLED_BenchmarkFolderSearchOnEnsemble )
             },
             runCount );
 
-        // Current: a single folder search shared by both file searches
+        // Current: a single folder search and a single file listing for all file types
         QStringList  folders;
         QStringList  files;
         const qint64 newMs = fastest(
@@ -345,7 +345,6 @@ TEST( RiaFileSearchTools, DISABLED_BenchmarkFolderSearchOnEnsemble )
                 folders.clear();
                 RiaFileSearchTools::findMatchingFoldersRecursively( rootFolder, filter, folders );
                 files = RiaFileSearchTools::findFilesInFolders( folders, extensions );
-                RiaFileSearchTools::findFilesInFolders( folders, extensions );
             },
             runCount );
 

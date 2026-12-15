@@ -481,8 +481,20 @@ void RicImportGridAndSummaryEnsembleDialog::updateFileListWidget()
 
     const QStringList matchingFolders = findMatchingFolders();
 
-    QStringList gridFiles    = findMatchingFiles( matchingFolders, { "EGRID" } );
-    QStringList summaryFiles = findMatchingFiles( matchingFolders, { "SMSPEC", "ESMRY" } );
+    // List each folder once for all file types, and split the result by extension
+    QStringList gridFiles;
+    QStringList summaryFiles;
+    for ( const QString& file : findMatchingFiles( matchingFolders, { "EGRID", "SMSPEC", "ESMRY" } ) )
+    {
+        if ( file.endsWith( ".EGRID", Qt::CaseInsensitive ) )
+        {
+            gridFiles.push_back( file );
+        }
+        else
+        {
+            summaryFiles.push_back( file );
+        }
+    }
 
     // Sort so ESMRY comes before SMSPEC (alphabetically E < S)
     std::sort( summaryFiles.begin(), summaryFiles.end() );
