@@ -36,6 +36,10 @@ def snake_to_camel(name: str) -> str:
 F = TypeVar("F", bound=Callable[..., Any])
 C = TypeVar("C")
 
+# Notes are available on all objects, and are transferred as raw text outside of the
+# value conversion used for scriptable fields
+_NOTES_KEYWORD = "notes"
+
 
 def _is_closed_channel_error(exc: BaseException) -> bool:
     # gRPC raises ValueError("Cannot invoke RPC on closed channel!") when an
@@ -151,6 +155,8 @@ class PdmObjectBase:
             assert isinstance(pb2_object, PdmObject_pb2.PdmObject)
             self._pb2_object = pb2_object
             for camel_keyword in self._pb2_object.parameters:
+                if camel_keyword == _NOTES_KEYWORD:
+                    continue
                 snake_keyword = camel_to_snake(camel_keyword)
                 setattr(self, snake_keyword, self.__get_grpc_value(camel_keyword))
         else:
@@ -186,7 +192,7 @@ class PdmObjectBase:
                 camel_to_snake(kw): kw for kw in self._pb2_object.parameters
             }
             for snake_kw in dir(self):
-                if not snake_kw.startswith("_"):
+                if not snake_kw.startswith("_") and snake_kw != _NOTES_KEYWORD:
                     value = getattr(self, snake_kw)
                     # This is crucial to avoid overwriting methods
                     if not callable(value):
@@ -219,6 +225,18 @@ class PdmObjectBase:
     def visible(self) -> bool:
         """Get the visibility of the object in the ResInsight project tree"""
         return bool(self._pb2_object.visible)
+
+    @property
+    def notes(self) -> str:
+        """Markdown notes stored with the object. Empty if no notes are set.
+
+        Assign a new value and call update() to store the notes in ResInsight.
+        """
+        return self._pb2_object.parameters.get(_NOTES_KEYWORD, "")
+
+    @notes.setter
+    def notes(self, value: str) -> None:
+        self._pb2_object.parameters[_NOTES_KEYWORD] = str(value)
 
     def print_object_info(self) -> None:
         """Print the structure and data content of the PdmObject"""
@@ -728,6 +746,8 @@ class PdmObjectBase:
             self._pb2_object.CopyFrom(pb2_snapshot)
             # Restore Python attributes from the protobuf snapshot
             for camel_keyword in pb2_snapshot.parameters:
+                if camel_keyword == _NOTES_KEYWORD:
+                    continue
                 snake_keyword = camel_to_snake(camel_keyword)
                 value = self.__convert_from_grpc_value(
                     pb2_snapshot.parameters[camel_keyword]
