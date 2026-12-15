@@ -18,7 +18,9 @@
 
 #include "RiaFileSearchTools.h"
 
+#include "RiaExperimentalFeatures.h"
 #include "RiaFilePathTools.h"
+#include "RiaPreferencesSystem.h"
 
 #include <QDir>
 #include <QFileInfo>
@@ -27,6 +29,17 @@
 #include <QtConcurrent>
 
 #include <algorithm>
+
+namespace
+{
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool isParallelSearchEnabled()
+{
+    return RiaPreferencesSystem::current()->isFeatureEnabled( RiaExperimentalFeatures::parallelFileSearchKeyword );
+}
+} // namespace
 
 //--------------------------------------------------------------------------------------------------
 ///
@@ -48,7 +61,7 @@ QStringList RiaFileSearchTools::findFilesInFolders( const QStringList&          
         return files;
     };
 
-    if ( folders.size() <= 1 )
+    if ( folders.size() <= 1 || !isParallelSearchEnabled() )
     {
         for ( const auto& folder : folders )
         {
@@ -235,5 +248,6 @@ void RiaFileSearchTools::findMatchingFoldersRecursively( const QString&         
     QStringList canonicalAncestors;
     canonicalAncestors.push_back( QFileInfo( currentDir ).canonicalFilePath() );
     // Searching in parallel is not possible when a callback is used, as it updates the user interface and can cancel the search
-    findMatchingFoldersRecursivelyImpl( currentDir, folderFilter, matchingFolders, callback, canonicalAncestors, !callback );
+    const bool parallelize = !callback && isParallelSearchEnabled();
+    findMatchingFoldersRecursivelyImpl( currentDir, folderFilter, matchingFolders, callback, canonicalAncestors, parallelize );
 }

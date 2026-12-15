@@ -42,6 +42,7 @@ public:
     static constexpr const char* curveAppearanceKeyword          = "curve-appearance";
     static constexpr const char* removeDuplicateGridNodesKeyword = "remove-duplicate-grid-nodes";
     static constexpr const char* eglGlIntegrationKeyword         = "egl-gl-integration";
+    static constexpr const char* parallelFileSearchKeyword       = "parallel-file-search";
 
     /// The single, discoverable list of all experimental features.
     static const std::vector<Feature>& availableFeatures();

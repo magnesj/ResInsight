@@ -56,6 +56,9 @@ const std::vector<RiaExperimentalFeatures::Feature>& RiaExperimentalFeatures::av
         { removeDuplicateGridNodesKeyword,
           "Remove Duplicate Grid Nodes",
           "Share identical corner nodes between grid cells after import to reduce memory usage." },
+        { parallelFileSearchKeyword,
+          "Parallel File Search",
+          "Search for ensemble folders and files using several threads. Can speed up the search on network drives." },
 #ifdef Q_OS_LINUX
         { eglGlIntegrationKeyword,
           "Use EGL for OpenGL on X11",
