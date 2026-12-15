@@ -40,6 +40,7 @@ class PdmUiTreeView;
 class PdmObject;
 class PdmObjectHandle;
 class PdmUiPropertyView;
+class PdmUiNotesPanel;
 class PdmUiItem;
 class PdmUiToolBarEditor;
 } // namespace caf
@@ -131,6 +132,7 @@ private:
     caf::PdmPointer<RimViewWindow> m_activePlotViewWindow;
     QPointer<RiuMessagePanel>      m_messagePanel;
     QPointer<RiuReportWindow>      m_reportWindow;
+    QPointer<caf::PdmUiNotesPanel> m_notesPanel;
 
     std::unique_ptr<caf::PdmUiToolBarEditor> m_wellLogPlotToolBarEditor;
     std::unique_ptr<caf::PdmUiToolBarEditor> m_multiPlotToolBarEditor;

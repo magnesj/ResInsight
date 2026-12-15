@@ -68,6 +68,7 @@ class PdmUiTreeView;
 class AnimationToolBar;
 class PdmObject;
 class PdmUiPropertyView;
+class PdmUiNotesPanel;
 class PdmUiItem;
 } // namespace caf
 
@@ -200,6 +201,7 @@ private:
     RiuMohrsCirclePlot*               m_mohrsCirclePlot;
     RiuRelativePermeabilityPlotPanel* m_relPermPlotPanel;
     RiuSeismicHistogramPanel*         m_seismicHistogramPanel;
+    caf::PdmUiNotesPanel*             m_notesPanel;
     RiuPvtPlotPanel*                  m_pvtPlotPanel;
     RiuCellSelectionTool*             m_cellSelectionTool;
 
