@@ -22,6 +22,11 @@
 
 #include <QDir>
 #include <QFileInfo>
+#include <QThread>
+#include <QThreadPool>
+#include <QtConcurrent>
+
+#include <algorithm>
 
 //--------------------------------------------------------------------------------------------------
 ///
@@ -31,6 +36,33 @@ QStringList RiaFileSearchTools::findFilesInFolders( const QStringList&          
                                                     const std::function<bool( const QString& )>& callback )
 {
     QStringList allFiles;
+
+    if ( !callback && folders.size() > 1 )
+    {
+        // Listing a folder is dominated by file system latency, especially on network drives. Use several threads to hide it.
+        QThreadPool pool;
+        pool.setMaxThreadCount( std::min( 16, std::max( 4, QThread::idealThreadCount() ) ) );
+
+        const QList<QStringList> filesPerFolder = QtConcurrent::blockingMapped( &pool,
+                                                                                folders,
+                                                                                [&fileFilters]( const QString& folder )
+                                                                                {
+                                                                                    QDir        qdir( folder );
+                                                                                    QStringList files =
+                                                                                        qdir.entryList( fileFilters, QDir::Files );
+                                                                                    for ( QString& file : files )
+                                                                                    {
+                                                                                        file = qdir.absoluteFilePath( file );
+                                                                                    }
+                                                                                    return files;
+                                                                                } );
+
+        for ( const QStringList& files : filesPerFolder )
+        {
+            allFiles.append( files );
+        }
+        return allFiles;
+    }
 
     for ( const auto& folder : folders )
     {

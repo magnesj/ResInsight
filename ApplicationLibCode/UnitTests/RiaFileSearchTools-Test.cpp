@@ -77,6 +77,20 @@ void legacyFindMatchingFolders( const QString& currentDir, const QString& folder
         canonicalAncestors.pop_back();
     }
 }
+
+QStringList legacyFindFilesInFolders( const QStringList& folders, const QStringList& fileFilters )
+{
+    QStringList allFiles;
+    for ( const auto& folder : folders )
+    {
+        QDir qdir( folder );
+        for ( const auto& file : qdir.entryList( fileFilters, QDir::Files ) )
+        {
+            allFiles.append( qdir.absoluteFilePath( file ) );
+        }
+    }
+    return allFiles;
+}
 } // namespace
 
 //--------------------------------------------------------------------------------------------------
@@ -308,6 +322,7 @@ TEST( RiaFileSearchTools, DISABLED_BenchmarkFolderSearchOnEnsemble )
     {
         // dev: one folder search for grid files and one for summary files, canonical path resolved for every folder
         QStringList  legacyFolders;
+        QStringList  legacyFiles;
         const qint64 legacyMs = fastest(
             [&]()
             {
@@ -316,25 +331,29 @@ TEST( RiaFileSearchTools, DISABLED_BenchmarkFolderSearchOnEnsemble )
                     legacyFolders.clear();
                     QStringList ancestors = { QFileInfo( rootFolder ).canonicalFilePath() };
                     legacyFindMatchingFolders( rootFolder, filter, legacyFolders, ancestors );
-                    RiaFileSearchTools::findFilesInFolders( legacyFolders, extensions );
+                    legacyFiles = legacyFindFilesInFolders( legacyFolders, extensions );
                 }
             },
             runCount );
 
         // Current: a single folder search shared by both file searches
         QStringList  folders;
+        QStringList  files;
         const qint64 newMs = fastest(
             [&]()
             {
                 folders.clear();
                 RiaFileSearchTools::findMatchingFoldersRecursively( rootFolder, filter, folders );
-                RiaFileSearchTools::findFilesInFolders( folders, extensions );
+                files = RiaFileSearchTools::findFilesInFolders( folders, extensions );
                 RiaFileSearchTools::findFilesInFolders( folders, extensions );
             },
             runCount );
 
         legacyFolders.sort();
         folders.sort();
+        legacyFiles.sort();
+        files.sort();
+        EXPECT_EQ( legacyFiles, files ) << "Filter: " << filter.toStdString();
         EXPECT_EQ( legacyFolders, folders ) << "Filter: " << filter.toStdString();
 
         std::cout << "Filter '" << filter.toStdString() << "': " << folders.size() << " folders, dev " << legacyMs << " ms, new " << newMs
