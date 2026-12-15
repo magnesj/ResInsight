@@ -110,7 +110,8 @@ void findMatchingFoldersRecursivelyImpl( const QString&                         
                                          const QString&                               folderFilter,
                                          QStringList&                                 matchingFolders,
                                          const std::function<bool( const QString& )>& callback,
-                                         QStringList&                                 canonicalAncestors )
+                                         QStringList&                                 canonicalAncestors,
+                                         bool                                         parallelizeSubFolders = false )
 {
     if ( callback && !callback( currentDir ) )
     {
@@ -133,6 +134,14 @@ void findMatchingFoldersRecursivelyImpl( const QString&                         
     {
         matchingFolders.push_back( currentDir );
     }
+
+    struct SubFolderTask
+    {
+        QString     path;
+        QString     filter;
+        QStringList ancestors;
+    };
+    QList<SubFolderTask> parallelTasks;
 
     for ( const QFileInfo& subDirInfo : subDirs )
     {
@@ -167,8 +176,37 @@ void findMatchingFoldersRecursivelyImpl( const QString&                         
         }
 
         canonicalAncestors.push_back( canonicalPath );
-        findMatchingFoldersRecursivelyImpl( fullPath, nextPathFilter, matchingFolders, callback, canonicalAncestors );
+        if ( parallelizeSubFolders )
+        {
+            parallelTasks.push_back( { fullPath, nextPathFilter, canonicalAncestors } );
+        }
+        else
+        {
+            findMatchingFoldersRecursivelyImpl( fullPath, nextPathFilter, matchingFolders, callback, canonicalAncestors );
+        }
         canonicalAncestors.pop_back();
+    }
+
+    if ( !parallelTasks.isEmpty() )
+    {
+        // Search each sub folder, for example each realization, in its own thread to hide file system latency
+        QThreadPool pool;
+        pool.setMaxThreadCount( std::min( 16, std::max( 4, QThread::idealThreadCount() ) ) );
+
+        const QList<QStringList> foldersPerTask =
+            QtConcurrent::blockingMapped( &pool,
+                                          parallelTasks,
+                                          [&callback]( SubFolderTask task )
+                                          {
+                                              QStringList folders;
+                                              findMatchingFoldersRecursivelyImpl( task.path, task.filter, folders, callback, task.ancestors );
+                                              return folders;
+                                          } );
+
+        for ( const QStringList& folders : foldersPerTask )
+        {
+            matchingFolders.append( folders );
+        }
     }
 }
 
@@ -184,5 +222,6 @@ void RiaFileSearchTools::findMatchingFoldersRecursively( const QString&         
 {
     QStringList canonicalAncestors;
     canonicalAncestors.push_back( QFileInfo( currentDir ).canonicalFilePath() );
-    findMatchingFoldersRecursivelyImpl( currentDir, folderFilter, matchingFolders, callback, canonicalAncestors );
+    // Searching in parallel is not possible when a callback is used, as it updates the user interface and can cancel the search
+    findMatchingFoldersRecursivelyImpl( currentDir, folderFilter, matchingFolders, callback, canonicalAncestors, !callback );
 }
