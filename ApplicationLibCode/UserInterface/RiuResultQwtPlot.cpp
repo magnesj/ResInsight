@@ -49,6 +49,8 @@
 
 #include <QContextMenuEvent>
 #include <QMenu>
+#include <QRegularExpression>
+#include <QSet>
 
 #include <algorithm>
 #include <cmath>
@@ -75,6 +77,52 @@ public:
 private:
     QStringList m_labels;
 };
+
+//--------------------------------------------------------------------------------------------------
+/// Geomech step names typically end with a fraction in parentheses, e.g. "Date_2019-10-01 (0.000000)".
+/// Remove the fraction if the labels are still unique without it, otherwise write it in a compact form.
+//--------------------------------------------------------------------------------------------------
+static QStringList shortenedStepLabels( const QStringList& stepLabels )
+{
+    const QRegularExpression regExp( "^(.*\\S)\\s*\\(([-+]?[0-9.]+(?:[eE][-+]?[0-9]+)?)\\)$" );
+
+    QStringList withoutValue;
+    QStringList withCompactValue;
+    for ( const QString& label : stepLabels )
+    {
+        const QRegularExpressionMatch match = regExp.match( label );
+        if ( !match.hasMatch() )
+        {
+            withoutValue.push_back( label );
+            withCompactValue.push_back( label );
+            continue;
+        }
+
+        withoutValue.push_back( match.captured( 1 ) );
+        withCompactValue.push_back( match.captured( 1 ) + " (" + QString::number( match.captured( 2 ).toDouble(), 'g', 6 ) + ")" );
+    }
+
+    if ( QSet<QString>( withoutValue.begin(), withoutValue.end() ).size() == withoutValue.size() ) return withoutValue;
+
+    return withCompactValue;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Break labels into several lines to make them narrower: "Temperature@Date_2019-10-01 (0)" is shown as
+/// "Temperature", "Date_2019-10-01" and "(0)" on separate lines
+//--------------------------------------------------------------------------------------------------
+static QStringList wrappedStepLabels( const QStringList& stepLabels )
+{
+    QStringList wrapped;
+    for ( QString label : stepLabels )
+    {
+        label.replace( '@', '\n' );
+        label.replace( " (", "\n(" );
+        wrapped.push_back( label );
+    }
+
+    return wrapped;
+}
 
 //--------------------------------------------------------------------------------------------------
 ///
@@ -167,12 +215,10 @@ void RiuResultQwtPlot::addCurve( const RimCase*             rimCase,
     plotCurve->attach( this );
     m_plotItems.push_back( plotCurve );
 
-    const int maxLabelCount = 8;
-    const int lastIndex     = static_cast<int>( stepIndices.size() ) - 1;
-    const int stepSize      = std::max( 1, ( lastIndex + maxLabelCount - 1 ) / maxLabelCount );
-    setAxisScale( QwtAxis::XBottom, 0.0, std::max( 1, lastIndex ), stepSize );
-    setAxisScaleDraw( QwtAxis::XBottom, new StepLabelScaleDraw( stepLabels ) );
+    m_currentStepLabels = wrappedStepLabels( shortenedStepLabels( stepLabels ) );
+    setAxisScaleDraw( QwtAxis::XBottom, new StepLabelScaleDraw( m_currentStepLabels ) );
     applyFontSizes( false );
+    updateStepLabelAxisScale();
 
     setAxisVisible( QwtAxis::XBottom, true );
 
@@ -184,6 +230,41 @@ void RiuResultQwtPlot::addCurve( const RimCase*             rimCase,
     m_curveNames[caseId].push_back( curveName );
     m_curveData[caseId].push_back( timeHistoryValues );
     m_stepLabels[caseId] = stepLabels;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Show only as many step labels as there is room for without overlapping
+//--------------------------------------------------------------------------------------------------
+void RiuResultQwtPlot::updateStepLabelAxisScale()
+{
+    if ( m_xAxisMode != XAxisMode::STEP_LABELS || m_currentStepLabels.isEmpty() ) return;
+
+    const QFontMetrics fontMetrics( axisFont( QwtAxis::XBottom ) );
+    int                maxLabelWidth = 1;
+    for ( const QString& label : m_currentStepLabels )
+    {
+        for ( const QString& line : label.split( '\n' ) )
+        {
+            maxLabelWidth = std::max( maxLabelWidth, fontMetrics.horizontalAdvance( line ) );
+        }
+    }
+
+    const int lastIndex     = static_cast<int>( m_currentStepLabels.size() ) - 1;
+    const int labelSpacing  = 20;
+    const int maxLabelCount = std::max( 1, width() / ( maxLabelWidth + labelSpacing ) );
+    const int stepSize      = maxLabelCount > 1 ? ( lastIndex + maxLabelCount - 2 ) / ( maxLabelCount - 1 ) : lastIndex + 1;
+
+    setAxisScale( QwtAxis::XBottom, 0.0, std::max( 1, lastIndex ), std::max( 1, stepSize ) );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RiuResultQwtPlot::resizeEvent( QResizeEvent* event )
+{
+    RiuDockedQwtPlot::resizeEvent( event );
+
+    updateStepLabelAxisScale();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -277,6 +358,7 @@ void RiuResultQwtPlot::deleteAllCurves()
     m_curveData.clear();
     m_timeSteps.clear();
     m_stepLabels.clear();
+    m_currentStepLabels.clear();
 }
 
 //--------------------------------------------------------------------------------------------------

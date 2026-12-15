@@ -70,6 +70,7 @@ protected:
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override;
     void  contextMenuEvent( QContextMenuEvent* ) override;
+    void  resizeEvent( QResizeEvent* ) override;
 
 private:
     enum class XAxisMode
@@ -81,6 +82,7 @@ private:
     void setDefaults();
     void setXAxisMode( XAxisMode mode );
     void ensureMarker();
+    void updateStepLabelAxisScale();
 
     QString asciiDataForUiSelectedCurves() const;
 
@@ -91,6 +93,7 @@ private:
     std::vector<QwtPlotItem*> m_plotItems;
     QwtPlotMarker*            m_timeMarker;
     XAxisMode                 m_xAxisMode;
+    QStringList               m_currentStepLabels;
 
     std::map<int, QString>                          m_caseNames;
     std::map<int, std::vector<QDateTime>>           m_timeSteps;
