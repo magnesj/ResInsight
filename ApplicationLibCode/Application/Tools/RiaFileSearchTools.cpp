@@ -37,47 +37,43 @@ QStringList RiaFileSearchTools::findFilesInFolders( const QStringList&          
 {
     QStringList allFiles;
 
-    if ( !callback && folders.size() > 1 )
+    auto listFolder = [&fileFilters]( const QString& folder )
     {
-        // Listing a folder is dominated by file system latency, especially on network drives. Use several threads to hide it.
-        QThreadPool pool;
-        pool.setMaxThreadCount( std::min( 16, std::max( 4, QThread::idealThreadCount() ) ) );
-
-        const QList<QStringList> filesPerFolder = QtConcurrent::blockingMapped( &pool,
-                                                                                folders,
-                                                                                [&fileFilters]( const QString& folder )
-                                                                                {
-                                                                                    QDir        qdir( folder );
-                                                                                    QStringList files =
-                                                                                        qdir.entryList( fileFilters, QDir::Files );
-                                                                                    for ( QString& file : files )
-                                                                                    {
-                                                                                        file = qdir.absoluteFilePath( file );
-                                                                                    }
-                                                                                    return files;
-                                                                                } );
-
-        for ( const QStringList& files : filesPerFolder )
+        QDir        qdir( folder );
+        QStringList files = qdir.entryList( fileFilters, QDir::Files );
+        for ( QString& file : files )
         {
-            allFiles.append( files );
+            file = qdir.absoluteFilePath( file );
+        }
+        return files;
+    };
+
+    if ( folders.size() <= 1 )
+    {
+        for ( const auto& folder : folders )
+        {
+            if ( callback && !callback( QDir( folder ).absolutePath() ) ) return allFiles;
+            allFiles.append( listFolder( folder ) );
         }
         return allFiles;
     }
 
-    for ( const auto& folder : folders )
+    // Listing a folder is dominated by file system latency, especially on network drives. Use several threads to hide it.
+    // The callback updates the user interface and can cancel the search, so it is called from the calling thread between
+    // batches of folders.
+    QThreadPool pool;
+    pool.setMaxThreadCount( std::min( 16, std::max( 4, QThread::idealThreadCount() ) ) );
+
+    const qsizetype batchSize = callback ? 32 : folders.size();
+    for ( qsizetype start = 0; start < folders.size(); start += batchSize )
     {
-        QDir        qdir( folder );
-        QStringList files = qdir.entryList( fileFilters, QDir::Files );
+        const QStringList        batch          = folders.mid( start, batchSize );
+        const QList<QStringList> filesPerFolder = QtConcurrent::blockingMapped( &pool, batch, listFolder );
 
-        if ( callback && !callback( qdir.absolutePath() ) )
+        for ( qsizetype i = 0; i < batch.size(); i++ )
         {
-            return allFiles;
-        }
-
-        for ( const auto& file : files )
-        {
-            QString absFilePath = qdir.absoluteFilePath( file );
-            allFiles.append( absFilePath );
+            if ( callback && !callback( QDir( batch[i] ).absolutePath() ) ) return allFiles;
+            allFiles.append( filesPerFolder[i] );
         }
     }
     return allFiles;

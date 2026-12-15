@@ -292,6 +292,51 @@ TEST( RiaFileSearchTools, LiteralFilterPartsMatchOnlyExistingFolders )
 }
 
 //--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+TEST( RiaFileSearchTools, FindFilesInFoldersWithCallbackMatchesAndCanBeCancelled )
+{
+    QTemporaryDir tempDir;
+    ASSERT_TRUE( tempDir.isValid() );
+
+    QDir        rootDir( tempDir.path() );
+    QStringList folders;
+    for ( int i = 0; i < 100; i++ )
+    {
+        const QString name = QString( "real-%1" ).arg( i, 3, 10, QChar( '0' ) );
+        ASSERT_TRUE( rootDir.mkpath( name ) );
+        QFile file( rootDir.absoluteFilePath( name + "/CASE.SMSPEC" ) );
+        ASSERT_TRUE( file.open( QIODevice::WriteOnly ) );
+        folders.push_back( rootDir.absoluteFilePath( name ) );
+    }
+
+    const QStringList expected = RiaFileSearchTools::findFilesInFolders( folders, { "*.SMSPEC" } );
+    ASSERT_EQ( 100, expected.size() );
+
+    int         callbackCount = 0;
+    QStringList withCallback  = RiaFileSearchTools::findFilesInFolders( folders,
+                                                                        { "*.SMSPEC" },
+                                                                       [&callbackCount]( const QString& )
+                                                                       {
+                                                                           callbackCount++;
+                                                                           return true;
+                                                                       } );
+    EXPECT_EQ( expected, withCallback );
+    EXPECT_EQ( 100, callbackCount );
+
+    callbackCount        = 0;
+    QStringList canceled = RiaFileSearchTools::findFilesInFolders( folders,
+                                                                   { "*.SMSPEC" },
+                                                                   [&callbackCount]( const QString& )
+                                                                   {
+                                                                       callbackCount++;
+                                                                       return callbackCount < 10;
+                                                                   } );
+    EXPECT_EQ( 10, callbackCount );
+    EXPECT_EQ( 9, canceled.size() );
+}
+
+//--------------------------------------------------------------------------------------------------
 /// Benchmark on a real ensemble. Set RESINSIGHT_FOLDER_SEARCH_BENCHMARK_DIR to the root folder of an
 /// ensemble, for example drogon-run. Timings are printed, and the result is compared with the legacy search
 //--------------------------------------------------------------------------------------------------
@@ -350,12 +395,23 @@ TEST( RiaFileSearchTools, DISABLED_BenchmarkFolderSearchOnEnsemble )
 
         legacyFolders.sort();
         folders.sort();
+        // Searching with a progress callback, as in the generic recursive file search dialog
+        const qint64 callbackMs = fastest(
+            [&]()
+            {
+                QStringList callbackFolders;
+                auto        callback = []( const QString& ) { return true; };
+                RiaFileSearchTools::findMatchingFoldersRecursively( rootFolder, filter, callbackFolders, callback );
+                RiaFileSearchTools::findFilesInFolders( callbackFolders, extensions, callback );
+            },
+            runCount );
+
         legacyFiles.sort();
         files.sort();
         EXPECT_EQ( legacyFiles, files ) << "Filter: " << filter.toStdString();
         EXPECT_EQ( legacyFolders, folders ) << "Filter: " << filter.toStdString();
 
         std::cout << "Filter '" << filter.toStdString() << "': " << folders.size() << " folders, dev " << legacyMs << " ms, new " << newMs
-                  << " ms\n";
+                  << " ms, new with callback " << callbackMs << " ms\n";
     }
 }
