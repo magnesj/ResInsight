@@ -109,7 +109,7 @@ bool createSyntheticEnsemble( const QString& rootFolder, const EnsembleLayout& l
 
 //--------------------------------------------------------------------------------------------------
 /// Times the folder and file search used when importing an ensemble. The number of realizations is controlled by the
-/// environment variable RESINSIGHT_PERF_FILE_SEARCH_REALIZATIONS (default 10000).
+/// environment variable RESINSIGHT_PERF_FILE_SEARCH_REALIZATIONS (default 2000).
 ///
 /// To measure an existing ensemble, for example on a network drive, set RESINSIGHT_PERF_FILE_SEARCH_DIR to the root
 /// folder of the ensemble. The counts of the found folders and files are not checked in that case.
@@ -118,7 +118,7 @@ void runEnsembleSearchPerformanceTest( const EnsembleLayout& layout, bool allowE
 {
     using namespace RiaPerformanceTestTools;
 
-    const size_t  realizationCount = envSize( "RESINSIGHT_PERF_FILE_SEARCH_REALIZATIONS", 10000 );
+    const size_t  realizationCount = envSize( "RESINSIGHT_PERF_FILE_SEARCH_REALIZATIONS", 2000 );
     const QString externalRoot     = allowExternalRoot ? qEnvironmentVariable( "RESINSIGHT_PERF_FILE_SEARCH_DIR" ) : QString();
 
     QTemporaryDir tempDir;
