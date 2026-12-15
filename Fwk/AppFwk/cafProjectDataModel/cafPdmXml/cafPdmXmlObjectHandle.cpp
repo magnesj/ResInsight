@@ -166,7 +166,7 @@ void PdmXmlObjectHandle::writeFields( QXmlStreamWriter& xmlStream ) const
     for ( const auto& fieldHandle : fieldsForExport() )
     {
         const PdmXmlFieldHandle* field = fieldHandle->xmlCapability();
-        if ( field && field->isIOWritable() )
+        if ( field && field->isIOWritable() && !( field->skipWriteIfEmpty() && field->isEmpty() ) )
         {
             QString keyword = field->fieldHandle()->keyword();
             CAF_ASSERT( PdmXmlObjectHandle::isValidXmlElementName( keyword ) );

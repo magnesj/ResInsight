@@ -15,6 +15,34 @@ caf::PdmObject::PdmObject()
     , PdmUiObjectHandle( this, false )
 {
     CAF_PDM_InitObject( "Base PDM Object", "", "", "The Abstract Base Class for the Project Data Model" );
+
+    CAF_PDM_InitFieldNoDefault( &m_notes, "Notes", "Notes" );
+    m_notes.uiCapability()->setUiHidden( true );
+    m_notes.xmlCapability()->setSkipWriteIfEmpty( true );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+QString caf::PdmObject::notes() const
+{
+    return m_notes();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void caf::PdmObject::setNotes( const QString& notes )
+{
+    m_notes = notes;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+caf::PdmFieldHandle* caf::PdmObject::notesField()
+{
+    return &m_notes;
 }
 
 //--------------------------------------------------------------------------------------------------
