@@ -29,13 +29,15 @@ Every `caf::PdmObject` carries an optional Markdown text, stored in the `Notes` 
 ## Python
 
 `notes` is a property on `rips.PdmObjectBase`. It is transferred as raw UTF-8 text, outside the type conversion used for
-scriptable fields:
+scriptable fields. Assigning to it (or calling `set_notes()`) stores the text in ResInsight immediately, so `update()` is
+not needed. `update()` never sends the notes, and other locally modified fields are not sent by the notes setter:
 
 ```python
 plot.notes = "# Summary\n\nThis plot shows the **history match**."
-plot.update()
 print(plot.notes)
 ```
+
+If ResInsight rejects the value, `RipsError` is raised and the previous notes are kept.
 
 Notes are not a scriptable field, because `cafPdmScripting` depends on `cafProjectDataModel`. They are handled explicitly in
 `RiaGrpcServiceInterface::copyPdmObjectFromCafToRips()` and `copyPdmObjectFromRipsToCaf()`.

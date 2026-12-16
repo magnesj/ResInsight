@@ -121,9 +121,6 @@ class PdmObjectBase:
 
     __custom_init__ = None
 
-    # Notes assigned locally, sent to ResInsight by the next successful update()
-    _pending_notes: Optional[str] = None
-
     def _execute_command(self, **command_params) -> Any:
         self.__warnings = []
         response, call = self._commands.Execute.with_call(
@@ -233,17 +230,46 @@ class PdmObjectBase:
     def notes(self) -> str:
         """Markdown notes stored with the object. Empty if no notes are set.
 
-        Assign a new value and call update() to store the notes in ResInsight.
-        If the update fails, the assigned value is discarded together with the
-        other local changes.
+        Assigning a value stores the notes in ResInsight immediately, there is
+        no need to call update(). If ResInsight rejects the value, RipsError is
+        raised and the previous notes are kept.
         """
-        if self._pending_notes is not None:
-            return self._pending_notes
         return self._pb2_object.parameters.get(_NOTES_KEYWORD, "")
 
     @notes.setter
     def notes(self, value: str) -> None:
-        self._pending_notes = str(value)
+        self.set_notes(value)
+
+    def set_notes(self, value: str) -> None:
+        """Store Markdown notes on the object in ResInsight immediately.
+
+        Equivalent to assigning to the notes property. Other locally modified
+        fields are not sent, so update() is not needed.
+        """
+        if self._pdm_object_stub is None:
+            raise Exception(
+                "Object is not connected to GRPC service so cannot update ResInsight"
+            )
+
+        text = str(value)
+        request = PdmObject_pb2.PdmObject()
+        request.CopyFrom(self._pb2_object)
+        request.parameters.clear()
+        request.parameters[_NOTES_KEYWORD] = text
+
+        try:
+            self._pdm_object_stub.UpdateExistingPdmObject(request)
+        except Exception as exc:
+            if isinstance(exc, grpc.RpcError):
+                raise _rips_error_from_rpc_error(exc) from None
+            if _is_closed_channel_error(exc):
+                raise RipsError(
+                    "ResInsight gRPC channel is closed "
+                    "(server may have crashed or been shut down)"
+                ) from exc
+            raise
+
+        self._pb2_object.parameters[_NOTES_KEYWORD] = text
 
     def print_object_info(self) -> None:
         """Print the structure and data content of the PdmObject"""
@@ -747,14 +773,15 @@ class PdmObjectBase:
 
         try:
             self.__copy_to_pb2()
-            if self._pending_notes is not None:
-                self._pb2_object.parameters[_NOTES_KEYWORD] = self._pending_notes
-            self._pdm_object_stub.UpdateExistingPdmObject(self._pb2_object)
-            self._pending_notes = None
+            # Notes are stored immediately by the notes setter, so a cached value must not be resent
+            request = PdmObject_pb2.PdmObject()
+            request.CopyFrom(self._pb2_object)
+            if _NOTES_KEYWORD in request.parameters:
+                del request.parameters[_NOTES_KEYWORD]
+            self._pdm_object_stub.UpdateExistingPdmObject(request)
         except Exception as exc:
             # Rollback: restore protobuf object to previous state
             self._pb2_object.CopyFrom(pb2_snapshot)
-            self._pending_notes = None
             # Restore Python attributes from the protobuf snapshot
             for camel_keyword in pb2_snapshot.parameters:
                 if camel_keyword == _NOTES_KEYWORD:

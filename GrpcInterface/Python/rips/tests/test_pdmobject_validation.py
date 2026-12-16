@@ -198,29 +198,6 @@ def test_validation_rollback(rips_instance, initialize_test):
     )
 
 
-def test_validation_rollback_discards_rejected_notes(rips_instance, initialize_test):
-    """Verifies that notes assigned before a failed update are not kept or resent."""
-    well_path_coll = rips_instance.project.well_path_collection()
-    well_path = well_path_coll.add_new_object(rips.ModeledWellPath)
-    well_path.update()
-
-    completions_settings = well_path.completion_settings()
-    completions_settings.notes = "kept"
-    completions_settings.update()
-
-    completions_settings.notes = "rejected"
-    completions_settings.well_bore_fluid_pvt_table = 0.99
-    with pytest.raises(Exception):
-        completions_settings.update()
-
-    assert completions_settings.notes == "kept"
-
-    # The next valid update must not resend the rejected text
-    completions_settings.well_bore_fluid_pvt_table = 5
-    completions_settings.update()
-    assert well_path.completion_settings().notes == "kept"
-
-
 def test_enum_validation_message(rips_instance, initialize_test):
     """Verifies enum validation error message lists valid options."""
     well_path_coll = rips_instance.project.well_path_collection()

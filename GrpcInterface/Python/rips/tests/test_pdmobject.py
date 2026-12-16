@@ -35,18 +35,20 @@ def test_notes_round_trip(rips_instance, initialize_test):
     assert well_path.notes == ""
 
     well_path.notes = notes
-    well_path.name = "Notes well"
-    well_path.update()
+    assert well_path.notes == notes
 
     fetched = rips_instance.project.descendants(ModeledWellPath)[0]
-    assert fetched.name == "Notes well"
     assert fetched.notes == notes
 
-    # Updating another field must not touch the notes
-    fetched.name = "Renamed"
-    fetched.update()
-    assert rips_instance.project.descendants(ModeledWellPath)[0].notes == notes
+    # Updating another field must not touch the notes, also not when the cached notes are stale
+    well_path.name = "Notes well"
+    well_path.update()
+    fetched.notes = "changed elsewhere"
+    well_path.name = "Renamed"
+    well_path.update()
+    fetched = rips_instance.project.descendants(ModeledWellPath)[0]
+    assert fetched.name == "Renamed"
+    assert fetched.notes == "changed elsewhere"
 
-    fetched.notes = ""
-    fetched.update()
+    fetched.set_notes("")
     assert rips_instance.project.descendants(ModeledWellPath)[0].notes == ""
