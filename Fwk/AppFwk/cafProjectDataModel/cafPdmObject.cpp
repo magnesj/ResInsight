@@ -15,10 +15,6 @@ caf::PdmObject::PdmObject()
     , PdmUiObjectHandle( this, false )
 {
     CAF_PDM_InitObject( "Base PDM Object", "", "", "The Abstract Base Class for the Project Data Model" );
-
-    CAF_PDM_InitFieldNoDefault( &m_notes, "Notes", "Notes" );
-    m_notes.uiCapability()->setUiHidden( true );
-    m_notes.xmlCapability()->setSkipWriteIfEmpty( true );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -26,7 +22,7 @@ caf::PdmObject::PdmObject()
 //--------------------------------------------------------------------------------------------------
 QString caf::PdmObject::notes() const
 {
-    return m_notes();
+    return m_notes ? m_notes->v() : QString();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -34,7 +30,10 @@ QString caf::PdmObject::notes() const
 //--------------------------------------------------------------------------------------------------
 void caf::PdmObject::setNotes( const QString& notes )
 {
-    m_notes = notes;
+    if ( !m_notes && notes.isEmpty() ) return;
+
+    notesField();
+    *m_notes = notes;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -42,7 +41,26 @@ void caf::PdmObject::setNotes( const QString& notes )
 //--------------------------------------------------------------------------------------------------
 caf::PdmFieldHandle* caf::PdmObject::notesField()
 {
-    return &m_notes;
+    if ( !m_notes )
+    {
+        m_notes = std::make_unique<PdmField<QString>>();
+
+        CAF_PDM_InitFieldNoDefault( m_notes.get(), "Notes", "Notes" );
+        m_notes->uiCapability()->setUiHidden( true );
+        m_notes->xmlCapability()->setSkipWriteIfEmpty( true );
+    }
+
+    return m_notes.get();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+caf::PdmFieldHandle* caf::PdmObject::createFieldOnDemand( const QString& keyword )
+{
+    if ( keyword == "Notes" ) return notesField();
+
+    return nullptr;
 }
 
 //--------------------------------------------------------------------------------------------------

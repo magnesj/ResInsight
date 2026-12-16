@@ -49,6 +49,8 @@ class QXmlStreamWriter;
 #include "cafPdmXmlObjectHandle.h"
 #include "cafPdmXmlObjectHandleMacros.h"
 
+#include <memory>
+
 namespace caf
 {
 class PdmFieldHandle;
@@ -161,7 +163,8 @@ public:
     ~PdmObject() override {}
 
     /// Free-form text (Markdown) attached to the object. Not shown in the property editor, and not written to
-    /// file when empty.
+    /// file when empty. The backing field is created on first use to avoid per-object overhead.
+    /// notes() does not create the field. notesField() creates it if needed.
     QString         notes() const;
     void            setNotes( const QString& notes );
     PdmFieldHandle* notesField();
@@ -215,9 +218,10 @@ public:
 
 protected:
     PdmObjectHandle* doCopyObject() const override;
+    PdmFieldHandle*  createFieldOnDemand( const QString& keyword ) override;
 
 private:
-    PdmField<QString> m_notes;
+    std::unique_ptr<PdmField<QString>> m_notes;
 };
 
 } // End of namespace caf

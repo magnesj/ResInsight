@@ -1058,6 +1058,26 @@ TEST( BaseTest, NotesAreNotWrittenWhenEmpty )
     EXPECT_FALSE( obj->xmlCapability()->writeObjectToXmlString().contains( "<Notes>" ) );
 }
 
+TEST( BaseTest, NotesFieldIsCreatedOnDemand )
+{
+    auto obj = std::make_unique<SimpleObj>();
+    EXPECT_EQ( nullptr, obj->findField( "Notes" ) );
+
+    obj->setNotes( QString() );
+    EXPECT_EQ( nullptr, obj->findField( "Notes" ) );
+
+    obj->setNotes( "text" );
+    EXPECT_EQ( obj->notesField(), obj->findField( "Notes" ) );
+
+    // Reading a file with notes creates the field on the loaded object
+    auto readBack = std::make_unique<SimpleObj>();
+    EXPECT_EQ( nullptr, readBack->findField( "Notes" ) );
+    readBack->xmlCapability()->readObjectFromXmlString( obj->xmlCapability()->writeObjectToXmlString(),
+                                                        caf::PdmDefaultObjectFactory::instance() );
+    EXPECT_NE( nullptr, readBack->findField( "Notes" ) );
+    EXPECT_EQ( QString( "text" ), readBack->notes() );
+}
+
 TEST( BaseTest, NotesFieldIsHiddenInUi )
 {
     auto obj = std::make_unique<SimpleObj>();

@@ -7,6 +7,10 @@ Every `caf::PdmObject` carries an optional Markdown text, stored in the `Notes` 
 
 - `caf::PdmObject::notes()`, `setNotes()` and `notesField()` give access to the text.
 - The field is hidden from all property editors (`setUiHidden( true )`).
+- The field is created on demand: objects without notes carry no `Notes` field, only a null pointer. `notes()` never creates it,
+  `setNotes()` creates it for non-empty text, and `notesField()` always creates it. When a project file containing a `<Notes>`
+  element is read, `PdmXmlObjectHandle::createFieldOnDemand()` creates it on the loaded object. This keeps the per-object memory
+  cost of the feature negligible (about 8 bytes for an object without notes).
 - The field is not written to the project file when empty. This is controlled by the generic field flag
   `PdmXmlFieldHandle::setSkipWriteIfEmpty( true )` together with the virtual `PdmXmlFieldHandle::isEmpty()`, which is honoured by
   `PdmXmlObjectHandle::writeFields()`. The flag is opt-in, so all other fields are unaffected, and project files without notes
