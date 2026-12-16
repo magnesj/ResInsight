@@ -49,6 +49,7 @@ public:
 
 protected:
     void configureAndUpdateUi( const QString& ) override { m_panel->refreshFromObject(); }
+    void onPdmItemDeleted() override { m_panel->refreshFromObject(); }
 
 private:
     PdmUiNotesPanel* m_panel;
@@ -147,7 +148,8 @@ void PdmUiNotesPanel::setEditing( bool enable )
         if ( !object || m_isEditing ) return;
 
         m_plainTextEdit->setPlainText( object->notes() );
-        m_isEditing = true;
+        m_syncedText = object->notes();
+        m_isEditing  = true;
         updateModeUi();
         m_plainTextEdit->setFocus();
     }
@@ -168,6 +170,12 @@ void PdmUiNotesPanel::commitEdits()
     if ( !m_isEditing || !object ) return;
 
     const QString text = m_plainTextEdit->toPlainText();
+
+    // Nothing typed since the editor was last synchronized with the object. Writing it back would overwrite
+    // changes made from outside the panel.
+    if ( text == m_syncedText ) return;
+
+    m_syncedText = text;
     if ( text == object->notes() ) return;
 
     // Goes through the command system to get undo/redo, change notification and updated editors
@@ -239,8 +247,18 @@ void PdmUiNotesPanel::refreshFromObject()
     if ( title.isEmpty() ) title = object->classKeyword();
     m_headerLabel->setText( QString( "<b>%1</b>" ).arg( title.toHtmlEscaped() ) );
 
-    // Do not overwrite text the user is typing. It is committed when editing ends.
-    if ( !m_isEditing )
+    // While editing, text the user has typed is kept. An unmodified editor follows changes made from outside
+    // (scripting, undo). The typed text is committed when editing ends.
+    if ( m_isEditing )
+    {
+        const QString notes = object->notes();
+        if ( m_plainTextEdit->toPlainText() == m_syncedText && notes != m_syncedText )
+        {
+            m_plainTextEdit->setPlainText( notes );
+            m_syncedText = notes;
+        }
+    }
+    else
     {
         const QString notes = object->notes();
         if ( notes.isEmpty() )

@@ -346,6 +346,14 @@ void RiuMainWindow::cleanupGuiCaseClose()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+void RiuMainWindow::commitNotesEdits()
+{
+    if ( m_notesPanel ) m_notesPanel->commitEdits();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 void RiuMainWindow::cleanupGuiBeforeProjectClose()
 {
     // Closing the last window can trigger a project close while this window is being destroyed. Accessing the

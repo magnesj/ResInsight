@@ -258,6 +258,8 @@ void RiuPlotMainWindow::cleanupGuiBeforeProjectClose()
     if ( m_reportWindow ) m_reportWindow->setProducerObject( nullptr );
     if ( m_notesPanel ) m_notesPanel->showNotesFor( nullptr );
 
+    cleanUpTemporaryWidgets();
+
     m_wellLogPlotToolBarEditor->clear();
     m_multiPlotToolBarEditor->clear();
     m_multiPlotLayoutToolBarEditor->clear();
@@ -279,6 +281,14 @@ void RiuPlotMainWindow::cleanUpTemporaryWidgets()
     }
 
     m_temporaryWidgets.clear();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RiuPlotMainWindow::commitNotesEdits()
+{
+    if ( m_notesPanel ) m_notesPanel->commitEdits();
 }
 
 //--------------------------------------------------------------------------------------------------

@@ -6,6 +6,7 @@
 #include "cafPdmUiNotesPanel.h"
 
 #include <QPlainTextEdit>
+#include <QPushButton>
 
 using namespace caf;
 
@@ -102,4 +103,58 @@ TEST( PdmUiNotesPanelTest, SelectionChangeCommitsEditsAndDeletedObjectClearsPane
         EXPECT_EQ( &temporary, panel.currentObject() );
     }
     EXPECT_EQ( nullptr, panel.currentObject() );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+TEST( PdmUiNotesPanelTest, ExternalChangesAreNotOverwrittenWhileEditing )
+{
+    PdmUiNotesPanel   panel;
+    NotesPanelTestObj obj;
+    obj.setNotes( "A" );
+    panel.showNotesFor( &obj );
+
+    // Enter edit mode without typing, change the notes from outside, then leave edit mode
+    panel.setEditing( true );
+    obj.setNotes( "B" );
+    obj.uiCapability()->updateConnectedEditors();
+    EXPECT_EQ( QString( "B" ), panel.findChild<QPlainTextEdit*>()->toPlainText() );
+    panel.setEditing( false );
+    EXPECT_EQ( QString( "B" ), obj.notes() );
+
+    // Text committed by the panel is followed by later external changes as well
+    panel.setEditing( true );
+    panel.findChild<QPlainTextEdit*>()->setPlainText( "typed" );
+    panel.commitEdits();
+    EXPECT_EQ( QString( "typed" ), obj.notes() );
+    obj.setNotes( "C" );
+    obj.uiCapability()->updateConnectedEditors();
+    panel.setEditing( false );
+    EXPECT_EQ( QString( "C" ), obj.notes() );
+
+    // Text the user has typed is kept when the object changes underneath
+    panel.setEditing( true );
+    panel.findChild<QPlainTextEdit*>()->setPlainText( "mine" );
+    obj.setNotes( "D" );
+    obj.uiCapability()->updateConnectedEditors();
+    panel.setEditing( false );
+    EXPECT_EQ( QString( "mine" ), obj.notes() );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+TEST( PdmUiNotesPanelTest, DeletedObjectClearsDisplayedContent )
+{
+    PdmUiNotesPanel panel;
+    {
+        NotesPanelTestObj temporary;
+        temporary.setNotes( "Content of a temporary object" );
+        panel.showNotesFor( &temporary );
+        EXPECT_TRUE( panel.renderedHtml().contains( "temporary object" ) );
+    }
+
+    EXPECT_FALSE( panel.renderedHtml().contains( "temporary object" ) );
+    EXPECT_FALSE( panel.findChild<QPushButton*>()->isEnabled() );
 }

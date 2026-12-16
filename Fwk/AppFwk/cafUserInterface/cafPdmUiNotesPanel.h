@@ -16,7 +16,8 @@ class PdmObjectHandle;
 //==================================================================================================
 /// Panel that shows the notes of a PdmObject rendered as Markdown. The raw Markdown can be edited by
 /// toggling edit mode. Edits are committed to the object when leaving edit mode, when the panel loses
-/// focus, or when another object is shown.
+/// focus, or when another object is shown. If the notes change from outside while editing, the editor
+/// follows the change as long as the user has not typed; typed text is kept and wins on commit.
 //==================================================================================================
 class PdmUiNotesPanel : public QWidget
 {
@@ -62,7 +63,8 @@ private:
     QTextBrowser*   m_browser;
     QPlainTextEdit* m_plainTextEdit;
 
-    bool m_isEditing;
+    bool    m_isEditing;
+    QString m_syncedText; // Text last known to be equal in the editor and in the object
 };
 
 } // namespace caf

@@ -66,6 +66,7 @@ public:
     void initializeGuiNewProjectLoaded();
     void cleanupGuiBeforeProjectClose();
     void cleanUpTemporaryWidgets();
+    void commitNotesEdits();
 
     void                        onViewerRemoved() override;
     void                        initializeViewer( ads::CDockWidget* dockWidget, QWidget* viewer ) override;

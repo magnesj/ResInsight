@@ -121,6 +121,9 @@ class PdmObjectBase:
 
     __custom_init__ = None
 
+    # Notes assigned locally, sent to ResInsight by the next successful update()
+    _pending_notes: Optional[str] = None
+
     def _execute_command(self, **command_params) -> Any:
         self.__warnings = []
         response, call = self._commands.Execute.with_call(
@@ -231,12 +234,16 @@ class PdmObjectBase:
         """Markdown notes stored with the object. Empty if no notes are set.
 
         Assign a new value and call update() to store the notes in ResInsight.
+        If the update fails, the assigned value is discarded together with the
+        other local changes.
         """
+        if self._pending_notes is not None:
+            return self._pending_notes
         return self._pb2_object.parameters.get(_NOTES_KEYWORD, "")
 
     @notes.setter
     def notes(self, value: str) -> None:
-        self._pb2_object.parameters[_NOTES_KEYWORD] = str(value)
+        self._pending_notes = str(value)
 
     def print_object_info(self) -> None:
         """Print the structure and data content of the PdmObject"""
@@ -740,10 +747,14 @@ class PdmObjectBase:
 
         try:
             self.__copy_to_pb2()
+            if self._pending_notes is not None:
+                self._pb2_object.parameters[_NOTES_KEYWORD] = self._pending_notes
             self._pdm_object_stub.UpdateExistingPdmObject(self._pb2_object)
+            self._pending_notes = None
         except Exception as exc:
             # Rollback: restore protobuf object to previous state
             self._pb2_object.CopyFrom(pb2_snapshot)
+            self._pending_notes = None
             # Restore Python attributes from the protobuf snapshot
             for camel_keyword in pb2_snapshot.parameters:
                 if camel_keyword == _NOTES_KEYWORD:
