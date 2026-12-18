@@ -70,55 +70,6 @@ RimEclipseCase* RiaSocketTools::findCaseFromArgs( RiaSocketServer* server, const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RiaSocketTools::getCaseInfoFromCase( RimCase* rimCase, qint64& caseId, QString& caseName, QString& caseType, qint64& caseGroupId )
-{
-    CAF_ASSERT( rimCase );
-
-    caseId   = rimCase->caseId();
-    caseName = rimCase->caseUserDescription();
-
-    RimEclipseCase*    eclCase        = dynamic_cast<RimEclipseCase*>( rimCase );
-    RimCaseCollection* caseCollection = nullptr;
-    if ( eclCase )
-    {
-        caseCollection = eclCase->parentCaseCollection();
-    }
-
-    if ( caseCollection )
-    {
-        caseGroupId = caseCollection->parentCaseGroup()->groupId;
-
-        if ( RimIdenticalGridCaseGroup::isStatisticsCaseCollection( caseCollection ) )
-        {
-            caseType = "StatisticsCase";
-        }
-        else
-        {
-            caseType = "SourceCase";
-        }
-    }
-    else
-    {
-        caseGroupId = -1;
-
-        if ( dynamic_cast<RimEclipseInputCase*>( rimCase ) )
-        {
-            caseType = "InputCase";
-        }
-        else if ( eclCase )
-        {
-            caseType = "ResultCase";
-        }
-        else
-        {
-            caseType = "GeoMechCase";
-        }
-    }
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
 bool RiaSocketTools::writeBlockData( RiaSocketServer* server, QTcpSocket* socket, const char* data, quint64 bytesToWrite )
 {
     cvf::Timer timer;

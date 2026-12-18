@@ -22,7 +22,7 @@
 #include "RiaGrpcCallbacks.h"
 #include "RiaGrpcHelper.h"
 #include "RiaGrpcSelectedCellsStateHandler.h"
-#include "RiaSocketTools.h"
+#include "RiaProjectCaseTools.h"
 
 #include "RigActiveCellInfo.h"
 #include "RigCaseCellResultsData.h"
@@ -142,15 +142,12 @@ grpc::Status
     RimCase* rimCase = RiaGrpcHelper::findCase( request->id() );
     if ( rimCase )
     {
-        qint64  caseId      = rimCase->caseId();
-        qint64  caseGroupId = -1;
-        QString caseName, caseType;
-        RiaSocketTools::getCaseInfoFromCase( rimCase, caseId, caseName, caseType, caseGroupId );
+        const RiaCaseInfo info = RiaProjectCaseTools::caseInfo( rimCase );
 
-        reply->set_id( caseId );
-        reply->set_group_id( caseGroupId );
-        reply->set_name( caseName.toStdString() );
-        reply->set_type( caseType.toStdString() );
+        reply->set_id( info.id );
+        reply->set_group_id( info.groupId );
+        reply->set_name( info.name.toStdString() );
+        reply->set_type( info.type.toStdString() );
         return Status::OK;
     }
     return Status( grpc::NOT_FOUND, "Case not found" );

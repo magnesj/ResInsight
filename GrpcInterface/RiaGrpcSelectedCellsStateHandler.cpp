@@ -20,7 +20,6 @@
 #include "RiaGrpcCallbacks.h"
 #include "RiaGrpcHelper.h"
 #include "RiaSelectedCellTools.h"
-#include "RiaSocketTools.h"
 
 #include "RigActiveCellInfo.h"
 #include "RigCaseCellResultsData.h"
