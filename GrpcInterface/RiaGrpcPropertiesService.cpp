@@ -17,6 +17,7 @@
 //////////////////////////////////////////////////////////////////////////////////
 #include "RiaGrpcPropertiesService.h"
 
+#include "RiaActiveCellPropertyReader.h"
 #include "RiaGrpcCallbacks.h"
 #include "RiaGrpcCaseService.h"
 #include "RiaGrpcHelper.h"
@@ -41,6 +42,7 @@
 #include "Riu3dSelectionManager.h"
 
 #include <algorithm>
+#include <optional>
 
 using namespace rips;
 
@@ -161,7 +163,7 @@ public:
     //--------------------------------------------------------------------------------------------------
     ///
     //--------------------------------------------------------------------------------------------------
-    Status assignStreamReply( PropertyChunk* reply )
+    virtual Status assignStreamReply( PropertyChunk* reply )
     {
         // How many data units will fit into one stream package?
         const size_t packageSize    = RiaGrpcHelper::numberOfDataUnitsInPackage( sizeof( double ) );
@@ -178,6 +180,14 @@ public:
         {
             return grpc::Status::OK;
         }
+        return endOfStreamStatus();
+    }
+
+    //--------------------------------------------------------------------------------------------------
+    ///
+    //--------------------------------------------------------------------------------------------------
+    static grpc::Status endOfStreamStatus()
+    {
         return grpc::Status( grpc::OUT_OF_RANGE,
                              "We've reached the end. This is not an error but means transmission is finished" );
     }
@@ -257,6 +267,26 @@ public:
     {
     }
 
+    grpc::Status assignStreamReply( PropertyChunk* reply ) override
+    {
+        if ( !m_reader ) return RiaCellResultsStateHandler::assignStreamReply( reply );
+
+        const size_t packageSize = RiaGrpcHelper::numberOfDataUnitsInPackage( sizeof( double ) );
+        m_buffer.resize( packageSize );
+
+        const size_t count = m_reader->read( m_buffer.data(), packageSize );
+        if ( count == 0u ) return endOfStreamStatus();
+
+        reply->mutable_values()->Reserve( (int)count );
+        for ( size_t i = 0; i < count; ++i )
+        {
+            reply->add_values( m_buffer[i] );
+        }
+        m_streamedValueCount += count;
+
+        return grpc::Status::OK;
+    }
+
 protected:
     void initResultAccess( RigEclipseCaseData*           caseData,
                            size_t                        gridIndex,
@@ -265,7 +295,25 @@ protected:
                            RigEclipseResultAddress       resVarAddr ) override
     {
         auto activeCellInfo = caseData->activeCellInfo( porosityModel );
-        m_cellCount         = activeCellInfo->reservoirActiveCellCount();
+
+        if ( !m_clientStreamer )
+        {
+            // Reading must not modify the stored result. Cells without a value are reported as zero.
+            m_reader =
+                RiaActiveCellPropertyReader::open( caseData->results( porosityModel ), activeCellInfo, resVarAddr, 0.0 );
+            if ( m_reader && m_reader->beginFrame( timeStepIndex ) )
+            {
+                m_cellCount = m_reader->valueCount();
+            }
+            else
+            {
+                m_reader.reset();
+                m_cellCount = 0;
+            }
+            return;
+        }
+
+        m_cellCount    = activeCellInfo->reservoirActiveCellCount();
         m_resultValues = caseData->results( porosityModel )->modifiableCellScalarResult( resVarAddr, timeStepIndex );
         if ( m_resultValues->empty() )
         {
@@ -301,7 +349,9 @@ protected:
     }
 
 private:
-    std::vector<double>* m_resultValues;
+    std::vector<double>*                       m_resultValues;
+    std::optional<RiaActiveCellPropertyReader> m_reader;
+    std::vector<double>                        m_buffer;
 };
 
 class RiaSelectedCellResultsStateHandler : public RiaCellResultsStateHandler

@@ -18,6 +18,7 @@
 //
 /////////////////////////////////////////////////////////////////////////////////
 
+#include "RiaActiveCellPropertyReader.h"
 #include "RiaSocketCommand.h"
 #include "RiaSocketDataTransfer.h"
 #include "RiaSocketServer.h"
@@ -74,139 +75,116 @@ public:
 
         // Find the requested data
 
-        std::vector<std::vector<double>>* scalarResultFrames = nullptr;
+        std::optional<RiaActiveCellPropertyReader> reader;
 
-        if ( rimCase && rimCase->results( porosityModelEnum ) )
+        if ( rimCase && rimCase->eclipseCaseData() )
         {
-            if ( rimCase->results( porosityModelEnum )->ensureKnownResultLoaded( RigEclipseResultAddress( propertyName ) ) )
-            {
-                scalarResultFrames =
-                    rimCase->results( porosityModelEnum )->modifiableCellScalarResultTimesteps( RigEclipseResultAddress( propertyName ) );
-            }
-        }
-
-        if ( scalarResultFrames == nullptr )
-        {
-            server->showErrorMessage(
-                RiaSocketServer::tr( "ResInsight SocketServer: \n" ) +
-                RiaSocketServer::tr( "Could not find the %1 model property named: \"%2\"" ).arg( porosityModelName ).arg( propertyName ) );
+            reader = RiaActiveCellPropertyReader::open( rimCase->results( porosityModelEnum ),
+                                                        rimCase->eclipseCaseData()->activeCellInfo( porosityModelEnum ),
+                                                        RigEclipseResultAddress( propertyName ),
+                                                        HUGE_VAL );
         }
 
         // Write data back : timeStepCount, bytesPrTimestep, dataForTimestep0 ... dataForTimestepN
 
-        if ( scalarResultFrames == nullptr )
+        if ( !reader )
         {
+            server->showErrorMessage(
+                RiaSocketServer::tr( "ResInsight SocketServer: \n" ) +
+                RiaSocketServer::tr( "Could not find the %1 model property named: \"%2\"" ).arg( porosityModelName ).arg( propertyName ) );
+
             // No data available
             socketStream << (quint64)0 << (quint64)0;
+            return true;
+        }
+
+        // Create a list of all the requested timesteps
+
+        std::vector<size_t> requestedTimesteps;
+        bool                invalidTimeStep = false;
+
+        if ( args.size() <= 4 )
+        {
+            // Select all
+            for ( size_t tsIdx = 0; tsIdx < reader->frameCount(); ++tsIdx )
+            {
+                requestedTimesteps.push_back( tsIdx );
+            }
         }
         else
         {
-            // Create a list of all the requested timesteps
-
-            std::vector<size_t> requestedTimesteps;
-
-            if ( args.size() <= 4 )
+            bool timeStepReadError = false;
+            for ( int argIdx = 4; argIdx < args.size(); ++argIdx )
             {
-                // Select all
-                for ( size_t tsIdx = 0; tsIdx < scalarResultFrames->size(); ++tsIdx )
-                {
-                    requestedTimesteps.push_back( tsIdx );
-                }
-            }
-            else
-            {
-                bool timeStepReadError = false;
-                for ( int argIdx = 4; argIdx < args.size(); ++argIdx )
-                {
-                    bool conversionOk = false;
-                    int  tsIdx        = args[argIdx].toInt( &conversionOk );
+                bool conversionOk = false;
+                int  tsIdx        = args[argIdx].toInt( &conversionOk );
 
-                    if ( conversionOk )
-                    {
-                        requestedTimesteps.push_back( tsIdx );
-                    }
-                    else
-                    {
-                        timeStepReadError = true;
-                    }
-                }
-
-                if ( timeStepReadError )
+                if ( !conversionOk )
                 {
-                    server->showErrorMessage( RiaSocketServer::tr( "ResInsight SocketServer: riGetActiveCellProperty : \n" ) +
-                                              RiaSocketServer::tr( "An error occurred while interpreting the requested timesteps." ) );
+                    timeStepReadError = true;
+                }
+                else if ( tsIdx < 0 || static_cast<size_t>( tsIdx ) >= reader->frameCount() )
+                {
+                    invalidTimeStep = true;
+                }
+                else
+                {
+                    requestedTimesteps.push_back( static_cast<size_t>( tsIdx ) );
                 }
             }
 
-            // First write timestep count
-            quint64 timestepCount = (quint64)requestedTimesteps.size();
-            socketStream << timestepCount;
-
-            // then the byte-size of the result values in one timestep
-
-            const RigActiveCellInfo* activeInfo          = rimCase->eclipseCaseData()->activeCellInfo( porosityModelEnum );
-            size_t                   timestepResultCount = activeInfo->reservoirActiveCellCount();
-
-            quint64 timestepByteCount = (quint64)( timestepResultCount * sizeof( double ) );
-            socketStream << timestepByteCount;
-
-            // Then write the data.
-            size_t              valueCount = RiaSocketDataTransfer::maximumValueCountInBlock();
-            std::vector<double> values( valueCount );
-            size_t              valueIndex = 0;
-
-            size_t reservoirCellCount = activeInfo->reservoirCellCount();
-            for ( size_t tIdx = 0; tIdx < requestedTimesteps.size(); ++tIdx )
+            if ( timeStepReadError )
             {
-                std::vector<double>& doubleValues = scalarResultFrames->at( requestedTimesteps[tIdx] );
-                for ( size_t gcIdx = 0; gcIdx < reservoirCellCount; ++gcIdx )
-                {
-                    size_t resultIdx = activeInfo->cellResultIndex( ReservoirCellIndex( gcIdx ) ).value();
-                    if ( resultIdx == cvf::UNDEFINED_SIZE_T ) continue;
-
-                    if ( resultIdx < doubleValues.size() )
-                    {
-                        if ( doubleValues.size() == activeInfo->reservoirCellCount() )
-                        {
-                            // When reading data from input text files, result data is read for all grid cells
-                            // Read out values from data vector using global cell index instead of active cell result
-                            // index When data is written back to ResInsight using RiaSetActiveCellProperty, the
-                            // resulting data vector will have activeCellCount data values, which is potentially smaller
-                            // than total number of cells
-                            values[valueIndex] = doubleValues[gcIdx];
-                        }
-                        else
-                        {
-                            values[valueIndex] = doubleValues[resultIdx];
-                        }
-                    }
-                    else
-                    {
-                        values[valueIndex] = HUGE_VAL;
-                    }
-
-                    valueIndex++;
-                    if ( valueIndex >= valueCount )
-                    {
-                        if ( !RiaSocketTools::writeBlockData( server,
-                                                              server->currentClient(),
-                                                              (const char*)values.data(),
-                                                              valueIndex * sizeof( double ) ) )
-                        {
-                            return false;
-                        }
-
-                        valueIndex = 0;
-                    }
-                }
-            }
-
-            // Write remaining data
-            if ( !RiaSocketTools::writeBlockData( server, server->currentClient(), (const char*)values.data(), valueIndex * sizeof( double ) ) )
-            {
-                return false;
+                server->showErrorMessage( RiaSocketServer::tr( "ResInsight SocketServer: riGetActiveCellProperty : \n" ) +
+                                          RiaSocketServer::tr( "An error occurred while interpreting the requested timesteps." ) );
             }
         }
+
+        // The whole selection is validated before the header is written, to never promise frames that can not be sent
+        if ( invalidTimeStep )
+        {
+            server->showErrorMessage( RiaSocketServer::tr( "ResInsight SocketServer: riGetActiveCellProperty : \n" ) +
+                                      RiaSocketServer::tr( "A requested timestep does not exist." ) );
+
+            socketStream << (quint64)0 << (quint64)0;
+            return true;
+        }
+
+        // First write timestep count, then the byte-size of the result values in one timestep
+        socketStream << (quint64)requestedTimesteps.size();
+        socketStream << (quint64)( reader->valueCount() * sizeof( double ) );
+
+        // Then write the data.
+        const size_t        blockValueCount = RiaSocketDataTransfer::maximumValueCountInBlock();
+        std::vector<double> values( blockValueCount );
+        size_t              valueIndex = 0;
+
+        for ( size_t frameIdx : requestedTimesteps )
+        {
+            reader->beginFrame( frameIdx );
+
+            size_t readCount = 0;
+            while ( ( readCount = reader->read( values.data() + valueIndex, blockValueCount - valueIndex ) ) > 0 )
+            {
+                valueIndex += readCount;
+                if ( valueIndex >= blockValueCount )
+                {
+                    if ( !RiaSocketTools::writeBlockData( server, server->currentClient(), (const char*)values.data(), valueIndex * sizeof( double ) ) )
+                    {
+                        return false;
+                    }
+
+                    valueIndex = 0;
+                }
+            }
+        }
+
+        // Write remaining data
+        if ( !RiaSocketTools::writeBlockData( server, server->currentClient(), (const char*)values.data(), valueIndex * sizeof( double ) ) )
+        {
+            return false;
+        }
+
         return true;
     }
 };
