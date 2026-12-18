@@ -20,6 +20,8 @@
 
 #include "RiaActiveCellPropertyReader.h"
 #include "RiaGridPropertyReader.h"
+#include "RiaPropertyCatalog.h"
+#include "RiaSelectedCellTools.h"
 #include "RiaSocketCommand.h"
 #include "RiaSocketDataTransfer.h"
 #include "RiaSocketServer.h"
@@ -1080,32 +1082,13 @@ public:
 
         RigCaseCellResultsData* results = rimCase->eclipseCaseData()->results( porosityModelEnum );
 
-        std::vector<RiaDefines::ResultCatType> resTypes;
-        std::vector<QString>                   resTypeNames;
-        resTypes.push_back( RiaDefines::ResultCatType::DYNAMIC_NATIVE );
-        resTypeNames.push_back( "DynamicNative" );
-        resTypes.push_back( RiaDefines::ResultCatType::SOURSIMRL );
-        resTypeNames.push_back( "SourSimRL" );
-        resTypes.push_back( RiaDefines::ResultCatType::STATIC_NATIVE );
-        resTypeNames.push_back( "StaticNative" );
-        resTypes.push_back( RiaDefines::ResultCatType::GENERATED );
-        resTypeNames.push_back( "Generated" );
-        resTypes.push_back( RiaDefines::ResultCatType::INPUT_PROPERTY );
-        resTypeNames.push_back( "Input" );
-#ifdef USE_HDF5
-        resTypes.push_back( RiaDefines::ResultCatType::INJECTION_FLOODING );
-        resTypeNames.push_back( "Injection Flooding" );
-#endif /* USE_HDF5 */
-
-        for ( size_t rtIdx = 0; rtIdx < resTypes.size(); ++rtIdx )
+        for ( RiaDefines::ResultCatType resType : RiaPropertyCatalog::listedCategories() )
         {
-            RiaDefines::ResultCatType resType = resTypes[rtIdx];
-
-            QStringList names = results->resultNames( resType );
-            for ( int pnIdx = 0; pnIdx < names.size(); ++pnIdx )
+            const QString typeName = octaveCategoryName( resType );
+            for ( const QString& name : RiaPropertyCatalog::names( results, resType ) )
             {
-                propNames.push_back( names[pnIdx] );
-                propTypes.push_back( resTypeNames[rtIdx] );
+                propNames.push_back( name );
+                propTypes.push_back( typeName );
             }
         }
 
@@ -1129,6 +1112,28 @@ public:
 
         return true;
     }
+
+private:
+    static QString octaveCategoryName( RiaDefines::ResultCatType category )
+    {
+        switch ( category )
+        {
+            case RiaDefines::ResultCatType::DYNAMIC_NATIVE:
+                return "DynamicNative";
+            case RiaDefines::ResultCatType::SOURSIMRL:
+                return "SourSimRL";
+            case RiaDefines::ResultCatType::STATIC_NATIVE:
+                return "StaticNative";
+            case RiaDefines::ResultCatType::GENERATED:
+                return "Generated";
+            case RiaDefines::ResultCatType::INPUT_PROPERTY:
+                return "Input";
+            case RiaDefines::ResultCatType::INJECTION_FLOODING:
+                return "Injection Flooding";
+            default:
+                return QString();
+        }
+    }
 };
 
 static bool RiaGetPropertyNames_init =
@@ -1151,7 +1156,7 @@ public:
 
         RiaDefines::PorosityModelType porosityModel = RiaDefines::PorosityModelType::MATRIX_MODEL;
 
-        if ( args.size() > 1 )
+        if ( args.size() > 3 )
         {
             QString prorosityModelString = args[3];
             if ( prorosityModelString.toUpper() == "FRACTURE" )
@@ -1160,16 +1165,28 @@ public:
             }
         }
 
-        if ( rimCase && rimCase->results( porosityModel ) )
+        // Cells without a value keep their raw value
+        std::optional<RiaGridPropertyReader> reader = RiaGridPropertyReader::openForCells( rimCase->eclipseCaseData(),
+                                                                                           RiaSelectedCellTools::eclipseCells( rimCase ),
+                                                                                           porosityModel,
+                                                                                           RigEclipseResultAddress( propertyName ),
+                                                                                           std::nullopt );
+        if ( !reader )
         {
-            rimCase->results( porosityModel )->ensureKnownResultLoaded( RigEclipseResultAddress( propertyName ) );
+            server->showErrorMessage( RiaSocketServer::tr( "ResInsight SocketServer: \n" ) +
+                                      RiaSocketServer::tr( "Could not find the property named: \"%1\"" ).arg( propertyName ) );
+
+            // No data available
+            socketStream << (quint64)0 << (quint64)0;
+            return true;
         }
 
         std::vector<size_t> requestedTimesteps;
+        bool                invalidTimeStep = false;
         if ( args.size() < 5 )
         {
             // Select all
-            for ( size_t tsIdx = 0; tsIdx < rimCase->results( porosityModel )->timeStepCount( RigEclipseResultAddress( propertyName ) ); ++tsIdx )
+            for ( size_t tsIdx = 0; tsIdx < reader->frameCount(); ++tsIdx )
             {
                 requestedTimesteps.push_back( tsIdx );
             }
@@ -1182,13 +1199,17 @@ public:
                 bool conversionOk = false;
                 int  tsIdx        = args[argIdx].toInt( &conversionOk );
 
-                if ( conversionOk )
+                if ( !conversionOk )
                 {
-                    requestedTimesteps.push_back( tsIdx );
+                    timeStepReadError = true;
+                }
+                else if ( tsIdx < 0 || static_cast<size_t>( tsIdx ) >= reader->frameCount() )
+                {
+                    invalidTimeStep = true;
                 }
                 else
                 {
-                    timeStepReadError = true;
+                    requestedTimesteps.push_back( static_cast<size_t>( tsIdx ) );
                 }
             }
 
@@ -1198,46 +1219,38 @@ public:
                                           RiaSocketServer::tr( "An error occurred while interpreting the requested time steps." ) );
             }
         }
-        if ( !( rimCase && rimCase->eclipseCaseData() && rimCase->eclipseCaseData()->mainGrid() ) )
+
+        // The whole selection is validated before the header is written, to never promise frames that can not be sent
+        if ( invalidTimeStep )
         {
-            // No data available
+            server->showErrorMessage( RiaSocketServer::tr( "ResInsight SocketServer: riGetGridProperty : \n" ) +
+                                      RiaSocketServer::tr( "A requested timestep does not exist." ) );
+
             socketStream << (quint64)0 << (quint64)0;
             return true;
         }
-
-        std::vector<std::pair<size_t, size_t>> selectedCells = getSelectedCellsForCase( rimCase );
 
         // First write column count
         quint64 timestepCount = (quint64)requestedTimesteps.size();
         socketStream << timestepCount;
 
         // then the byte-size of the size of one column
-        quint64 timestepByteCount = (quint64)( selectedCells.size() * sizeof( double ) );
+        quint64 timestepByteCount = (quint64)( reader->valueCount() * sizeof( double ) );
         socketStream << timestepByteCount;
 
-        size_t              valueCount = RiaSocketDataTransfer::maximumValueCountInBlock();
-        std::vector<double> values( valueCount );
-        size_t              valueIndex = 0;
+        const size_t        blockValueCount = RiaSocketDataTransfer::maximumValueCountInBlock();
+        std::vector<double> values( blockValueCount );
 
-        for ( size_t timeStep : requestedTimesteps )
+        for ( size_t frameIdx : requestedTimesteps )
         {
-            for ( const std::pair<size_t, size_t>& selectedCell : selectedCells )
+            if ( !reader->beginFrame( frameIdx ) ) return false;
+
+            size_t valueIndex = 0;
+            size_t readCount  = 0;
+            while ( ( readCount = reader->read( values.data() + valueIndex, blockValueCount - valueIndex ) ) > 0 )
             {
-                cvf::ref<RigResultAccessor> resultAccessor =
-                    RigResultAccessorFactory::createFromResultAddress( rimCase->eclipseCaseData(),
-                                                                       selectedCell.first,
-                                                                       porosityModel,
-                                                                       timeStep,
-                                                                       RigEclipseResultAddress( propertyName ) );
-                if ( resultAccessor.isNull() )
-                {
-                    return false;
-                }
-
-                values[valueIndex] = resultAccessor->cellScalar( selectedCell.second );
-
-                valueIndex++;
-                if ( valueIndex >= valueCount )
+                valueIndex += readCount;
+                if ( valueIndex >= blockValueCount )
                 {
                     if ( !RiaSocketTools::writeBlockData( server, server->currentClient(), (const char*)values.data(), valueIndex * sizeof( double ) ) )
                     {
@@ -1247,44 +1260,15 @@ public:
                     valueIndex = 0;
                 }
             }
-        }
 
-        // Write remaining data
-        return RiaSocketTools::writeBlockData( server, server->currentClient(), (const char*)values.data(), valueIndex * sizeof( double ) );
-    }
-
-    static std::vector<std::pair<size_t, size_t>> getSelectedCellsForCase( const RimCase* reservoirCase )
-    {
-        std::vector<RiuSelectionItem*> items;
-        Riu3dSelectionManager::instance()->selectedItems( items );
-
-        std::vector<std::pair<size_t, size_t>> selectedCells;
-
-        for ( const RiuSelectionItem* item : items )
-        {
-            if ( item->type() == RiuSelectionItem::ECLIPSE_SELECTION_OBJECT )
+            // Write remaining data
+            if ( !RiaSocketTools::writeBlockData( server, server->currentClient(), (const char*)values.data(), valueIndex * sizeof( double ) ) )
             {
-                const RiuEclipseSelectionItem* eclipseItem = static_cast<const RiuEclipseSelectionItem*>( item );
-
-                if ( eclipseItem->m_resultDefinition && eclipseItem->m_resultDefinition->eclipseCase() &&
-                     eclipseItem->m_resultDefinition->eclipseCase()->caseId() == reservoirCase->caseId() )
-                {
-                    selectedCells.push_back( std::make_pair( eclipseItem->m_gridIndex, eclipseItem->m_gridLocalCellIndex ) );
-                }
-            }
-            else if ( item->type() == RiuSelectionItem::GEOMECH_SELECTION_OBJECT )
-            {
-                const RiuGeoMechSelectionItem* geomechItem = static_cast<const RiuGeoMechSelectionItem*>( item );
-
-                if ( geomechItem->m_resultDefinition && geomechItem->m_resultDefinition->geoMechCase() &&
-                     geomechItem->m_resultDefinition->geoMechCase()->caseId() == reservoirCase->caseId() )
-                {
-                    selectedCells.push_back( std::make_pair( geomechItem->m_gridIndex, geomechItem->m_cellIndex ) );
-                }
+                return false;
             }
         }
 
-        return selectedCells;
+        return true;
     }
 };
 

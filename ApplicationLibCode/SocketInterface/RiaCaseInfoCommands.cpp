@@ -21,6 +21,7 @@
 #include "RiaSocketCommand.h"
 
 #include "RiaPreferences.h"
+#include "RiaSelectedCellTools.h"
 #include "RiaSocketServer.h"
 #include "RiaSocketTools.h"
 
@@ -603,68 +604,24 @@ public:
         return true;
     }
 
-    static void getSelectedCells( const RimCase*       reservoirCase,
-                                  std::vector<qint32>& caseNumber,
-                                  std::vector<qint32>& gridNumber,
-                                  std::vector<qint32>& cellI,
-                                  std::vector<qint32>& cellJ,
-                                  std::vector<qint32>& cellK )
+    static void getSelectedCells( const RimEclipseCase* reservoirCase,
+                                  std::vector<qint32>&  caseNumber,
+                                  std::vector<qint32>&  gridNumber,
+                                  std::vector<qint32>&  cellI,
+                                  std::vector<qint32>&  cellJ,
+                                  std::vector<qint32>&  cellK )
     {
-        std::vector<RiuSelectionItem*> items;
-        Riu3dSelectionManager::instance()->selectedItems( items );
-
-        for ( const RiuSelectionItem* item : items )
+        for ( const RiaGridCellRef& cell : RiaSelectedCellTools::eclipseCells( reservoirCase ) )
         {
-            size_t i, j, k;
-            size_t gridIndex;
-            int    caseId;
-            bool   validIndex = true;
+            // Cells outside the grid are not reported
+            auto ijk = RiaSelectedCellTools::ijk( reservoirCase->eclipseCaseData(), cell );
+            if ( !ijk ) continue;
 
-            if ( item->type() == RiuSelectionItem::ECLIPSE_SELECTION_OBJECT )
-            {
-                const RiuEclipseSelectionItem* eclipseItem = static_cast<const RiuEclipseSelectionItem*>( item );
-                if ( !eclipseItem->m_resultDefinition ) continue;
-
-                if ( !eclipseItem->m_resultDefinition->eclipseCase()
-                          ->eclipseCaseData()
-                          ->grid( eclipseItem->m_gridIndex )
-                          ->ijkFromCellIndex( eclipseItem->m_gridLocalCellIndex, &i, &j, &k ) )
-                {
-                    continue;
-                }
-
-                gridIndex = eclipseItem->m_gridIndex;
-                caseId    = eclipseItem->m_resultDefinition->eclipseCase()->caseId();
-            }
-            else if ( item->type() == RiuSelectionItem::GEOMECH_SELECTION_OBJECT )
-            {
-                const RiuGeoMechSelectionItem* geomechItem = static_cast<const RiuGeoMechSelectionItem*>( item );
-                if ( !geomechItem->m_resultDefinition ) continue;
-
-                validIndex = geomechItem->m_resultDefinition->ownerCaseData()
-                                 ->femParts()
-                                 ->part( geomechItem->m_gridIndex )
-                                 ->getOrCreateStructGrid()
-                                 ->ijkFromCellIndex( geomechItem->m_cellIndex, &i, &j, &k );
-
-                CAF_ASSERT( validIndex );
-
-                gridIndex = geomechItem->m_gridIndex;
-                caseId    = geomechItem->m_resultDefinition->geoMechCase()->caseId();
-            }
-            else
-            {
-                continue;
-            }
-
-            if ( caseId == reservoirCase->caseId() && validIndex )
-            {
-                caseNumber.push_back( static_cast<int>( caseId ) );
-                gridNumber.push_back( static_cast<int>( gridIndex ) );
-                cellI.push_back( static_cast<int>( i + 1 ) );
-                cellJ.push_back( static_cast<int>( j + 1 ) );
-                cellK.push_back( static_cast<int>( k + 1 ) );
-            }
+            caseNumber.push_back( static_cast<qint32>( reservoirCase->caseId() ) );
+            gridNumber.push_back( static_cast<qint32>( cell.gridIndex ) );
+            cellI.push_back( static_cast<qint32>( ( *ijk )[0] + 1 ) ); // NB: 1-based index in Octave
+            cellJ.push_back( static_cast<qint32>( ( *ijk )[1] + 1 ) );
+            cellK.push_back( static_cast<qint32>( ( *ijk )[2] + 1 ) );
         }
     }
 };

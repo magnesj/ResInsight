@@ -19,6 +19,7 @@
 #include "gtest/gtest.h"
 
 #include "RiaGridPropertyReader.h"
+#include "RiaPropertyCatalog.h"
 
 #include "RifReaderMockModel.h"
 
@@ -156,4 +157,66 @@ TEST( RiaGridPropertyReader, InvalidGridFrameAndResult )
                                                RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, "NOSUCH" ),
                                                std::nullopt )
                       .has_value() );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// A cell list is read in list order, and the values are the same for any chunk size
+//--------------------------------------------------------------------------------------------------
+TEST( RiaGridPropertyReader, ReadsListedCellsInListOrder )
+{
+    GridReaderFixture fixture;
+    fixture.setFrames( { { 0, 1, 2, HUGE_VAL, 4, 5, 6, 7 } } );
+
+    const std::vector<RiaGridCellRef> cells = { { 0, 6 }, { 0, 3 }, { 0, 0 }, { 0, 6 } };
+
+    auto keepMissing =
+        RiaGridPropertyReader::openForCells( fixture.caseData(), cells, RiaDefines::PorosityModelType::MATRIX_MODEL, s_gridAddress, std::nullopt );
+    ASSERT_TRUE( keepMissing.has_value() );
+    EXPECT_EQ( 4u, keepMissing->valueCount() );
+    EXPECT_EQ( ( std::vector<double>{ 6, HUGE_VAL, 0, 6 } ), fixture.readFrame( *keepMissing, 0, 100 ) );
+    EXPECT_EQ( ( std::vector<double>{ 6, HUGE_VAL, 0, 6 } ), fixture.readFrame( *keepMissing, 0, 1 ) );
+
+    auto replaceMissing =
+        RiaGridPropertyReader::openForCells( fixture.caseData(), cells, RiaDefines::PorosityModelType::MATRIX_MODEL, s_gridAddress, 0.0 );
+    ASSERT_TRUE( replaceMissing.has_value() );
+    EXPECT_EQ( ( std::vector<double>{ 6, 0, 0, 6 } ), fixture.readFrame( *replaceMissing, 0, 3 ) );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// A cell list with a cell outside the grid is rejected as a whole
+//--------------------------------------------------------------------------------------------------
+TEST( RiaGridPropertyReader, RejectsCellsOutsideTheGrid )
+{
+    GridReaderFixture fixture;
+    fixture.setFrames( { { 0, 1, 2, 3, 4, 5, 6, 7 } } );
+
+    for ( const RiaGridCellRef& badCell : { RiaGridCellRef{ 0, 8 }, RiaGridCellRef{ 1, 0 } } )
+    {
+        EXPECT_FALSE( RiaGridPropertyReader::openForCells( fixture.caseData(),
+                                                           { { 0, 1 }, badCell },
+                                                           RiaDefines::PorosityModelType::MATRIX_MODEL,
+                                                           s_gridAddress,
+                                                           std::nullopt )
+                          .has_value() );
+    }
+
+    auto empty =
+        RiaGridPropertyReader::openForCells( fixture.caseData(), {}, RiaDefines::PorosityModelType::MATRIX_MODEL, s_gridAddress, std::nullopt );
+    ASSERT_TRUE( empty.has_value() );
+    EXPECT_EQ( 0u, empty->valueCount() );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Names are listed per category, and a missing result set gives an empty list
+//--------------------------------------------------------------------------------------------------
+TEST( RiaGridPropertyReader, PropertyCatalogListsNames )
+{
+    GridReaderFixture fixture;
+    fixture.setFrames( { { 0, 1, 2, 3, 4, 5, 6, 7 } } );
+
+    EXPECT_TRUE( RiaPropertyCatalog::names( fixture.results(), RiaDefines::ResultCatType::DYNAMIC_NATIVE ).contains( "TESTGRIDPROP" ) );
+    EXPECT_FALSE( RiaPropertyCatalog::names( fixture.results(), RiaDefines::ResultCatType::STATIC_NATIVE ).contains( "TESTGRIDPROP" ) );
+    EXPECT_TRUE( RiaPropertyCatalog::names( nullptr, RiaDefines::ResultCatType::DYNAMIC_NATIVE ).isEmpty() );
+
+    EXPECT_FALSE( RiaPropertyCatalog::listedCategories().empty() );
 }

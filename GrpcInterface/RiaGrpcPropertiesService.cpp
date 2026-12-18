@@ -22,6 +22,8 @@
 #include "RiaGrpcCallbacks.h"
 #include "RiaGrpcCaseService.h"
 #include "RiaGrpcHelper.h"
+#include "RiaPropertyCatalog.h"
+#include "RiaSelectedCellTools.h"
 
 #include "RigActiveCellInfo.h"
 #include "RigActiveCellsResultAccessor.h"
@@ -242,6 +244,28 @@ public:
     }
 
 protected:
+    //--------------------------------------------------------------------------------------------------
+    /// Streams the next package of values from a reader positioned in a frame
+    //--------------------------------------------------------------------------------------------------
+    template <typename Reader>
+    Status streamFromReader( Reader& reader, PropertyChunk* reply )
+    {
+        const size_t packageSize = RiaGrpcHelper::numberOfDataUnitsInPackage( sizeof( double ) );
+        m_buffer.resize( packageSize );
+
+        const size_t count = reader.read( m_buffer.data(), packageSize );
+        if ( count == 0u ) return endOfStreamStatus();
+
+        reply->mutable_values()->Reserve( (int)count );
+        for ( size_t i = 0; i < count; ++i )
+        {
+            reply->add_values( m_buffer[i] );
+        }
+        m_streamedValueCount += count;
+
+        return grpc::Status::OK;
+    }
+
     virtual void   initResultAccess( RigEclipseCaseData*           caseData,
                                      size_t                        gridIndex,
                                      RiaDefines::PorosityModelType porosityModel,
@@ -257,6 +281,7 @@ protected:
     size_t                        m_cellCount;
     bool                          m_clientStreamer;
     RigEclipseResultAddress       m_resultAddress;
+    std::vector<double>           m_buffer;
 };
 
 class RiaActiveCellResultsStateHandler : public RiaCellResultsStateHandler
@@ -272,20 +297,7 @@ public:
     {
         if ( !m_reader ) return RiaCellResultsStateHandler::assignStreamReply( reply );
 
-        const size_t packageSize = RiaGrpcHelper::numberOfDataUnitsInPackage( sizeof( double ) );
-        m_buffer.resize( packageSize );
-
-        const size_t count = m_reader->read( m_buffer.data(), packageSize );
-        if ( count == 0u ) return endOfStreamStatus();
-
-        reply->mutable_values()->Reserve( (int)count );
-        for ( size_t i = 0; i < count; ++i )
-        {
-            reply->add_values( m_buffer[i] );
-        }
-        m_streamedValueCount += count;
-
-        return grpc::Status::OK;
+        return streamFromReader( *m_reader, reply );
     }
 
 protected:
@@ -352,7 +364,6 @@ protected:
 private:
     std::vector<double>*                       m_resultValues;
     std::optional<RiaActiveCellPropertyReader> m_reader;
-    std::vector<double>                        m_buffer;
 };
 
 class RiaSelectedCellResultsStateHandler : public RiaCellResultsStateHandler
@@ -363,6 +374,13 @@ public:
     {
     }
 
+    grpc::Status assignStreamReply( PropertyChunk* reply ) override
+    {
+        if ( !m_reader ) return RiaCellResultsStateHandler::assignStreamReply( reply );
+
+        return streamFromReader( *m_reader, reply );
+    }
+
 protected:
     void initResultAccess( RigEclipseCaseData*           caseData,
                            size_t                        gridIndex,
@@ -370,56 +388,30 @@ protected:
                            size_t                        timeStepIndex,
                            RigEclipseResultAddress       resVarAddr ) override
     {
-        std::vector<RiuSelectionItem*> items;
-        Riu3dSelectionManager::instance()->selectedItems( items );
-
-        // Only eclipse cases are currently supported. Also filter by case.
-        std::vector<RiuEclipseSelectionItem*> eclipseItems;
-        for ( auto item : items )
+        // Only eclipse cases are currently supported. Cells without a value are reported as zero.
+        m_reader = RiaGridPropertyReader::openForCells( caseData,
+                                                        RiaSelectedCellTools::eclipseCells( caseData->ownerCase() ),
+                                                        porosityModel,
+                                                        resVarAddr,
+                                                        0.0 );
+        if ( m_reader && m_reader->beginFrame( timeStepIndex ) )
         {
-            RiuEclipseSelectionItem* eclipseItem = dynamic_cast<RiuEclipseSelectionItem*>( item );
-            if ( eclipseItem && eclipseItem->m_resultDefinition->eclipseCase()->caseId() == caseData->ownerCase()->caseId() )
-            {
-                eclipseItems.push_back( eclipseItem );
-            }
+            m_cellCount = m_reader->valueCount();
         }
-
-        m_cellCount = eclipseItems.size();
-        if ( m_resultValues.empty() )
+        else
         {
-            m_resultValues.resize( m_cellCount );
-        }
-
-        for ( size_t idx = 0; idx < m_cellCount; idx++ )
-        {
-            const RiuEclipseSelectionItem* item = eclipseItems[idx];
-
-            CVF_ASSERT( item->type() == RiuSelectionItem::ECLIPSE_SELECTION_OBJECT );
-            size_t cellIndex = item->m_gridLocalCellIndex;
-
-            cvf::ref<RigResultAccessor> resultAccessor =
-                RigResultAccessorFactory::createFromResultAddress( caseData, gridIndex, porosityModel, timeStepIndex, resVarAddr );
-
-            if ( resultAccessor.isNull() )
-            {
-                continue;
-            }
-
-            double cellValue = resultAccessor->cellScalar( cellIndex );
-            if ( cellValue == HUGE_VAL )
-            {
-                cellValue = 0.0;
-            }
-            m_resultValues[idx] = cellValue;
+            m_reader.reset();
+            m_cellCount = 0;
         }
     }
 
-    double cellResult( size_t currentCellIndex ) const override { return m_resultValues[currentCellIndex]; }
+    // Selected cells can only be read
+    double cellResult( size_t currentCellIndex ) const override { return 0.0; }
 
-    void setCellResult( size_t currentCellIndex, double value ) override { m_resultValues[currentCellIndex] = value; }
+    void setCellResult( size_t currentCellIndex, double value ) override {}
 
 private:
-    std::vector<double> m_resultValues;
+    std::optional<RiaGridPropertyReader> m_reader;
 };
 
 class RiaGridCellResultsStateHandler : public RiaCellResultsStateHandler
@@ -434,20 +426,7 @@ public:
     {
         if ( !m_reader ) return RiaCellResultsStateHandler::assignStreamReply( reply );
 
-        const size_t packageSize = RiaGrpcHelper::numberOfDataUnitsInPackage( sizeof( double ) );
-        m_buffer.resize( packageSize );
-
-        const size_t count = m_reader->read( m_buffer.data(), packageSize );
-        if ( count == 0u ) return endOfStreamStatus();
-
-        reply->mutable_values()->Reserve( (int)count );
-        for ( size_t i = 0; i < count; ++i )
-        {
-            reply->add_values( m_buffer[i] );
-        }
-        m_streamedValueCount += count;
-
-        return grpc::Status::OK;
+        return streamFromReader( *m_reader, reply );
     }
 
 protected:
@@ -501,7 +480,6 @@ private:
     cvf::ref<RigResultAccessor>          m_resultAccessor;
     cvf::ref<RigResultModifier>          m_resultModifier;
     std::optional<RiaGridPropertyReader> m_reader;
-    std::vector<double>                  m_buffer;
 };
 
 //--------------------------------------------------------------------------------------------------
@@ -527,7 +505,7 @@ grpc::Status RiaGrpcPropertiesService::GetAvailableProperties( grpc::ServerConte
         auto        porosityModel = static_cast<RiaDefines::PorosityModelType>( request->porosity_model() );
         auto        resultData    = caseData->results( porosityModel );
         auto        resultType    = static_cast<RiaDefines::ResultCatType>( request->property_type() );
-        QStringList resultNames   = resultData->resultNames( resultType );
+        QStringList resultNames   = RiaPropertyCatalog::names( resultData, resultType );
         if ( !resultNames.empty() )
         {
             for ( QString resultName : resultNames )

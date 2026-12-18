@@ -24,12 +24,23 @@
 
 #include <cstddef>
 #include <optional>
+#include <vector>
 
 class RigEclipseCaseData;
 
 //--------------------------------------------------------------------------------------------------
+/// A cell identified by grid index and grid local cell index
+//--------------------------------------------------------------------------------------------------
+struct RiaGridCellRef
+{
+    size_t gridIndex;
+    size_t gridLocalCellIndex;
+};
+
+//--------------------------------------------------------------------------------------------------
 /// Read-only, bounded access to the values of one result for all cells of one grid, in grid cell
-/// order. Shared by the Octave socket interface and the gRPC interface.
+/// order, or for an explicit list of cells. Shared by the Octave socket interface and the gRPC
+/// interface.
 ///
 /// Values are read through the result accessors, so derived and combined results work as well as
 /// stored ones. Reading never modifies the stored result. The accessor is created for every chunk,
@@ -46,9 +57,17 @@ public:
                                                       const RigEclipseResultAddress& address,
                                                       std::optional<double>          infinityReplacement );
 
+    // Returns nullopt if a cell is outside the case, or if the result can not be found or loaded.
+    // The values are returned in the order of the cells.
+    static std::optional<RiaGridPropertyReader> openForCells( RigEclipseCaseData*                caseData,
+                                                              const std::vector<RiaGridCellRef>& cells,
+                                                              RiaDefines::PorosityModelType      porosityModel,
+                                                              const RigEclipseResultAddress&     address,
+                                                              std::optional<double>              infinityReplacement );
+
     size_t frameCount() const;
 
-    // Number of values in each frame, the number of cells in the grid
+    // Number of values in each frame, the number of cells in the grid or in the cell list
     size_t valueCount() const;
 
     // Positions the cursor at the first value of a frame. Returns false if the frame does not exist.
@@ -66,11 +85,12 @@ private:
                            std::optional<double>          infinityReplacement );
 
 private:
-    RigEclipseCaseData*           m_caseData;
-    size_t                        m_gridIndex;
-    RiaDefines::PorosityModelType m_porosityModel;
-    RigEclipseResultAddress       m_address;
-    std::optional<double>         m_infinityReplacement;
-    size_t                        m_frameIndex;
-    size_t                        m_nextCell;
+    RigEclipseCaseData*                        m_caseData;
+    size_t                                     m_gridIndex;
+    std::optional<std::vector<RiaGridCellRef>> m_cells;
+    RiaDefines::PorosityModelType              m_porosityModel;
+    RigEclipseResultAddress                    m_address;
+    std::optional<double>                      m_infinityReplacement;
+    size_t                                     m_frameIndex;
+    size_t                                     m_nextCell;
 };

@@ -47,6 +47,31 @@ std::optional<RiaGridPropertyReader> RiaGridPropertyReader::open( RigEclipseCase
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+std::optional<RiaGridPropertyReader> RiaGridPropertyReader::openForCells( RigEclipseCaseData*                caseData,
+                                                                          const std::vector<RiaGridCellRef>& cells,
+                                                                          RiaDefines::PorosityModelType      porosityModel,
+                                                                          const RigEclipseResultAddress&     address,
+                                                                          std::optional<double>              infinityReplacement )
+{
+    if ( !caseData ) return std::nullopt;
+
+    for ( const RiaGridCellRef& cell : cells )
+    {
+        if ( cell.gridIndex >= caseData->gridCount() || cell.gridLocalCellIndex >= caseData->grid( cell.gridIndex )->cellCount() )
+        {
+            return std::nullopt;
+        }
+    }
+
+    auto reader = open( caseData, 0, porosityModel, address, infinityReplacement );
+    if ( reader ) reader->m_cells = cells;
+
+    return reader;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 RiaGridPropertyReader::RiaGridPropertyReader( RigEclipseCaseData*            caseData,
                                               size_t                         gridIndex,
                                               RiaDefines::PorosityModelType  porosityModel,
@@ -75,6 +100,8 @@ size_t RiaGridPropertyReader::frameCount() const
 //--------------------------------------------------------------------------------------------------
 size_t RiaGridPropertyReader::valueCount() const
 {
+    if ( m_cells ) return m_cells->size();
+
     return m_caseData->grid( m_gridIndex )->cellCount();
 }
 
@@ -99,17 +126,26 @@ size_t RiaGridPropertyReader::read( double* dest, size_t maxCount )
     const size_t cellCount = valueCount();
     if ( m_nextCell >= cellCount || m_frameIndex >= frameCount() ) return 0;
 
-    cvf::ref<RigResultAccessor> accessor =
-        RigResultAccessorFactory::createFromResultAddress( m_caseData, m_gridIndex, m_porosityModel, m_frameIndex, m_address );
-    if ( accessor.isNull() ) return 0;
+    std::vector<cvf::ref<RigResultAccessor>> accessors( m_caseData->gridCount() );
 
     size_t count = 0;
     while ( count < maxCount && m_nextCell < cellCount )
     {
-        double value = accessor->cellScalar( m_nextCell++ );
+        const size_t gridIndex = m_cells ? ( *m_cells )[m_nextCell].gridIndex : m_gridIndex;
+        const size_t cellIndex = m_cells ? ( *m_cells )[m_nextCell].gridLocalCellIndex : m_nextCell;
+
+        if ( accessors[gridIndex].isNull() )
+        {
+            accessors[gridIndex] =
+                RigResultAccessorFactory::createFromResultAddress( m_caseData, gridIndex, m_porosityModel, m_frameIndex, m_address );
+            if ( accessors[gridIndex].isNull() ) return count;
+        }
+
+        double value = accessors[gridIndex]->cellScalar( cellIndex );
         if ( m_infinityReplacement && value == HUGE_VAL ) value = *m_infinityReplacement;
 
         dest[count++] = value;
+        m_nextCell++;
     }
 
     return count;
