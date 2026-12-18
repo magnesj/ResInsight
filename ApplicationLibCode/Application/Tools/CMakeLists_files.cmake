@@ -21,6 +21,7 @@ set(SOURCE_GROUP_SOURCE_FILES
     ${CMAKE_CURRENT_LIST_DIR}/RiaPropertyCatalog.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiaProjectCaseTools.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiaSelectedCellTools.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RiaSimWellInfo.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiaInterpolationTools.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiaSimWellBranchTools.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiaProjectFileTools.cpp

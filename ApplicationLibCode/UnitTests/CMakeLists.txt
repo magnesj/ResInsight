@@ -37,6 +37,7 @@ set(SOURCE_UNITTEST_FILES
     ${CMAKE_CURRENT_LIST_DIR}/RiaCellGeometry-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiaGridPropertyReader-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiaProjectCaseTools-Test.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RiaSimWellInfo-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RigCaseCellResultsDataParity-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RigResultCalculatorValues-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RigEclipseCaseDataTools-Test.cpp
