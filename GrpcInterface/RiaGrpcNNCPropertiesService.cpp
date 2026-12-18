@@ -20,6 +20,7 @@
 #include "RiaGrpcCallbacks.h"
 #include "RiaGrpcCaseService.h"
 #include "RiaGrpcHelper.h"
+#include "RiaNNCTools.h"
 
 #include "RigCaseCellResultsData.h"
 #include "RigEclipseCaseData.h"
@@ -70,22 +71,12 @@ grpc::Status RiaNNCConnectionsStateHandler::init( const rips::CaseRequest* reque
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-rips::Vec3i* createConnectionVec3i( const RigCell& cell )
+rips::Vec3i* createConnectionVec3i( const RiaNNCCell& cell )
 {
-    RigGridBase* hostGrid           = cell.hostGrid();
-    size_t       gridLocalCellIndex = cell.gridLocalCellIndex();
-    size_t       i, j, k;
-    if ( !hostGrid->ijkFromCellIndex( gridLocalCellIndex, &i, &j, &k ) )
-    {
-        i = 0;
-        j = 0;
-        k = 0;
-    }
-
     rips::Vec3i* vec = new rips::Vec3i;
-    vec->set_i( i );
-    vec->set_j( j );
-    vec->set_k( k );
+    vec->set_i( cell.i );
+    vec->set_j( cell.j );
+    vec->set_k( cell.k );
 
     return vec;
 }
@@ -95,24 +86,21 @@ rips::Vec3i* createConnectionVec3i( const RigCell& cell )
 //--------------------------------------------------------------------------------------------------
 grpc::Status RiaNNCConnectionsStateHandler::assignReply( rips::NNCConnections* reply )
 {
-    RigMainGrid*                      mainGrid    = m_eclipseCase->eclipseCaseData()->mainGrid();
-    const std::vector<RigConnection>& connections = mainGrid->nncData()->allConnections();
+    RigEclipseCaseData& caseData = *m_eclipseCase->eclipseCaseData();
 
-    size_t       connectionCount = connections.size();
+    size_t       connectionCount = RiaNNCTools::connectionCount( caseData );
     const size_t packageSize     = RiaGrpcHelper::numberOfDataUnitsInPackage( sizeof( rips::NNCConnection ) );
     size_t       indexInPackage  = 0u;
     reply->mutable_connections()->Reserve( (int)packageSize );
     for ( ; indexInPackage < packageSize && m_currentIdx < connectionCount; ++indexInPackage )
     {
-        const RigConnection& connection = connections[m_currentIdx];
-        const RigCell&       cell1      = mainGrid->cell( connection.c1GlobIdx() );
-        const RigCell&       cell2      = mainGrid->cell( connection.c2GlobIdx() );
+        const RiaNNCConnection connection = RiaNNCTools::connection( caseData, m_currentIdx );
 
         NNCConnection* nncConnection = reply->add_connections();
-        nncConnection->set_allocated_cell1( createConnectionVec3i( cell1 ) );
-        nncConnection->set_allocated_cell2( createConnectionVec3i( cell2 ) );
-        nncConnection->set_cell_grid_index1( cell1.hostGrid()->gridIndex() );
-        nncConnection->set_cell_grid_index2( cell2.hostGrid()->gridIndex() );
+        nncConnection->set_allocated_cell1( createConnectionVec3i( connection.cell1 ) );
+        nncConnection->set_allocated_cell2( createConnectionVec3i( connection.cell2 ) );
+        nncConnection->set_cell_grid_index1( connection.cell1.gridIndex );
+        nncConnection->set_cell_grid_index2( connection.cell2.gridIndex );
 
         m_currentIdx++;
     }
@@ -167,49 +155,21 @@ grpc::Status RiaNNCValuesStateHandler::init( const rips::NNCValuesRequest* reque
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-const std::vector<double>* getScalarResultByName( const RigNNCData*         nncData,
-                                                  RigNNCData::NNCResultType resultType,
-                                                  const QString&            propertyName,
-                                                  size_t                    timeStep )
-{
-    if ( resultType == RigNNCData::NNCResultType::NNC_STATIC )
-    {
-        return nncData->staticConnectionScalarResultByName( propertyName );
-    }
-
-    if ( resultType == RigNNCData::NNCResultType::NNC_DYNAMIC )
-    {
-        return nncData->dynamicConnectionScalarResultByName( propertyName, timeStep );
-    }
-
-    if ( resultType == RigNNCData::NNCResultType::NNC_GENERATED )
-    {
-        return nncData->generatedConnectionScalarResultByName( propertyName, timeStep );
-    }
-
-    return nullptr;
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
 grpc::Status RiaNNCValuesStateHandler::assignReply( rips::NNCValues* reply )
 {
-    RigMainGrid* mainGrid    = m_eclipseCase->eclipseCaseData()->mainGrid();
-    auto         connections = mainGrid->nncData()->allConnections();
+    RigEclipseCaseData& caseData = *m_eclipseCase->eclipseCaseData();
 
     QString                   propertyName = QString::fromStdString( m_request->property_name() );
     RigNNCData::NNCResultType propertyType = static_cast<RigNNCData::NNCResultType>( m_request->property_type() );
     size_t                    timeStep     = m_request->time_step();
 
-    const std::vector<double>* nncValues =
-        getScalarResultByName( mainGrid->nncData(), propertyType, propertyName, timeStep );
+    const std::vector<double>* nncValues = RiaNNCTools::values( caseData, propertyType, propertyName, timeStep );
     if ( !nncValues )
     {
         return Status( grpc::NOT_FOUND, "No values found" );
     }
 
-    size_t       connectionCount = connections.size();
+    size_t       connectionCount = std::min( RiaNNCTools::connectionCount( caseData ), nncValues->size() );
     const size_t packageSize     = RiaGrpcHelper::numberOfDataUnitsInPackage( sizeof( double ) );
     size_t       indexInPackage  = 0u;
     reply->mutable_values()->Reserve( (int)packageSize );
@@ -245,25 +205,13 @@ grpc::Status RiaGrpcNNCPropertiesService::GetAvailableNNCProperties( grpc::Serve
                                                                      AvailableNNCProperties* reply )
 {
     RimEclipseCase* eclipseCase = dynamic_cast<RimEclipseCase*>( RiaGrpcHelper::findCase( request->id() ) );
-    if ( eclipseCase && eclipseCase->eclipseCaseData() && eclipseCase->eclipseCaseData()->mainGrid() )
+    if ( eclipseCase && RiaNNCTools::hasConnectionData( eclipseCase->eclipseCaseData() ) )
     {
-        RigNNCData* nncData = eclipseCase->eclipseCaseData()->mainGrid()->nncData();
-
-        std::vector<RigNNCData::NNCResultType> resultTypes;
-        resultTypes.push_back( RigNNCData::NNCResultType::NNC_DYNAMIC );
-        resultTypes.push_back( RigNNCData::NNCResultType::NNC_STATIC );
-        resultTypes.push_back( RigNNCData::NNCResultType::NNC_GENERATED );
-
-        for ( size_t rtIdx = 0; rtIdx < resultTypes.size(); ++rtIdx )
+        for ( const RiaNNCProperty& nncProperty : RiaNNCTools::properties( *eclipseCase->eclipseCaseData() ) )
         {
-            std::vector<QString> availableParameters = nncData->availableProperties( resultTypes[rtIdx] );
-
-            for ( const QString& parameter : availableParameters )
-            {
-                AvailableNNCProperty* property = reply->add_properties();
-                property->set_name( parameter.toStdString() );
-                property->set_property_type( static_cast<NNCPropertyType>( resultTypes[rtIdx] ) );
-            }
+            AvailableNNCProperty* property = reply->add_properties();
+            property->set_name( nncProperty.name.toStdString() );
+            property->set_property_type( static_cast<NNCPropertyType>( nncProperty.type ) );
         }
 
         return grpc::Status::OK;
