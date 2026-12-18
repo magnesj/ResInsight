@@ -18,6 +18,7 @@
 #include "RiaGrpcPropertiesService.h"
 
 #include "RiaActiveCellPropertyReader.h"
+#include "RiaGridPropertyReader.h"
 #include "RiaGrpcCallbacks.h"
 #include "RiaGrpcCaseService.h"
 #include "RiaGrpcHelper.h"
@@ -429,6 +430,26 @@ public:
     {
     }
 
+    grpc::Status assignStreamReply( PropertyChunk* reply ) override
+    {
+        if ( !m_reader ) return RiaCellResultsStateHandler::assignStreamReply( reply );
+
+        const size_t packageSize = RiaGrpcHelper::numberOfDataUnitsInPackage( sizeof( double ) );
+        m_buffer.resize( packageSize );
+
+        const size_t count = m_reader->read( m_buffer.data(), packageSize );
+        if ( count == 0u ) return endOfStreamStatus();
+
+        reply->mutable_values()->Reserve( (int)count );
+        for ( size_t i = 0; i < count; ++i )
+        {
+            reply->add_values( m_buffer[i] );
+        }
+        m_streamedValueCount += count;
+
+        return grpc::Status::OK;
+    }
+
 protected:
     void initResultAccess( RigEclipseCaseData*           caseData,
                            size_t                        gridIndex,
@@ -436,6 +457,22 @@ protected:
                            size_t                        timeStepIndex,
                            RigEclipseResultAddress       resVarAddr ) override
     {
+        if ( !m_clientStreamer )
+        {
+            // Reading must not modify the stored result
+            m_reader = RiaGridPropertyReader::open( caseData, gridIndex, porosityModel, resVarAddr, std::nullopt );
+            if ( m_reader && m_reader->beginFrame( timeStepIndex ) )
+            {
+                m_cellCount = m_reader->valueCount();
+            }
+            else
+            {
+                m_reader.reset();
+                m_cellCount = 0;
+            }
+            return;
+        }
+
         m_cellCount       = caseData->grid( gridIndex )->cellCount();
         auto resultValues = caseData->results( porosityModel )->modifiableCellScalarResult( resVarAddr, timeStepIndex );
         if ( resultValues && resultValues->empty() && m_cellCount > 0 )
@@ -461,8 +498,10 @@ protected:
     }
 
 private:
-    cvf::ref<RigResultAccessor> m_resultAccessor;
-    cvf::ref<RigResultModifier> m_resultModifier;
+    cvf::ref<RigResultAccessor>          m_resultAccessor;
+    cvf::ref<RigResultModifier>          m_resultModifier;
+    std::optional<RiaGridPropertyReader> m_reader;
+    std::vector<double>                  m_buffer;
 };
 
 //--------------------------------------------------------------------------------------------------
