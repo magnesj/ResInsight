@@ -18,6 +18,7 @@
 #include "RiaGrpcGridService.h"
 
 #include "RiaCaseGridInfo.h"
+#include "RiaCellGeometry.h"
 #include "RiaGrpcCallbacks.h"
 #include "RiaGrpcHelper.h"
 
@@ -79,9 +80,7 @@ grpc::Status RiaCellCenterStateHandler::assignReply( rips::CellCenters* reply )
     reply->mutable_centers()->Reserve( (int)packageSize );
     for ( ; indexInPackage < packageSize && m_currentCellIdx < m_grid->cellCount(); ++indexInPackage )
     {
-        cvf::Vec3d center = m_grid->cell( m_currentCellIdx ).center();
-
-        RiaGrpcHelper::convertVec3dToPositiveDepth( &center );
+        cvf::Vec3d center = RiaCellGeometry::center( *m_grid, m_currentCellIdx );
 
         Vec3d* cellCenter = reply->add_centers();
         cellCenter->set_x( center.x() );
@@ -107,11 +106,7 @@ grpc::Status RiaCellCenterStateHandler::assignCornersReply( rips::CellCornersArr
 
     for ( ; indexInPackage < packageSize && m_currentCellIdx < m_grid->cellCount(); ++indexInPackage )
     {
-        std::array<cvf::Vec3d, 8> cornerVerts = m_grid->cellCornerVertices( m_currentCellIdx );
-        for ( cvf::Vec3d& corner : cornerVerts )
-        {
-            RiaGrpcHelper::convertVec3dToPositiveDepth( &corner );
-        }
+        const std::array<cvf::Vec3d, 8> cornerVerts = RiaCellGeometry::corners( *m_grid, m_currentCellIdx );
 
         rips::CellCorners* corners = reply->add_cells();
         RiaGrpcHelper::setCornerValues( corners->mutable_c0(), cornerVerts[0] );

@@ -34,6 +34,7 @@ set(SOURCE_UNITTEST_FILES
     ${CMAKE_CURRENT_LIST_DIR}/RigCaseCellResultsData-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiaActiveCellPropertyReader-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiaCaseGridInfo-Test.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RiaCellGeometry-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiaGridPropertyReader-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiaProjectCaseTools-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RigCaseCellResultsDataParity-Test.cpp

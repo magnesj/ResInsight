@@ -20,6 +20,7 @@
 
 #include "RiaSocketCommand.h"
 
+#include "RiaCellGeometry.h"
 #include "RiaPreferences.h"
 #include "RiaSocketServer.h"
 #include "RiaSocketTools.h"
@@ -43,31 +44,6 @@
 #include <QTcpSocket>
 
 #include <array>
-
-//--------------------------------------------------------------------------------------------------
-/// Convert internal ResInsight representation of cells with negative depth to positive depth.
-//--------------------------------------------------------------------------------------------------
-static inline void convertVec3dToPositiveDepth( cvf::Vec3d* vec )
-{
-    double& z = vec->z();
-    z *= -1;
-}
-
-//--------------------------------------------------------------------------------------------------
-/// Retrieve a cell corner where the depth is represented as negative converted to positive depth.
-//--------------------------------------------------------------------------------------------------
-static inline double getCellCornerWithPositiveDepth( const std::array<cvf::Vec3d, 8>& cornerVerts, size_t cornerIndexMapping, int coordIdx )
-{
-    if ( coordIdx == 2 )
-    {
-        // Z-value aka depth
-        return -1 * cornerVerts[cornerIndexMapping][coordIdx];
-    }
-    else
-    {
-        return cornerVerts[cornerIndexMapping][coordIdx];
-    }
-}
 
 //--------------------------------------------------------------------------------------------------
 ///
@@ -131,9 +107,7 @@ public:
                     for ( size_t i = 0; i < cellCountI; i++ )
                     {
                         size_t     gridLocalCellIndex = rigGrid->cellIndexFromIJK( i, j, k );
-                        cvf::Vec3d center             = rigGrid->cell( gridLocalCellIndex ).center();
-
-                        convertVec3dToPositiveDepth( &center );
+                        cvf::Vec3d center             = RiaCellGeometry::center( *rigGrid, gridLocalCellIndex );
 
                         doubleValues[valueIndex++] = center[coordIdx];
                     }
@@ -180,10 +154,11 @@ public:
             return true;
         }
 
-        RigActiveCellInfo* actCellInfo = rimCase->eclipseCaseData()->activeCellInfo( porosityModelEnum );
-        RigMainGrid*       mainGrid    = rimCase->eclipseCaseData()->mainGrid();
+        const RigEclipseCaseData& caseData    = *rimCase->eclipseCaseData();
+        const std::vector<size_t> activeCells = RiaCellGeometry::activeReservoirCellIndices( caseData, porosityModelEnum );
+        const RigMainGrid*        mainGrid    = caseData.mainGrid();
 
-        size_t activeCellCount  = actCellInfo->reservoirActiveCellCount();
+        size_t activeCellCount  = activeCells.size();
         size_t doubleValueCount = activeCellCount * 3;
 
         socketStream << (quint64)activeCellCount;
@@ -207,13 +182,9 @@ public:
         {
             quint64 valueIndex = 0;
 
-            for ( size_t reservoirCellIndex = 0; reservoirCellIndex < mainGrid->totalCellCount(); reservoirCellIndex++ )
+            for ( size_t reservoirCellIndex : activeCells )
             {
-                if ( !actCellInfo->isActive( ReservoirCellIndex( reservoirCellIndex ) ) ) continue;
-
-                cvf::Vec3d center = mainGrid->cell( reservoirCellIndex ).center();
-
-                convertVec3dToPositiveDepth( &center );
+                const cvf::Vec3d center = RiaCellGeometry::center( *mainGrid, reservoirCellIndex );
 
                 doubleValues[valueIndex++] = center[coordIdx];
             }
@@ -285,8 +256,6 @@ public:
         {
             for ( size_t cornerIdx = 0; cornerIdx < 8; cornerIdx++ )
             {
-                size_t cornerIndexMapping = cvf::StructGridInterface::reservoirSimulatorCornerIndexMapping()[cornerIdx];
-
                 quint64 valueIndex = 0;
 
                 for ( size_t k = 0; k < cellCountK; k++ )
@@ -297,8 +266,9 @@ public:
                         {
                             size_t gridLocalCellIndex = rigGrid->cellIndexFromIJK( i, j, k );
 
-                            std::array<cvf::Vec3d, 8> cornerVerts = rigGrid->cellCornerVertices( gridLocalCellIndex );
-                            doubleValues[valueIndex++] = getCellCornerWithPositiveDepth( cornerVerts, cornerIndexMapping, coordIdx );
+                            const auto cornerVerts =
+                                RiaCellGeometry::corners( *rigGrid, gridLocalCellIndex, RiaCellGeometry::CornerOrder::ReservoirSimulator );
+                            doubleValues[valueIndex++] = cornerVerts[cornerIdx][coordIdx];
                         }
                     }
                 }
@@ -344,10 +314,11 @@ public:
             return true;
         }
 
-        RigActiveCellInfo* actCellInfo = rimCase->eclipseCaseData()->activeCellInfo( porosityModelEnum );
-        RigMainGrid*       mainGrid    = rimCase->eclipseCaseData()->mainGrid();
+        const RigEclipseCaseData& caseData    = *rimCase->eclipseCaseData();
+        const std::vector<size_t> activeCells = RiaCellGeometry::activeReservoirCellIndices( caseData, porosityModelEnum );
+        const RigMainGrid*        mainGrid    = caseData.mainGrid();
 
-        size_t activeCellCount  = actCellInfo->reservoirActiveCellCount();
+        size_t activeCellCount  = activeCells.size();
         size_t doubleValueCount = activeCellCount * 3 * 8;
 
         socketStream << (quint64)activeCellCount;
@@ -372,16 +343,13 @@ public:
         {
             for ( size_t cornerIdx = 0; cornerIdx < 8; cornerIdx++ )
             {
-                size_t cornerIndexMapping = cvf::StructGridInterface::reservoirSimulatorCornerIndexMapping()[cornerIdx];
-
                 quint64 valueIndex = 0;
 
-                for ( size_t reservoirCellIndex = 0; reservoirCellIndex < mainGrid->totalCellCount(); reservoirCellIndex++ )
+                for ( size_t reservoirCellIndex : activeCells )
                 {
-                    if ( !actCellInfo->isActive( ReservoirCellIndex( reservoirCellIndex ) ) ) continue;
-
-                    std::array<cvf::Vec3d, 8> cornerVerts = mainGrid->cellCornerVertices( reservoirCellIndex );
-                    doubleValues[valueIndex++]            = getCellCornerWithPositiveDepth( cornerVerts, cornerIndexMapping, coordIdx );
+                    const auto cornerVerts =
+                        RiaCellGeometry::corners( *mainGrid, reservoirCellIndex, RiaCellGeometry::CornerOrder::ReservoirSimulator );
+                    doubleValues[valueIndex++] = cornerVerts[cornerIdx][coordIdx];
                 }
 
                 CAF_ASSERT( valueIndex == activeCellCount );

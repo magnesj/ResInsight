@@ -17,6 +17,7 @@
 //////////////////////////////////////////////////////////////////////////////////
 #include "RiaGrpcActiveCellInfoStateHandler.h"
 
+#include "RiaCellGeometry.h"
 #include "RiaGrpcCallbacks.h"
 #include "RiaGrpcHelper.h"
 
@@ -203,9 +204,7 @@ void RiaGrpcActiveCellInfoStateHandler::assignCellCenter( rips::Vec3d*          
                                                           size_t                      cellIdx )
 
 {
-    cvf::Vec3d center = reservoirCells[cellIdx].center();
-
-    RiaGrpcHelper::convertVec3dToPositiveDepth( &center );
+    const cvf::Vec3d center = RiaCellGeometry::center( *m_eclipseCase->eclipseCaseData()->mainGrid(), cellIdx );
 
     cellCenter->set_x( center.x() );
     cellCenter->set_y( center.y() );
@@ -267,12 +266,8 @@ void RiaGrpcActiveCellInfoStateHandler::assignCellCorners( rips::CellCorners*   
                                                            const std::vector<RigCell>& reservoirCells,
                                                            size_t                      cellIdx )
 {
-    RigGridBase*              grid        = m_eclipseCase->eclipseCaseData()->mainGrid();
-    std::array<cvf::Vec3d, 8> cornerVerts = grid->cellCornerVertices( cellIdx );
-    for ( cvf::Vec3d& corner : cornerVerts )
-    {
-        RiaGrpcHelper::convertVec3dToPositiveDepth( &corner );
-    }
+    const std::array<cvf::Vec3d, 8> cornerVerts =
+        RiaCellGeometry::corners( *m_eclipseCase->eclipseCaseData()->mainGrid(), cellIdx );
 
     RiaGrpcHelper::setCornerValues( corners->mutable_c0(), cornerVerts[0] );
     RiaGrpcHelper::setCornerValues( corners->mutable_c1(), cornerVerts[1] );
