@@ -23,6 +23,7 @@
 #include "RiaGrpcCaseService.h"
 #include "RiaGrpcHelper.h"
 #include "RiaPropertyCatalog.h"
+#include "RiaPropertyWriter.h"
 #include "RiaSelectedCellTools.h"
 
 #include "RigActiveCellInfo.h"
@@ -33,12 +34,7 @@
 #include "RigEclipseResultAddress.h"
 #include "RigEclipseResultInfo.h"
 #include "RigMainGrid.h"
-#include "RigResultAccessor.h"
-#include "RigResultAccessorFactory.h"
-#include "RigResultModifier.h"
-#include "RigResultModifierFactory.h"
 
-#include "Rim3dView.h"
 #include "RimEclipseCase.h"
 #include "RimEclipseResultDefinition.h"
 
@@ -107,6 +103,11 @@ public:
             auto   resultType = static_cast<RiaDefines::ResultCatType>( request->property_type() );
             size_t timeStep   = static_cast<size_t>( request->time_step() );
 
+            if ( !resultData )
+            {
+                return grpc::Status( grpc::NOT_FOUND, "No results for porosity model" );
+            }
+
             m_resultAddress = RigEclipseResultAddress( resultType, QString::fromStdString( request->property_name() ) );
 
             auto dataType = ( request->data_type() == rips::PropertyDataType::INTEGER )
@@ -116,37 +117,32 @@ public:
 
             if ( resultData->ensureKnownResultLoaded( m_resultAddress ) )
             {
-                if ( timeStep < resultData->timeStepCount( m_resultAddress ) )
-                {
-                    // Equality on RigEclipseResultAddress ignores dataType, so an existing entry
-                    // keeps its original dataType. Patch it when overwriting from the client.
-                    if ( m_clientStreamer ) resultData->updateResultDataType( m_resultAddress, dataType );
-                    initResultAccess( caseData, request->grid_index(), m_porosityModel, timeStep, m_resultAddress );
-                    return grpc::Status::OK;
-                }
-                return grpc::Status( grpc::NOT_FOUND, "No such time step" );
+                // Equality on RigEclipseResultAddress ignores dataType, so an existing entry
+                // keeps its original dataType. Patch it when overwriting from the client.
+                if ( m_clientStreamer ) resultData->updateResultDataType( m_resultAddress, dataType );
             }
             else if ( m_clientStreamer )
             {
-                resultData->createResultEntry( m_resultAddress, true );
-                RigEclipseResultAddress addrToMaxTimeStepCountResult;
+                RiaPropertyWriter::registerResult( *m_eclipseCase, m_porosityModel, m_resultAddress, 1 );
+            }
+            else
+            {
+                return grpc::Status( grpc::NOT_FOUND, "No such result" );
+            }
 
-                size_t timeStepCount = std::max( (size_t)1, resultData->maxTimeStepCount( &addrToMaxTimeStepCountResult ) );
-
-                const std::vector<RigEclipseTimeStepInfo> timeStepInfos =
-                    resultData->timeStepInfos( addrToMaxTimeStepCountResult );
-                resultData->setTimeStepInfos( m_resultAddress, timeStepInfos );
-                auto scalarResultFrames = resultData->modifiableCellScalarResultTimesteps( m_resultAddress );
-                scalarResultFrames->resize( timeStepCount );
-                if ( timeStep < resultData->timeStepCount( m_resultAddress ) )
-                {
-                    initResultAccess( caseData, request->grid_index(), m_porosityModel, timeStep, m_resultAddress );
-
-                    return grpc::Status::OK;
-                }
+            if ( timeStep >= resultData->timeStepCount( m_resultAddress ) )
+            {
                 return grpc::Status( grpc::NOT_FOUND, "No such time step" );
             }
-            return grpc::Status( grpc::NOT_FOUND, "No such result" );
+
+            initResultAccess( caseData, request->grid_index(), m_porosityModel, timeStep, m_resultAddress );
+
+            if ( m_clientStreamer && !m_writer )
+            {
+                return grpc::Status( grpc::NOT_FOUND, "Could not open the result for writing" );
+            }
+
+            return grpc::Status::OK;
         }
         return grpc::Status( grpc::NOT_FOUND, "Couldn't find an Eclipse case matching the case Id" );
     }
@@ -166,25 +162,7 @@ public:
     //--------------------------------------------------------------------------------------------------
     ///
     //--------------------------------------------------------------------------------------------------
-    virtual Status assignStreamReply( PropertyChunk* reply )
-    {
-        // How many data units will fit into one stream package?
-        const size_t packageSize    = RiaGrpcHelper::numberOfDataUnitsInPackage( sizeof( double ) );
-        size_t       indexInPackage = 0u;
-        reply->mutable_values()->Reserve( (int)packageSize );
-
-        // Stream until you've reached the package size or total cell count. Whatever comes first.
-        // If you've reached the package size you'll come back for another round.
-        for ( ; indexInPackage < packageSize && m_streamedValueCount < m_cellCount; ++indexInPackage, ++m_streamedValueCount )
-        {
-            reply->add_values( cellResult( m_streamedValueCount ) );
-        }
-        if ( indexInPackage > 0u )
-        {
-            return grpc::Status::OK;
-        }
-        return endOfStreamStatus();
-    }
+    virtual Status assignStreamReply( PropertyChunk* reply ) { return endOfStreamStatus(); }
 
     //--------------------------------------------------------------------------------------------------
     ///
@@ -200,24 +178,21 @@ public:
     //--------------------------------------------------------------------------------------------------
     Status receiveStreamRequest( const PropertyInputChunk* request, ClientToServerStreamReply* reply )
     {
-        if ( request->has_values() )
+        if ( request->has_values() && m_writer )
         {
-            auto values = request->values().values();
+            const auto& values = request->values().values();
             if ( !values.empty() )
             {
-                size_t currentCellIdx = m_streamedValueCount;
+                const size_t firstValueIdx = m_streamedValueCount;
                 m_streamedValueCount += values.size();
 
-                for ( int i = 0; i < values.size() && currentCellIdx < m_cellCount; ++i, ++currentCellIdx )
-                {
-                    setCellResult( currentCellIdx, values[i] );
-                }
+                const size_t writtenCount = m_writer->write( values.data(), values.size() );
 
                 if ( m_streamedValueCount > m_cellCount )
                 {
                     return grpc::Status( grpc::OUT_OF_RANGE, "Attempting to write out of bounds" );
                 }
-                reply->set_accepted_value_count( static_cast<int64_t>( currentCellIdx ) );
+                reply->set_accepted_value_count( static_cast<int64_t>( firstValueIdx + writtenCount ) );
                 return Status::OK;
             }
         }
@@ -229,18 +204,7 @@ public:
     //--------------------------------------------------------------------------------------------------
     void finish()
     {
-        if ( m_eclipseCase )
-        {
-            auto caseData   = m_eclipseCase->eclipseCaseData();
-            auto resultData = caseData->results( m_porosityModel );
-            resultData->recalculateStatistics( m_resultAddress );
-
-            for ( Rim3dView* view : m_eclipseCase->views() )
-            {
-                view->setCurrentTimeStepAndUpdate( view->currentTimeStep() );
-                view->createDisplayModelAndRedraw();
-            }
-        }
+        if ( m_writer ) m_writer->finish();
     }
 
 protected:
@@ -266,22 +230,21 @@ protected:
         return grpc::Status::OK;
     }
 
-    virtual void   initResultAccess( RigEclipseCaseData*           caseData,
-                                     size_t                        gridIndex,
-                                     RiaDefines::PorosityModelType porosityModel,
-                                     size_t                        timeStepIndex,
-                                     RigEclipseResultAddress       resVarAddr ) = 0;
-    virtual double cellResult( size_t currentCellIndex ) const            = 0;
-    virtual void   setCellResult( size_t currentCellIndex, double value ) = 0;
+    virtual void initResultAccess( RigEclipseCaseData*           caseData,
+                                   size_t                        gridIndex,
+                                   RiaDefines::PorosityModelType porosityModel,
+                                   size_t                        timeStepIndex,
+                                   RigEclipseResultAddress       resVarAddr ) = 0;
 
 protected:
-    RimEclipseCase*               m_eclipseCase;
-    RiaDefines::PorosityModelType m_porosityModel;
-    size_t                        m_streamedValueCount;
-    size_t                        m_cellCount;
-    bool                          m_clientStreamer;
-    RigEclipseResultAddress       m_resultAddress;
-    std::vector<double>           m_buffer;
+    RimEclipseCase*                  m_eclipseCase;
+    RiaDefines::PorosityModelType    m_porosityModel;
+    size_t                           m_streamedValueCount;
+    size_t                           m_cellCount;
+    bool                             m_clientStreamer;
+    RigEclipseResultAddress          m_resultAddress;
+    std::vector<double>              m_buffer;
+    std::optional<RiaPropertyWriter> m_writer;
 };
 
 class RiaActiveCellResultsStateHandler : public RiaCellResultsStateHandler
@@ -289,13 +252,12 @@ class RiaActiveCellResultsStateHandler : public RiaCellResultsStateHandler
 public:
     RiaActiveCellResultsStateHandler( bool clientStreamer = false )
         : RiaCellResultsStateHandler( clientStreamer )
-        , m_resultValues( nullptr )
     {
     }
 
     grpc::Status assignStreamReply( PropertyChunk* reply ) override
     {
-        if ( !m_reader ) return RiaCellResultsStateHandler::assignStreamReply( reply );
+        if ( !m_reader ) return endOfStreamStatus();
 
         return streamFromReader( *m_reader, reply );
     }
@@ -307,62 +269,38 @@ protected:
                            size_t                        timeStepIndex,
                            RigEclipseResultAddress       resVarAddr ) override
     {
-        auto activeCellInfo = caseData->activeCellInfo( porosityModel );
-
-        if ( !m_clientStreamer )
+        if ( m_clientStreamer )
         {
-            // Reading must not modify the stored result. Cells without a value are reported as zero.
-            m_reader =
-                RiaActiveCellPropertyReader::open( caseData->results( porosityModel ), activeCellInfo, resVarAddr, 0.0 );
-            if ( m_reader && m_reader->beginFrame( timeStepIndex ) )
+            m_writer = RiaPropertyWriter::openActiveCells( *m_eclipseCase, porosityModel, resVarAddr, 0.0 );
+            if ( m_writer && m_writer->beginFrame( timeStepIndex ) )
             {
-                m_cellCount = m_reader->valueCount();
+                m_cellCount = m_writer->valueCount();
             }
             else
             {
-                m_reader.reset();
+                m_writer.reset();
                 m_cellCount = 0;
             }
             return;
         }
 
-        m_cellCount    = activeCellInfo->reservoirActiveCellCount();
-        m_resultValues = caseData->results( porosityModel )->modifiableCellScalarResult( resVarAddr, timeStepIndex );
-        if ( m_resultValues->empty() )
+        // Reading must not modify the stored result. Cells without a value are reported as zero.
+        m_reader = RiaActiveCellPropertyReader::open( caseData->results( porosityModel ),
+                                                      caseData->activeCellInfo( porosityModel ),
+                                                      resVarAddr,
+                                                      0.0 );
+        if ( m_reader && m_reader->beginFrame( timeStepIndex ) )
         {
-            m_resultValues->resize( activeCellInfo->reservoirActiveCellCount() );
+            m_cellCount = m_reader->valueCount();
         }
-        else if ( m_resultValues->size() != m_cellCount )
+        else
         {
-            // Filter out inactive cells
-            std::vector<double> activeCellResultValues( m_cellCount );
-            size_t              reservoirCellCount = activeCellInfo->reservoirCellCount();
-            for ( size_t cellIdx = 0; cellIdx < reservoirCellCount; cellIdx++ )
-            {
-                size_t activeCellIdx =
-                    caseData->activeCellInfo( m_porosityModel )->cellResultIndex( ReservoirCellIndex( cellIdx ) ).value();
-                if ( activeCellIdx != cvf::UNDEFINED_SIZE_T )
-                    activeCellResultValues[activeCellIdx] = ( *m_resultValues )[cellIdx];
-            }
-
-            // Use the filtered result
-            m_resultValues->resize( m_cellCount );
-            for ( size_t activeIdx = 0; activeIdx < m_cellCount; activeIdx++ )
-            {
-                ( *m_resultValues )[activeIdx] = activeCellResultValues[activeIdx];
-            }
+            m_reader.reset();
+            m_cellCount = 0;
         }
-    }
-
-    double cellResult( size_t currentCellIndex ) const override { return ( *m_resultValues )[currentCellIndex]; }
-
-    void setCellResult( size_t currentCellIndex, double value ) override
-    {
-        ( *m_resultValues )[currentCellIndex] = value;
     }
 
 private:
-    std::vector<double>*                       m_resultValues;
     std::optional<RiaActiveCellPropertyReader> m_reader;
 };
 
@@ -376,7 +314,7 @@ public:
 
     grpc::Status assignStreamReply( PropertyChunk* reply ) override
     {
-        if ( !m_reader ) return RiaCellResultsStateHandler::assignStreamReply( reply );
+        if ( !m_reader ) return endOfStreamStatus();
 
         return streamFromReader( *m_reader, reply );
     }
@@ -405,11 +343,6 @@ protected:
         }
     }
 
-    // Selected cells can only be read
-    double cellResult( size_t currentCellIndex ) const override { return 0.0; }
-
-    void setCellResult( size_t currentCellIndex, double value ) override {}
-
 private:
     std::optional<RiaGridPropertyReader> m_reader;
 };
@@ -424,7 +357,7 @@ public:
 
     grpc::Status assignStreamReply( PropertyChunk* reply ) override
     {
-        if ( !m_reader ) return RiaCellResultsStateHandler::assignStreamReply( reply );
+        if ( !m_reader ) return endOfStreamStatus();
 
         return streamFromReader( *m_reader, reply );
     }
@@ -436,49 +369,35 @@ protected:
                            size_t                        timeStepIndex,
                            RigEclipseResultAddress       resVarAddr ) override
     {
-        if ( !m_clientStreamer )
+        if ( m_clientStreamer )
         {
-            // Reading must not modify the stored result
-            m_reader = RiaGridPropertyReader::open( caseData, gridIndex, porosityModel, resVarAddr, std::nullopt );
-            if ( m_reader && m_reader->beginFrame( timeStepIndex ) )
+            m_writer = RiaPropertyWriter::openGrid( *m_eclipseCase, gridIndex, porosityModel, resVarAddr, 0.0 );
+            if ( m_writer && m_writer->beginFrame( timeStepIndex ) )
             {
-                m_cellCount = m_reader->valueCount();
+                m_cellCount = m_writer->valueCount();
             }
             else
             {
-                m_reader.reset();
+                m_writer.reset();
                 m_cellCount = 0;
             }
             return;
         }
 
-        m_cellCount       = caseData->grid( gridIndex )->cellCount();
-        auto resultValues = caseData->results( porosityModel )->modifiableCellScalarResult( resVarAddr, timeStepIndex );
-        if ( resultValues && resultValues->empty() && m_cellCount > 0 )
+        // Reading must not modify the stored result
+        m_reader = RiaGridPropertyReader::open( caseData, gridIndex, porosityModel, resVarAddr, std::nullopt );
+        if ( m_reader && m_reader->beginFrame( timeStepIndex ) )
         {
-            auto totalCellCount = caseData->mainGrid()->totalCellCount();
-            resultValues->resize( totalCellCount );
+            m_cellCount = m_reader->valueCount();
         }
-
-        m_resultAccessor =
-            RigResultAccessorFactory::createFromResultAddress( caseData, gridIndex, porosityModel, timeStepIndex, resVarAddr );
-        m_resultModifier =
-            RigResultModifierFactory::createResultModifier( caseData, gridIndex, porosityModel, timeStepIndex, resVarAddr );
-    }
-
-    double cellResult( size_t currentCellIndex ) const override
-    {
-        return m_resultAccessor->cellScalar( currentCellIndex );
-    }
-
-    void setCellResult( size_t currentCellIndex, double value ) override
-    {
-        return m_resultModifier->setCellScalar( currentCellIndex, value );
+        else
+        {
+            m_reader.reset();
+            m_cellCount = 0;
+        }
     }
 
 private:
-    cvf::ref<RigResultAccessor>          m_resultAccessor;
-    cvf::ref<RigResultModifier>          m_resultModifier;
     std::optional<RiaGridPropertyReader> m_reader;
 };
 

@@ -18,6 +18,8 @@
 
 #include "RiaNNCTools.h"
 
+#include "RiaPropertyWriter.h"
+
 #include "RigCaseCellResultsData.h"
 #include "RigCell.h"
 #include "RigEclipseCaseData.h"
@@ -25,12 +27,6 @@
 #include "RigMainGrid.h"
 
 #include "RimEclipseCase.h"
-#include "RimEclipseCellColors.h"
-#include "RimEclipseInputCase.h"
-#include "RimEclipseInputProperty.h"
-#include "RimEclipseInputPropertyCollection.h"
-#include "RimEclipseView.h"
-#include "RimIntersectionCollection.h"
 
 #include <cmath>
 
@@ -189,29 +185,6 @@ std::vector<double>* RiaNNCTools::generatedValuesForWriting( RigEclipseCaseData&
 //--------------------------------------------------------------------------------------------------
 void RiaNNCTools::completeWriting( RimEclipseCase& eclipseCase, const QString& propertyName )
 {
-    // Create a new input property if we have an input reservoir
-    if ( auto* inputCase = dynamic_cast<RimEclipseInputCase*>( &eclipseCase ) )
-    {
-        RimEclipseInputProperty* inputProperty = inputCase->inputPropertyCollection()->findInputProperty( propertyName );
-        if ( !inputProperty )
-        {
-            inputProperty                 = new RimEclipseInputProperty;
-            inputProperty->resultName     = propertyName;
-            inputProperty->eclipseKeyword = "";
-            inputProperty->fileName       = QString( "" );
-            inputCase->inputPropertyCollection()->addItem( inputProperty );
-        }
-        inputProperty->resolvedState = RimEclipseInputProperty::RESOLVED_NOT_SAVED;
-    }
-
-    for ( RimEclipseView* view : eclipseCase.reservoirViews() )
-    {
-        // As new result might have been introduced, update all editors connected
-        view->cellResult()->updateConnectedEditors();
-
-        // It is usually not needed to create new display model, but if any derived geometry based on
-        // generated data (from Octave) a full display model rebuild is required
-        view->scheduleCreateDisplayModelAndRedraw();
-        view->intersectionCollection()->scheduleCreateDisplayModelAndRedraw2dIntersectionViews();
-    }
+    RiaPropertyWriter::markAsInputProperty( eclipseCase, propertyName );
+    RiaPropertyWriter::refreshViews( eclipseCase );
 }
