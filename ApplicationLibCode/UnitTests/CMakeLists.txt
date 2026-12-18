@@ -33,6 +33,7 @@ set(SOURCE_UNITTEST_FILES
     ${CMAKE_CURRENT_LIST_DIR}/RigActiveCellInfo-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RigCaseCellResultsData-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiaActiveCellPropertyReader-Test.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RiaCaseGridInfo-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiaGridPropertyReader-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RigCaseCellResultsDataParity-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RigResultCalculatorValues-Test.cpp

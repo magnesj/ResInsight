@@ -17,6 +17,7 @@
 //////////////////////////////////////////////////////////////////////////////////
 #include "RiaGrpcGridService.h"
 
+#include "RiaCaseGridInfo.h"
 #include "RiaGrpcCallbacks.h"
 #include "RiaGrpcHelper.h"
 
@@ -146,11 +147,11 @@ grpc::Status RiaGrpcGridService::GetDimensions( grpc::ServerContext*     context
         size_t gridIndex = (size_t)request->grid_index();
         if ( gridIndex < eclipseCase->mainGrid()->gridCount() )
         {
-            const RigGridBase* grid       = eclipseCase->mainGrid()->gridByIndex( gridIndex );
-            Vec3i*             dimensions = new Vec3i;
-            dimensions->set_i( (int)grid->cellCountI() );
-            dimensions->set_j( (int)grid->cellCountJ() );
-            dimensions->set_k( (int)grid->cellCountK() );
+            const auto gridDimensions = RiaCaseGridInfo( eclipseCase->eclipseCaseData() ).gridDimensions()[gridIndex];
+            Vec3i*     dimensions     = new Vec3i;
+            dimensions->set_i( (int)gridDimensions[0] );
+            dimensions->set_j( (int)gridDimensions[1] );
+            dimensions->set_k( (int)gridDimensions[2] );
 
             reply->set_allocated_dimensions( dimensions );
             return grpc::Status::OK;

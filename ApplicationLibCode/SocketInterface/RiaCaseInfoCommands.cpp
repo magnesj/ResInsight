@@ -20,6 +20,7 @@
 
 #include "RiaSocketCommand.h"
 
+#include "RiaCaseGridInfo.h"
 #include "RiaPreferences.h"
 #include "RiaSelectedCellTools.h"
 #include "RiaSocketServer.h"
@@ -69,18 +70,15 @@ public:
 
         // Write data back to octave: I, J, K dimensions
 
-        size_t iCount = 0;
-        size_t jCount = 0;
-        size_t kCount = 0;
+        std::array<size_t, 3> mainGridDimensions = { 0, 0, 0 };
 
-        if ( rimCase && rimCase->eclipseCaseData() && rimCase->eclipseCaseData()->mainGrid() )
+        if ( rimCase->eclipseCaseData() && rimCase->eclipseCaseData()->mainGrid() )
         {
-            iCount = rimCase->eclipseCaseData()->mainGrid()->cellCountI();
-            jCount = rimCase->eclipseCaseData()->mainGrid()->cellCountJ();
-            kCount = rimCase->eclipseCaseData()->mainGrid()->cellCountK();
+            // The main grid is the first grid
+            mainGridDimensions = RiaCaseGridInfo( rimCase->eclipseCaseData() ).gridDimensions().front();
         }
 
-        socketStream << (quint64)iCount << (quint64)jCount << (quint64)kCount;
+        socketStream << (quint64)mainGridDimensions[0] << (quint64)mainGridDimensions[1] << (quint64)mainGridDimensions[2];
 
         return true;
     }
@@ -115,7 +113,6 @@ public:
 
         // Write data back to octave: columnCount, bytesPrTimestep, GridNr I J K ParentGridNr PI PJ PK CoarseBoxIdx
 
-        std::array<std::vector<qint32>, 9> activeCellInfo;
         if ( !( rimCase && rimCase->eclipseCaseData() && rimCase->eclipseCaseData()->mainGrid() ) )
         {
             // No data available
@@ -123,17 +120,7 @@ public:
             return true;
         }
 
-        calculateMatrixModelActiveCellInfo( rimCase,
-                                            porosityModel,
-                                            activeCellInfo[0],
-                                            activeCellInfo[1],
-                                            activeCellInfo[2],
-                                            activeCellInfo[3],
-                                            activeCellInfo[4],
-                                            activeCellInfo[5],
-                                            activeCellInfo[6],
-                                            activeCellInfo[7],
-                                            activeCellInfo[8] );
+        const std::array<std::vector<qint32>, 9> activeCellInfo = activeCellColumns( rimCase->eclipseCaseData(), porosityModel );
 
         // First write column count
         quint64 columnCount = (quint64)9;
@@ -152,129 +139,26 @@ public:
         return true;
     }
 
-    static void calculateMatrixModelActiveCellInfo( RimEclipseCase*               reservoirCase,
-                                                    RiaDefines::PorosityModelType porosityModel,
-                                                    std::vector<qint32>&          gridNumber,
-                                                    std::vector<qint32>&          cellI,
-                                                    std::vector<qint32>&          cellJ,
-                                                    std::vector<qint32>&          cellK,
-                                                    std::vector<qint32>&          parentGridNumber,
-                                                    std::vector<qint32>&          hostCellI,
-                                                    std::vector<qint32>&          hostCellJ,
-                                                    std::vector<qint32>&          hostCellK,
-                                                    std::vector<qint32>&          globalCoarseningBoxIdx )
+    // One vector per column: grid number, I, J, K, parent grid number, parent I, J, K, global coarsening box index.
+    // Cell indices are 1-based in Octave, and a cell without coarsening box has box index -1.
+    static std::array<std::vector<qint32>, 9> activeCellColumns( const RigEclipseCaseData* caseData, RiaDefines::PorosityModelType porosityModel )
     {
-        gridNumber.clear();
-        cellI.clear();
-        cellJ.clear();
-        cellK.clear();
-        parentGridNumber.clear();
-        hostCellI.clear();
-        hostCellJ.clear();
-        hostCellK.clear();
-        globalCoarseningBoxIdx.clear();
+        std::array<std::vector<qint32>, 9> columns;
 
-        if ( !reservoirCase || !reservoirCase->eclipseCaseData() || !reservoirCase->eclipseCaseData()->mainGrid() )
+        for ( const RiaCellDescriptor& cell : RiaCaseGridInfo( caseData ).describeActiveCells( porosityModel ) )
         {
-            return;
+            columns[0].push_back( static_cast<qint32>( cell.gridIndex ) );
+            columns[1].push_back( static_cast<qint32>( cell.ijk[0] + 1 ) );
+            columns[2].push_back( static_cast<qint32>( cell.ijk[1] + 1 ) );
+            columns[3].push_back( static_cast<qint32>( cell.ijk[2] + 1 ) );
+            columns[4].push_back( static_cast<qint32>( cell.parentGridIndex ) );
+            columns[5].push_back( static_cast<qint32>( cell.parentIjk[0] + 1 ) );
+            columns[6].push_back( static_cast<qint32>( cell.parentIjk[1] + 1 ) );
+            columns[7].push_back( static_cast<qint32>( cell.parentIjk[2] + 1 ) );
+            columns[8].push_back( cell.globalCoarseningBoxIndex ? static_cast<qint32>( *cell.globalCoarseningBoxIndex + 1 ) : -1 );
         }
 
-        RigActiveCellInfo* actCellInfo               = reservoirCase->eclipseCaseData()->activeCellInfo( porosityModel );
-        size_t             numMatrixModelActiveCells = actCellInfo->reservoirActiveCellCount();
-
-        gridNumber.reserve( numMatrixModelActiveCells );
-        cellI.reserve( numMatrixModelActiveCells );
-        cellJ.reserve( numMatrixModelActiveCells );
-        cellK.reserve( numMatrixModelActiveCells );
-        parentGridNumber.reserve( numMatrixModelActiveCells );
-        hostCellI.reserve( numMatrixModelActiveCells );
-        hostCellJ.reserve( numMatrixModelActiveCells );
-        hostCellK.reserve( numMatrixModelActiveCells );
-        globalCoarseningBoxIdx.reserve( numMatrixModelActiveCells );
-
-        auto mainGrid = reservoirCase->eclipseCaseData()->mainGrid();
-
-        std::vector<size_t> globalCoarseningBoxIndexStart;
-        {
-            size_t globalCoarseningBoxCount = 0;
-
-            for ( size_t gridIdx = 0; gridIdx < reservoirCase->eclipseCaseData()->gridCount(); gridIdx++ )
-            {
-                globalCoarseningBoxIndexStart.push_back( globalCoarseningBoxCount );
-
-                RigGridBase* grid = reservoirCase->eclipseCaseData()->grid( gridIdx );
-
-                size_t localCoarseningBoxCount = grid->coarseningBoxCount();
-                globalCoarseningBoxCount += localCoarseningBoxCount;
-            }
-        }
-
-        for ( size_t cIdx = 0; cIdx < mainGrid->totalCellCount(); ++cIdx )
-        {
-            if ( actCellInfo->isActive( ReservoirCellIndex( cIdx ) ) )
-            {
-                auto&        cell = mainGrid->cell( cIdx );
-                RigGridBase* grid = cell.hostGrid();
-                CAF_ASSERT( grid != nullptr );
-                size_t cellIndex = cell.gridLocalCellIndex();
-
-                size_t i, j, k;
-                if ( !grid->ijkFromCellIndex( cellIndex, &i, &j, &k ) )
-                {
-                    // better to report an index than to get the returned tables scewed
-                    i = 0;
-                    j = 0;
-                    k = 0;
-                }
-
-                size_t       pi, pj, pk;
-                RigGridBase* parentGrid = nullptr;
-
-                if ( grid->isMainGrid() )
-                {
-                    pi         = i;
-                    pj         = j;
-                    pk         = k;
-                    parentGrid = grid;
-                }
-                else
-                {
-                    size_t parentCellIdx = cell.parentCellIndex();
-                    parentGrid           = ( static_cast<RigLocalGrid*>( grid ) )->parentGrid();
-                    CAF_ASSERT( parentGrid != nullptr );
-                    if ( !parentGrid->ijkFromCellIndex( parentCellIdx, &pi, &pj, &pk ) )
-                    {
-                        // better to report an index than to get the returned tables scewed
-                        pi = 0;
-                        pj = 0;
-                        pk = 0;
-                    }
-                }
-
-                gridNumber.push_back( static_cast<qint32>( grid->gridIndex() ) );
-                cellI.push_back( static_cast<qint32>( i + 1 ) ); // NB: 1-based index in Octave
-                cellJ.push_back( static_cast<qint32>( j + 1 ) ); // NB: 1-based index in Octave
-                cellK.push_back( static_cast<qint32>( k + 1 ) ); // NB: 1-based index in Octave
-
-                parentGridNumber.push_back( static_cast<qint32>( parentGrid->gridIndex() ) );
-                hostCellI.push_back( static_cast<qint32>( pi + 1 ) ); // NB: 1-based index in Octave
-                hostCellJ.push_back( static_cast<qint32>( pj + 1 ) ); // NB: 1-based index in Octave
-                hostCellK.push_back( static_cast<qint32>( pk + 1 ) ); // NB: 1-based index in Octave
-
-                size_t coarseningIdx = cell.coarseningBoxIndex();
-                if ( coarseningIdx != cvf::UNDEFINED_SIZE_T )
-                {
-                    size_t globalCoarseningIdx = globalCoarseningBoxIndexStart[grid->gridIndex()] + coarseningIdx;
-
-                    globalCoarseningBoxIdx.push_back( static_cast<qint32>( globalCoarseningIdx + 1 ) ); // NB: 1-based
-                                                                                                        // index in Octave
-                }
-                else
-                {
-                    globalCoarseningBoxIdx.push_back( -1 );
-                }
-            }
-        }
+        return columns;
     }
 };
 
@@ -310,40 +194,20 @@ public:
 
         // Write data back to octave: I1, I2, J1, J2, K1, K2 for all coarsening boxes
 
-        if ( rimCase && rimCase->eclipseCaseData() && rimCase->eclipseCaseData()->mainGrid() )
+        const std::vector<RiaCoarseningBox> boxes = RiaCaseGridInfo( rimCase->eclipseCaseData() ).coarseningBoxes();
+
+        quint64 byteCount = boxes.size() * 6 * sizeof( qint32 );
+        socketStream << byteCount;
+
+        for ( const RiaCoarseningBox& box : boxes )
         {
-            size_t globalCoarseningBoxCount = 0;
-
-            for ( size_t gridIdx = 0; gridIdx < rimCase->eclipseCaseData()->gridCount(); gridIdx++ )
-            {
-                RigGridBase* grid = rimCase->eclipseCaseData()->grid( gridIdx );
-
-                size_t localCoarseningBoxCount = grid->coarseningBoxCount();
-                globalCoarseningBoxCount += localCoarseningBoxCount;
-            }
-
-            quint64 byteCount = globalCoarseningBoxCount * 6 * sizeof( qint32 );
-            socketStream << byteCount;
-
-            for ( size_t gridIdx = 0; gridIdx < rimCase->eclipseCaseData()->gridCount(); gridIdx++ )
-            {
-                RigGridBase* grid = rimCase->eclipseCaseData()->grid( gridIdx );
-
-                size_t localCoarseningBoxCount = grid->coarseningBoxCount();
-                for ( size_t boxIdx = 0; boxIdx < localCoarseningBoxCount; boxIdx++ )
-                {
-                    size_t i1, i2, j1, j2, k1, k2;
-                    grid->coarseningBox( boxIdx, &i1, &i2, &j1, &j2, &k1, &k2 );
-
-                    // Write 1-based coordinates for coarsening box
-                    socketStream << static_cast<qint32>( i1 + 1 );
-                    socketStream << static_cast<qint32>( i2 + 1 );
-                    socketStream << static_cast<qint32>( j1 + 1 );
-                    socketStream << static_cast<qint32>( j2 + 1 );
-                    socketStream << static_cast<qint32>( k1 + 1 );
-                    socketStream << static_cast<qint32>( k2 + 1 );
-                }
-            }
+            // Write 1-based coordinates for coarsening box
+            socketStream << static_cast<qint32>( box.min[0] + 1 );
+            socketStream << static_cast<qint32>( box.max[0] + 1 );
+            socketStream << static_cast<qint32>( box.min[1] + 1 );
+            socketStream << static_cast<qint32>( box.max[1] + 1 );
+            socketStream << static_cast<qint32>( box.min[2] + 1 );
+            socketStream << static_cast<qint32>( box.max[2] + 1 );
         }
 
         return true;
@@ -382,26 +246,14 @@ public:
 
         // Write data back to octave: I, J, K dimensions
 
-        if ( rimCase && rimCase->eclipseCaseData() && rimCase->eclipseCaseData()->mainGrid() )
+        const std::vector<std::array<size_t, 3>> dimensions = RiaCaseGridInfo( rimCase->eclipseCaseData() ).gridDimensions();
+
+        quint64 byteCount = dimensions.size() * 3 * sizeof( quint64 );
+        socketStream << byteCount;
+
+        for ( const auto& gridDimensions : dimensions )
         {
-            std::vector<RigGridBase*> grids;
-            rimCase->eclipseCaseData()->allGrids( &grids );
-
-            quint64 byteCount = grids.size() * 3 * sizeof( quint64 );
-            socketStream << byteCount;
-
-            for ( size_t i = 0; i < grids.size(); i++ )
-            {
-                size_t iCount = 0;
-                size_t jCount = 0;
-                size_t kCount = 0;
-
-                iCount = grids[i]->cellCountI();
-                jCount = grids[i]->cellCountJ();
-                kCount = grids[i]->cellCountK();
-
-                socketStream << (quint64)iCount << (quint64)jCount << (quint64)kCount;
-            }
+            socketStream << (quint64)gridDimensions[0] << (quint64)gridDimensions[1] << (quint64)gridDimensions[2];
         }
 
         return true;
@@ -429,25 +281,10 @@ public:
 
         RimEclipseCase* rimCase = server->findReservoir( argCaseGroupId );
 
-        bool canFetchData = true;
-
-        if ( !rimCase || !rimCase->eclipseCaseData() )
-        {
-            canFetchData = false;
-        }
-
-        RigEclipseResultAddress addrToMaxTimeStepCountResult;
-        if ( rimCase && rimCase->eclipseCaseData() )
-        {
-            rimCase->eclipseCaseData()->results( RiaDefines::PorosityModelType::MATRIX_MODEL )->maxTimeStepCount( &addrToMaxTimeStepCountResult );
-            if ( !addrToMaxTimeStepCountResult.isValid() )
-            {
-                canFetchData = false;
-            }
-        }
+        const auto timeStepDates = RiaCaseGridInfo::timeStepDates( rimCase ? rimCase->eclipseCaseData() : nullptr );
 
         // Did not find any result to fetch data from, return zero data found
-        if ( !canFetchData )
+        if ( !timeStepDates )
         {
             quint64 timeStepCount = 0;
             quint64 byteCount     = sizeof( quint64 );
@@ -458,37 +295,20 @@ public:
             return true;
         }
 
-        std::vector<QDateTime> timeStepDates = rimCase->eclipseCaseData()
-                                                   ->results( RiaDefines::PorosityModelType::MATRIX_MODEL )
-                                                   ->timeStepDates( RigEclipseResultAddress( addrToMaxTimeStepCountResult ) );
-
-        quint64 timeStepCount = timeStepDates.size();
+        quint64 timeStepCount = timeStepDates->size();
         quint64 byteCount     = sizeof( quint64 ) + 6 * timeStepCount * sizeof( qint32 );
 
         socketStream << byteCount;
         socketStream << timeStepCount;
 
-        for ( size_t i = 0; i < timeStepCount; i++ )
+        for ( const QDateTime& dateTime : *timeStepDates )
         {
-            qint32 intValue = 0;
-
-            intValue = timeStepDates[i].date().year();
-            socketStream << intValue;
-
-            intValue = timeStepDates[i].date().month();
-            socketStream << intValue;
-
-            intValue = timeStepDates[i].date().day();
-            socketStream << intValue;
-
-            intValue = timeStepDates[i].time().hour();
-            socketStream << intValue;
-
-            intValue = timeStepDates[i].time().minute();
-            socketStream << intValue;
-
-            intValue = timeStepDates[i].time().second();
-            socketStream << intValue;
+            socketStream << static_cast<qint32>( dateTime.date().year() );
+            socketStream << static_cast<qint32>( dateTime.date().month() );
+            socketStream << static_cast<qint32>( dateTime.date().day() );
+            socketStream << static_cast<qint32>( dateTime.time().hour() );
+            socketStream << static_cast<qint32>( dateTime.time().minute() );
+            socketStream << static_cast<qint32>( dateTime.time().second() );
         }
 
         return true;
@@ -516,25 +336,10 @@ public:
 
         RimEclipseCase* rimCase = server->findReservoir( argCaseGroupId );
 
-        bool canFetchData = true;
-
-        if ( !rimCase || !rimCase->eclipseCaseData() )
-        {
-            canFetchData = false;
-        }
-
-        RigEclipseResultAddress addrToMaxTimeStepCountResult;
-        if ( rimCase && rimCase->eclipseCaseData() )
-        {
-            rimCase->eclipseCaseData()->results( RiaDefines::PorosityModelType::MATRIX_MODEL )->maxTimeStepCount( &addrToMaxTimeStepCountResult );
-            if ( !addrToMaxTimeStepCountResult.isValid() )
-            {
-                canFetchData = false;
-            }
-        }
+        const auto daysSinceSimulationStart = RiaCaseGridInfo::daysSinceStart( rimCase ? rimCase->eclipseCaseData() : nullptr );
 
         // Did not find any result to fetch data from, return zero data found
-        if ( !canFetchData )
+        if ( !daysSinceSimulationStart )
         {
             quint64 timeStepCount = 0;
             quint64 byteCount     = sizeof( quint64 );
@@ -545,16 +350,13 @@ public:
             return true;
         }
 
-        std::vector<double> daysSinceSimulationStart =
-            rimCase->eclipseCaseData()->results( RiaDefines::PorosityModelType::MATRIX_MODEL )->daysSinceSimulationStart( addrToMaxTimeStepCountResult );
-
-        quint64 timeStepCount = daysSinceSimulationStart.size();
+        quint64 timeStepCount = daysSinceSimulationStart->size();
         quint64 byteCount     = sizeof( quint64 ) + timeStepCount * sizeof( qint32 );
 
         socketStream << byteCount;
         socketStream << timeStepCount;
 
-        for ( double day : daysSinceSimulationStart )
+        for ( double day : *daysSinceSimulationStart )
         {
             socketStream << day;
         }
