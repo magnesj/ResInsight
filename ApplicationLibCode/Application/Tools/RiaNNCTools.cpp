@@ -18,9 +18,21 @@
 
 #include "RiaNNCTools.h"
 
+#include "RigCaseCellResultsData.h"
 #include "RigCell.h"
 #include "RigEclipseCaseData.h"
+#include "RigEclipseResultAddress.h"
 #include "RigMainGrid.h"
+
+#include "RimEclipseCase.h"
+#include "RimEclipseCellColors.h"
+#include "RimEclipseInputCase.h"
+#include "RimEclipseInputProperty.h"
+#include "RimEclipseInputPropertyCollection.h"
+#include "RimEclipseView.h"
+#include "RimIntersectionCollection.h"
+
+#include <cmath>
 
 namespace
 {
@@ -116,4 +128,90 @@ const std::vector<double>*
     }
 
     return nullptr;
+}
+
+namespace
+{
+void ensureScalarResultFrames( RigCaseCellResultsData* results, const QString& propertyName )
+{
+    RigEclipseResultAddress resAddr( RiaDefines::ResultCatType::GENERATED, propertyName );
+
+    if ( !results->ensureKnownResultLoaded( resAddr ) )
+    {
+        results->createResultEntry( resAddr, true );
+    }
+
+    results->modifiableCellScalarResultTimesteps( resAddr )->resize( results->maxTimeStepCount() );
+}
+} // namespace
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool RiaNNCTools::registerGeneratedProperty( RimEclipseCase& eclipseCase, RiaDefines::PorosityModelType porosityModel, const QString& propertyName )
+{
+    RigCaseCellResultsData* results = eclipseCase.results( porosityModel );
+    if ( !results ) return false;
+
+    for ( const QString& suffix : { "IJK", "I", "J", "K" } )
+    {
+        ensureScalarResultFrames( results, propertyName + suffix );
+    }
+
+    const RigEclipseResultAddress resAddr( QString( "%1IJK" ).arg( propertyName ) );
+    results->ensureKnownResultLoaded( resAddr );
+    eclipseCase.eclipseCaseData()->mainGrid()->nncData()->setEclResultAddress( propertyName, resAddr );
+
+    return true;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::vector<double>* RiaNNCTools::generatedValuesForWriting( RigEclipseCaseData& caseData, const QString& propertyName, size_t timeStep )
+{
+    RigNNCData* nncData = caseData.mainGrid()->nncData();
+
+    std::vector<double>* values = nncData->generatedConnectionScalarResultByName( propertyName, timeStep );
+    if ( !values )
+    {
+        nncData->makeGeneratedConnectionScalarResult( propertyName, timeStep + 1 );
+        values = nncData->generatedConnectionScalarResultByName( propertyName, timeStep );
+    }
+
+    values->resize( nncData->allConnections().size(), HUGE_VAL );
+
+    return values;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RiaNNCTools::completeWriting( RimEclipseCase& eclipseCase, const QString& propertyName )
+{
+    // Create a new input property if we have an input reservoir
+    if ( auto* inputCase = dynamic_cast<RimEclipseInputCase*>( &eclipseCase ) )
+    {
+        RimEclipseInputProperty* inputProperty = inputCase->inputPropertyCollection()->findInputProperty( propertyName );
+        if ( !inputProperty )
+        {
+            inputProperty                 = new RimEclipseInputProperty;
+            inputProperty->resultName     = propertyName;
+            inputProperty->eclipseKeyword = "";
+            inputProperty->fileName       = QString( "" );
+            inputCase->inputPropertyCollection()->addItem( inputProperty );
+        }
+        inputProperty->resolvedState = RimEclipseInputProperty::RESOLVED_NOT_SAVED;
+    }
+
+    for ( RimEclipseView* view : eclipseCase.reservoirViews() )
+    {
+        // As new result might have been introduced, update all editors connected
+        view->cellResult()->updateConnectedEditors();
+
+        // It is usually not needed to create new display model, but if any derived geometry based on
+        // generated data (from Octave) a full display model rebuild is required
+        view->scheduleCreateDisplayModelAndRedraw();
+        view->intersectionCollection()->scheduleCreateDisplayModelAndRedraw2dIntersectionViews();
+    }
 }

@@ -311,7 +311,6 @@ class RiaSetNNCProperty : public RiaSocketCommand
 public:
     RiaSetNNCProperty()
         : m_currentReservoir( nullptr )
-        , m_currentEclResultAddress()
         , m_timeStepCountToRead( 0 )
         , m_bytesPerTimeStepToRead( 0 )
         , m_currentTimeStepNumberToRead( 0 )
@@ -347,27 +346,11 @@ public:
             socketStream >> m_bytesPerTimeStepToRead;
         }
 
-        RigNNCData* nncData = rimCase->eclipseCaseData()->mainGrid()->nncData();
-
-        auto nncResults = nncData->generatedConnectionScalarResultByName( propertyName );
-
-        if ( nncResults == nullptr )
+        if ( !RiaNNCTools::registerGeneratedProperty( *rimCase, m_porosityModelEnum, propertyName ) )
         {
-            nncData->makeGeneratedConnectionScalarResult( propertyName, m_timeStepCountToRead );
-        }
-
-        if ( rimCase && rimCase->results( m_porosityModelEnum ) )
-        {
-            bool ok = createIJKCellResults( rimCase->results( m_porosityModelEnum ), propertyName );
-            if ( !ok )
-            {
-                server->showErrorMessage( RiaSocketServer::tr( "ResInsight SocketServer: \n" ) +
-                                          RiaSocketServer::tr( "Could not find the property named: \"%2\"" ).arg( propertyName ) );
-                return true;
-            }
-            RigEclipseResultAddress resAddr( QString( "%1IJK" ).arg( propertyName ) );
-            rimCase->results( m_porosityModelEnum )->ensureKnownResultLoaded( resAddr );
-            nncData->setEclResultAddress( propertyName, resAddr );
+            server->showErrorMessage( RiaSocketServer::tr( "ResInsight SocketServer: \n" ) +
+                                      RiaSocketServer::tr( "Could not find the property named: \"%2\"" ).arg( propertyName ) );
+            return true;
         }
 
         // Create a list of all the requested time steps
@@ -425,38 +408,6 @@ public:
         return false;
     }
 
-private:
-    static bool createIJKCellResults( RigCaseCellResultsData* results, QString propertyName )
-    {
-        bool ok;
-        ok = scalarResultExistsOrCreate( results, QString( "%1IJK" ).arg( propertyName ) );
-        if ( !ok ) return false;
-        ok = scalarResultExistsOrCreate( results, QString( "%1I" ).arg( propertyName ) );
-        if ( !ok ) return false;
-        ok = scalarResultExistsOrCreate( results, QString( "%1J" ).arg( propertyName ) );
-        if ( !ok ) return false;
-        ok = scalarResultExistsOrCreate( results, QString( "%1K" ).arg( propertyName ) );
-
-        return ok;
-    }
-
-    static bool scalarResultExistsOrCreate( RigCaseCellResultsData* results, QString propertyName )
-    {
-        RigEclipseResultAddress resAddr( RiaDefines::ResultCatType::GENERATED, propertyName );
-
-        if ( !results->ensureKnownResultLoaded( resAddr ) )
-        {
-            results->createResultEntry( resAddr, true );
-        }
-
-        std::vector<std::vector<double>>* scalarResultFrames = results->modifiableCellScalarResultTimesteps( resAddr );
-        size_t                            timeStepCount      = results->maxTimeStepCount();
-        scalarResultFrames->resize( timeStepCount );
-
-        return true;
-    }
-
-public:
     bool interpretMore( RiaSocketServer* server, QTcpSocket* currentClient ) override
     {
         if ( m_invalidConnectionCountDetected ) return true;
@@ -474,11 +425,10 @@ public:
         // Check if a complete timestep is available, return and whait for readyRead() if not
         if ( currentClient->bytesAvailable() < (int)m_bytesPerTimeStepToRead ) return false;
 
-        RigNNCData* nncData = m_currentReservoir->eclipseCaseData()->mainGrid()->nncData();
+        RigEclipseCaseData& caseData = *m_currentReservoir->eclipseCaseData();
 
-        size_t                            connectionCountFromOctave = m_bytesPerTimeStepToRead / sizeof( double );
-        size_t                            connectionCount           = nncData->allConnections().size();
-        std::vector<std::vector<double>>* resultsToAdd = nncData->generatedConnectionScalarResultByName( m_currentPropertyName );
+        size_t connectionCountFromOctave = m_bytesPerTimeStepToRead / sizeof( double );
+        size_t connectionCount           = RiaNNCTools::connectionCount( caseData );
 
         if ( connectionCountFromOctave != connectionCount )
         {
@@ -490,20 +440,16 @@ public:
                 RiaSocketServer::tr( "   Octave: %1\n" ).arg( connectionCountFromOctave ) +
                 RiaSocketServer::tr( "  %1: Connection count: %2" ).arg( m_currentReservoir->caseUserDescription() ).arg( connectionCount ) );
 
-            connectionCountFromOctave        = 0;
             m_invalidConnectionCountDetected = true;
             currentClient->abort();
 
             return true;
         }
 
-        for ( size_t tIdx = 0; tIdx < m_timeStepCountToRead; ++tIdx )
+        for ( size_t tsId : m_requestedTimesteps )
         {
-            size_t tsId = m_requestedTimesteps[tIdx];
-            resultsToAdd->at( tsId ).resize( connectionCount, HUGE_VAL );
+            RiaNNCTools::generatedValuesForWriting( caseData, m_currentPropertyName, tsId );
         }
-
-        double* internalMatrixData = nullptr;
 
         QDataStream socketStream( currentClient );
         socketStream.setVersion( riOctavePlugin::qtDataStreamVersion );
@@ -512,7 +458,9 @@ public:
         while ( ( currentClient->bytesAvailable() >= (int)m_bytesPerTimeStepToRead ) &&
                 ( m_currentTimeStepNumberToRead < m_timeStepCountToRead ) )
         {
-            internalMatrixData = resultsToAdd->at( m_requestedTimesteps[m_currentTimeStepNumberToRead] ).data();
+            double* internalMatrixData =
+                RiaNNCTools::generatedValuesForWriting( caseData, m_currentPropertyName, m_requestedTimesteps[m_currentTimeStepNumberToRead] )
+                    ->data();
 
             QStringList errorMessages;
             if ( !RiaSocketDataTransfer::readBlockDataFromSocket( currentClient, (char*)( internalMatrixData ), m_bytesPerTimeStepToRead, errorMessages ) )
@@ -532,42 +480,7 @@ public:
 
         if ( m_currentTimeStepNumberToRead == m_timeStepCountToRead )
         {
-            if ( m_currentReservoir != nullptr )
-            {
-                // Create a new input property if we have an input reservoir
-                RimEclipseInputCase* inputRes = dynamic_cast<RimEclipseInputCase*>( m_currentReservoir );
-                if ( inputRes )
-                {
-                    RimEclipseInputProperty* inputProperty = inputRes->inputPropertyCollection()->findInputProperty( m_currentPropertyName );
-                    if ( !inputProperty )
-                    {
-                        inputProperty                 = new RimEclipseInputProperty;
-                        inputProperty->resultName     = m_currentPropertyName;
-                        inputProperty->eclipseKeyword = "";
-                        inputProperty->fileName       = QString( "" );
-                        inputRes->inputPropertyCollection()->addItem( inputProperty );
-                    }
-                    inputProperty->resolvedState = RimEclipseInputProperty::RESOLVED_NOT_SAVED;
-                }
-
-                if ( m_currentEclResultAddress.isValid() && // Will never be valid because it is never set. What is
-                                                            // correct behaviour ?
-                     m_currentReservoir->eclipseCaseData() && m_currentReservoir->eclipseCaseData()->results( m_porosityModelEnum ) )
-                {
-                    m_currentReservoir->eclipseCaseData()->results( m_porosityModelEnum )->recalculateStatistics( m_currentEclResultAddress );
-                }
-
-                for ( RimEclipseView* view : m_currentReservoir->reservoirViews() )
-                {
-                    // As new result might have been introduced, update all editors connected
-                    view->cellResult()->updateConnectedEditors();
-
-                    // It is usually not needed to create new display model, but if any derived geometry based on
-                    // generated data (from Octave) a full display model rebuild is required
-                    view->scheduleCreateDisplayModelAndRedraw();
-                    view->intersectionCollection()->scheduleCreateDisplayModelAndRedraw2dIntersectionViews();
-                }
-            }
+            RiaNNCTools::completeWriting( *m_currentReservoir, m_currentPropertyName );
 
             return true;
         }
@@ -577,7 +490,6 @@ public:
 
 private:
     RimEclipseCase*               m_currentReservoir;
-    RigEclipseResultAddress       m_currentEclResultAddress;
     QString                       m_currentPropertyName;
     std::vector<size_t>           m_requestedTimesteps;
     RiaDefines::PorosityModelType m_porosityModelEnum;

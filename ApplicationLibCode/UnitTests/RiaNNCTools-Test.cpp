@@ -29,6 +29,7 @@
 
 #include "RimEclipseResultCase.h"
 
+#include <cmath>
 #include <memory>
 
 namespace
@@ -93,6 +94,30 @@ TEST( RiaNNCTools, ReportsConnectionsWithZeroBasedIjk )
     EXPECT_EQ( 2u, connection.cell2.i );
     EXPECT_EQ( 3u, connection.cell2.j );
     EXPECT_EQ( 4u, connection.cell2.k );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Time steps are added as needed and existing values are kept when the storage is requested again
+//--------------------------------------------------------------------------------------------------
+TEST( RiaNNCTools, GeneratedValuesForWritingGrowsTimeStepsAndKeepsValues )
+{
+    NncFixture fixture;
+
+    const size_t connectionCount = RiaNNCTools::connectionCount( fixture.caseData() );
+
+    std::vector<double>* step2 = RiaNNCTools::generatedValuesForWriting( fixture.caseData(), "NEWPROP", 2 );
+    ASSERT_NE( nullptr, step2 );
+    ASSERT_EQ( connectionCount, step2->size() );
+    EXPECT_EQ( HUGE_VAL, step2->front() );
+
+    step2->at( 0 ) = 42.0;
+
+    const std::vector<double>* again = RiaNNCTools::generatedValuesForWriting( fixture.caseData(), "NEWPROP", 2 );
+    EXPECT_DOUBLE_EQ( 42.0, again->at( 0 ) );
+
+    // The skipped time steps exist as well
+    const auto* step0 = RiaNNCTools::values( fixture.caseData(), RigNNCData::NNCResultType::NNC_GENERATED, "NEWPROP", 0 );
+    ASSERT_NE( nullptr, step0 );
 }
 
 //--------------------------------------------------------------------------------------------------

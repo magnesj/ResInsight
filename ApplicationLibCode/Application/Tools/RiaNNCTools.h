@@ -18,6 +18,7 @@
 
 #pragma once
 
+#include "RiaPorosityModel.h"
 #include "RigNNCData.h"
 
 #include <QString>
@@ -26,6 +27,7 @@
 #include <vector>
 
 class RigEclipseCaseData;
+class RimEclipseCase;
 
 //--------------------------------------------------------------------------------------------------
 /// One end of a non-neighbor connection. The ijk values are 0-based, and are 0 if the cell has no valid ijk.
@@ -71,4 +73,17 @@ public:
     // Values for one time step. The time step is ignored for static properties. Null if the property or time step does not exist.
     static const std::vector<double>*
         values( RigEclipseCaseData& caseData, RigNNCData::NNCResultType type, const QString& propertyName, size_t timeStep );
+
+    // Writing of generated properties. Call registerGeneratedProperty() once per property, obtain the storage for each time step
+    // with generatedValuesForWriting() and call completeWriting() when all values are written.
+
+    // Makes sure the property is available as cell results in the case. Returns false if the porosity model has no results.
+    static bool
+        registerGeneratedProperty( RimEclipseCase& eclipseCase, RiaDefines::PorosityModelType porosityModel, const QString& propertyName );
+
+    // Storage for one time step, one value per connection. Time steps are added as needed, and new values are set to HUGE_VAL.
+    static std::vector<double>* generatedValuesForWriting( RigEclipseCaseData& caseData, const QString& propertyName, size_t timeStep );
+
+    // Registers the property as input property on input cases and updates all views of the case
+    static void completeWriting( RimEclipseCase& eclipseCase, const QString& propertyName );
 };

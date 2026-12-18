@@ -222,62 +222,12 @@ grpc::Status RiaGrpcNNCPropertiesService::GetAvailableNNCProperties( grpc::Serve
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-static bool scalarResultExistsOrCreate( RigCaseCellResultsData* results, QString propertyName )
-{
-    RigEclipseResultAddress resAddr( RiaDefines::ResultCatType::GENERATED, propertyName );
-
-    if ( !results->ensureKnownResultLoaded( resAddr ) )
-    {
-        results->createResultEntry( resAddr, true );
-    }
-
-    std::vector<std::vector<double>>* scalarResultFrames = results->modifiableCellScalarResultTimesteps( resAddr );
-    size_t                            timeStepCount      = results->maxTimeStepCount();
-    scalarResultFrames->resize( timeStepCount );
-
-    return true;
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-static bool createIJKCellResults( RigCaseCellResultsData* results, QString propertyName )
-{
-    bool ok;
-    ok = scalarResultExistsOrCreate( results, QString( "%1IJK" ).arg( propertyName ) );
-    if ( !ok ) return false;
-    ok = scalarResultExistsOrCreate( results, QString( "%1I" ).arg( propertyName ) );
-    if ( !ok ) return false;
-    ok = scalarResultExistsOrCreate( results, QString( "%1J" ).arg( propertyName ) );
-    if ( !ok ) return false;
-    ok = scalarResultExistsOrCreate( results, QString( "%1K" ).arg( propertyName ) );
-
-    return ok;
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
 RiaNNCInputValuesStateHandler::RiaNNCInputValuesStateHandler( bool )
     : m_eclipseCase( nullptr )
     , m_streamedValueCount( 0u )
     , m_cellCount( 0u )
     , m_timeStep( 0u )
 {
-}
-
-std::vector<double>* getOrCreateConnectionScalarResultByName( RigNNCData* nncData, const QString propertyName, int timeStep )
-{
-    std::vector<double>* resultsToAdd = nncData->generatedConnectionScalarResultByName( propertyName, timeStep );
-    if ( resultsToAdd )
-    {
-        return resultsToAdd;
-    }
-    else
-    {
-        nncData->makeGeneratedConnectionScalarResult( propertyName, timeStep + 1 );
-        return nncData->generatedConnectionScalarResultByName( propertyName, timeStep );
-    }
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -290,36 +240,18 @@ grpc::Status RiaNNCInputValuesStateHandler::init( const NNCValuesInputRequest* r
 
     if ( m_eclipseCase && m_eclipseCase->eclipseCaseData() && m_eclipseCase->eclipseCaseData()->mainGrid() )
     {
-        auto caseData        = m_eclipseCase->eclipseCaseData();
-        auto m_porosityModel = static_cast<RiaDefines::PorosityModelType>( request->porosity_model() );
-        m_timeStep           = request->time_step();
-        m_propertyName       = QString::fromStdString( request->property_name() );
+        auto caseData      = m_eclipseCase->eclipseCaseData();
+        auto porosityModel = static_cast<RiaDefines::PorosityModelType>( request->porosity_model() );
+        m_timeStep         = request->time_step();
+        m_propertyName     = QString::fromStdString( request->property_name() );
 
-        RigNNCData* nncData = m_eclipseCase->eclipseCaseData()->mainGrid()->nncData();
-        std::vector<double>* resultsToAdd = getOrCreateConnectionScalarResultByName( nncData, m_propertyName, m_timeStep );
-        if ( !resultsToAdd )
-        {
-            return grpc::Status( grpc::NOT_FOUND, "No results for scalar results found." );
-        }
-
-        if ( !m_eclipseCase->results( m_porosityModel ) )
+        if ( !RiaNNCTools::registerGeneratedProperty( *m_eclipseCase, porosityModel, m_propertyName ) )
         {
             return grpc::Status( grpc::NOT_FOUND, "No results for porosity model." );
         }
 
-        bool ok = createIJKCellResults( m_eclipseCase->results( m_porosityModel ), m_propertyName );
-        if ( !ok )
-        {
-            return grpc::Status( grpc::NOT_FOUND, "Could not find the property results." );
-        }
-
-        RigEclipseResultAddress resAddr( QString( "%1IJK" ).arg( m_propertyName ) );
-        m_eclipseCase->results( m_porosityModel )->ensureKnownResultLoaded( resAddr );
-        nncData->setEclResultAddress( m_propertyName, resAddr );
-
-        m_cellCount = caseData->mainGrid()->nncData()->allConnections().size();
-
-        resultsToAdd->resize( m_cellCount, HUGE_VAL );
+        RiaNNCTools::generatedValuesForWriting( *caseData, m_propertyName, m_timeStep );
+        m_cellCount = RiaNNCTools::connectionCount( *caseData );
 
         return Status::OK;
     }
@@ -397,33 +329,7 @@ void RiaNNCInputValuesStateHandler::finish()
 {
     if ( m_eclipseCase != nullptr )
     {
-        // Create a new input property if we have an input reservoir
-        RimEclipseInputCase* inputRes = dynamic_cast<RimEclipseInputCase*>( m_eclipseCase );
-        if ( inputRes )
-        {
-            RimEclipseInputProperty* inputProperty =
-                inputRes->inputPropertyCollection()->findInputProperty( m_propertyName );
-            if ( !inputProperty )
-            {
-                inputProperty                 = new RimEclipseInputProperty;
-                inputProperty->resultName     = m_propertyName;
-                inputProperty->eclipseKeyword = "";
-                inputProperty->fileName       = QString( "" );
-                inputRes->inputPropertyCollection()->addItem( inputProperty );
-            }
-            inputProperty->resolvedState = RimEclipseInputProperty::RESOLVED_NOT_SAVED;
-        }
-
-        for ( RimEclipseView* view : m_eclipseCase->reservoirViews() )
-        {
-            // As new result might have been introduced, update all editors connected
-            view->cellResult()->updateConnectedEditors();
-
-            // It is usually not needed to create new display model, but if any derived geometry based on
-            // generated data (from Octave) a full display model rebuild is required
-            view->scheduleCreateDisplayModelAndRedraw();
-            view->intersectionCollection()->scheduleCreateDisplayModelAndRedraw2dIntersectionViews();
-        }
+        RiaNNCTools::completeWriting( *m_eclipseCase, m_propertyName );
     }
 }
 
