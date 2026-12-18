@@ -31,16 +31,9 @@
 #include "RigActiveCellInfo.h"
 #include "RigCaseCellResultsData.h"
 #include "RigEclipseCaseData.h"
-#include "RigEclipseResultInfo.h"
-#include "RigMainGrid.h"
-#include "RigTypeSafeIndex.h"
 
 #include "RimEclipseCase.h"
-#include "RimGeoMechCase.h"
-#include "RimGeoMechView.h"
-#include "RimReservoirCellResultsStorage.h"
 
-#include "RimGeoMechResultDefinition.h"
 #include "Riu3dSelectionManager.h"
 #include "RiuMainWindow.h"
 #include "RiuProcessMonitor.h"

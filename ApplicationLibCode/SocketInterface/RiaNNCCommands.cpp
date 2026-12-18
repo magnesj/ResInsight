@@ -24,24 +24,10 @@
 #include "RiaSocketServer.h"
 #include "RiaSocketTools.h"
 
-#include "RigActiveCellInfo.h"
-#include "RigCaseCellResultsData.h"
 #include "RigEclipseCaseData.h"
-#include "RigMainGrid.h"
 #include "RigNNCData.h"
 
-#include "Rim3dOverlayInfoConfig.h"
-#include "RimCellEdgeColors.h"
 #include "RimEclipseCase.h"
-#include "RimEclipseCellColors.h"
-#include "RimEclipseInputCase.h"
-#include "RimEclipseInputProperty.h"
-#include "RimEclipseInputPropertyCollection.h"
-#include "RimEclipsePropertyFilterCollection.h"
-#include "RimEclipseView.h"
-#include "RimIntersectionCollection.h"
-#include "RimReservoirCellResultsStorage.h"
-#include "RimSimWellInViewCollection.h"
 
 #include "cafAssert.h"
 

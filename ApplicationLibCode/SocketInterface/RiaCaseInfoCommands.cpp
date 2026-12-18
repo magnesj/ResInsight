@@ -26,31 +26,13 @@
 #include "RiaSocketServer.h"
 #include "RiaSocketTools.h"
 
-#include "RigActiveCellInfo.h"
-#include "RigCaseCellResultsData.h"
 #include "RigEclipseCaseData.h"
-#include "RigFemPart.h"
-#include "RigFemPartCollection.h"
-#include "RigFemPartGrid.h"
-#include "RigGeoMechCaseData.h"
-#include "RigMainGrid.h"
 
-#include "Rim3dOverlayInfoConfig.h"
-#include "RimCellEdgeColors.h"
 #include "RimEclipseCase.h"
-#include "RimEclipseCellColors.h"
-#include "RimEclipsePropertyFilterCollection.h"
-#include "RimEclipseView.h"
-#include "RimGeoMechCase.h"
-#include "RimGeoMechView.h"
-#include "RimReservoirCellResultsStorage.h"
-#include "RimSimWellInViewCollection.h"
 
 #include "Riu3dSelectionManager.h"
 
 #include <QTcpSocket>
-
-#include "RimGeoMechResultDefinition.h"
 
 #include "cafAssert.h"
 #include <array>
