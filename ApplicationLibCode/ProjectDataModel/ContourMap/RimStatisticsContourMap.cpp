@@ -304,9 +304,9 @@ RimStatisticsContourMap::RimStatisticsContourMap()
     m_cacheMapSize.uiCapability()->setUiHidden( true );
 
     // Obsolete built-in formation filter, replaced by ensemble data filters (see #14710).
-    CAF_PDM_InitObsoleteField( &m_enableFormationFilter_OBSOLETE, "EnableFormationFilter", false, "unknown" );
+    CAF_PDM_InitObsoleteField( &m_enableFormationFilter_OBSOLETE, "EnableFormationFilter", false, "2026.09" );
 
-    CAF_PDM_InitObsoleteFieldNoDefault( &m_selectedFormations_OBSOLETE, "Formations", "unknown" );
+    CAF_PDM_InitObsoleteFieldNoDefault( &m_selectedFormations_OBSOLETE, "Formations", "2026.09" );
 
     setDeletable( true );
 }

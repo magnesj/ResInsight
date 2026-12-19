@@ -108,7 +108,7 @@ RimSummaryCurve::RimSummaryCurve()
 
     m_xValuesSummaryAddress = new RimSummaryAddress;
 
-    CAF_PDM_InitObsoleteFieldNoDefault( &m_plotAxis_OBSOLETE, "PlotAxis", "unknown" );
+    CAF_PDM_InitObsoleteFieldNoDefault( &m_plotAxis_OBSOLETE, "PlotAxis", "2021.01" );
 
     CAF_PDM_InitFieldNoDefault( &m_yPlotAxisProperties, "Axis", "Axis" );
     CAF_PDM_InitFieldNoDefault( &m_xPlotAxisProperties, "XAxis", "Axis" );

@@ -66,35 +66,35 @@ RimPlotCurve::RimPlotCurve()
     CAF_PDM_InitFieldNoDefault( &m_legendEntryText, "LegendDescription", "Legend Name" );
     m_legendEntryText.uiCapability()->setUiHidden( true );
 
-    CAF_PDM_InitObsoleteField( &m_isUsingAutoName_OBSOLETE, "AutoName", false, "unknown" );
+    CAF_PDM_InitObsoleteField( &m_isUsingAutoName_OBSOLETE, "AutoName", false, "2022.06" );
 
     CAF_PDM_InitField( &m_showLegend, "ShowLegend", true, "Contribute To Legend" );
     CAF_PDM_InitField( &m_showErrorBars, "ShowErrorBars", true, "Show Error Bars" );
 
     // Obsolete field: appearance configuration is moved to RimPlotCurveAppearance
-    CAF_PDM_InitObsoleteField( &m_curveColor_OBSOLETE, "Color", RiaColorTools::textColor3f(), "unknown" );
+    CAF_PDM_InitObsoleteField( &m_curveColor_OBSOLETE, "Color", RiaColorTools::textColor3f(), "2021.06" );
 
-    CAF_PDM_InitObsoleteField( &m_fillColor_OBSOLETE, "FillColor", cvf::Color3f( -1.0, -1.0, -1.0 ), "unknown" );
+    CAF_PDM_InitObsoleteField( &m_fillColor_OBSOLETE, "FillColor", cvf::Color3f( -1.0, -1.0, -1.0 ), "2021.06" );
 
-    CAF_PDM_InitObsoleteField( &m_curveThickness_OBSOLETE, "Thickness", 1, "unknown" );
+    CAF_PDM_InitObsoleteField( &m_curveThickness_OBSOLETE, "Thickness", 1, "2021.06" );
 
-    CAF_PDM_InitObsoleteFieldNoDefault( &m_curveInterpolation_OBSOLETE, "CurveInterpolation", "unknown" );
+    CAF_PDM_InitObsoleteFieldNoDefault( &m_curveInterpolation_OBSOLETE, "CurveInterpolation", "2021.06" );
 
-    CAF_PDM_InitObsoleteFieldNoDefault( &m_lineStyle_OBSOLETE, "LineStyle", "unknown" );
+    CAF_PDM_InitObsoleteFieldNoDefault( &m_lineStyle_OBSOLETE, "LineStyle", "2021.06" );
 
-    CAF_PDM_InitObsoleteFieldNoDefault( &m_fillStyle_OBSOLETE, "FillStyle", "unknown" );
+    CAF_PDM_InitObsoleteFieldNoDefault( &m_fillStyle_OBSOLETE, "FillStyle", "2021.06" );
 
-    CAF_PDM_InitObsoleteFieldNoDefault( &m_pointSymbol_OBSOLETE, "PointSymbol", "unknown" );
+    CAF_PDM_InitObsoleteFieldNoDefault( &m_pointSymbol_OBSOLETE, "PointSymbol", "2021.06" );
 
-    CAF_PDM_InitObsoleteField( &m_symbolEdgeColor_OBSOLETE, "SymbolEdgeColor", RiaColorTools::textColor3f(), "unknown" );
+    CAF_PDM_InitObsoleteField( &m_symbolEdgeColor_OBSOLETE, "SymbolEdgeColor", RiaColorTools::textColor3f(), "2021.06" );
 
-    CAF_PDM_InitObsoleteField( &m_symbolSkipPixelDistance_OBSOLETE, "SymbolSkipPxDist", 0.0f, "unknown" );
+    CAF_PDM_InitObsoleteField( &m_symbolSkipPixelDistance_OBSOLETE, "SymbolSkipPxDist", 0.0f, "2021.06" );
 
-    CAF_PDM_InitObsoleteFieldNoDefault( &m_symbolLabel_OBSOLETE, "SymbolLabel", "unknown" );
+    CAF_PDM_InitObsoleteFieldNoDefault( &m_symbolLabel_OBSOLETE, "SymbolLabel", "2021.06" );
 
-    CAF_PDM_InitObsoleteField( &m_symbolSize_OBSOLETE, "SymbolSize", 6, "unknown" );
+    CAF_PDM_InitObsoleteField( &m_symbolSize_OBSOLETE, "SymbolSize", 6, "2021.06" );
 
-    CAF_PDM_InitObsoleteFieldNoDefault( &m_symbolLabelPosition_OBSOLETE, "SymbolLabelPosition", "unknown" );
+    CAF_PDM_InitObsoleteFieldNoDefault( &m_symbolLabelPosition_OBSOLETE, "SymbolLabelPosition", "2021.06" );
 
     CAF_PDM_InitFieldNoDefault( &m_curveAppearance, "PlotCurveAppearance", "PlotCurveAppearance" );
     m_curveAppearance = new RimPlotCurveAppearance;

@@ -89,7 +89,7 @@ RimWellPathTarget::RimWellPathTarget()
     CAF_PDM_InitScriptableField( &m_estimatedInclinationDeg, "EstimatedInclination", 0.0, "Est Inc(deg)" );
     m_estimatedInclinationDeg.uiCapability()->setUiReadOnly( true );
 
-    CAF_PDM_InitObsoleteFieldNoDefault( &m_targetType_OBSOLETE, "TargetType", "unknown" );
+    CAF_PDM_InitObsoleteFieldNoDefault( &m_targetType_OBSOLETE, "TargetType", "2021.10" );
 
     CAF_PDM_InitObsoleteField( &m_hasTangentConstraintUiField_OBSOLETE, "HasTangentConstraint", false, "unknown" );
 }

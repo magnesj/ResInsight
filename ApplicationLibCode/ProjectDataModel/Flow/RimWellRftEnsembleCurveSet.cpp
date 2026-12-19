@@ -61,9 +61,9 @@ RimWellRftEnsembleCurveSet::RimWellRftEnsembleCurveSet()
     CAF_PDM_InitObsoleteField( &m_ensembleColorMode_OBSOLETE,
                                "ColorMode",
                                RimEnsembleCurveSetColorManager::ColorModeEnum( RimEnsembleCurveSetColorManager::ColorMode::SINGLE_COLOR ),
-                               "unknown" );
+                               "2025.04" );
 
-    CAF_PDM_InitObsoleteField( &m_ensembleParameter_OBSOLETE, "EnsembleParameter", QString( "" ), "unknown" );
+    CAF_PDM_InitObsoleteField( &m_ensembleParameter_OBSOLETE, "EnsembleParameter", QString( "" ), "2025.04" );
 }
 
 //--------------------------------------------------------------------------------------------------
