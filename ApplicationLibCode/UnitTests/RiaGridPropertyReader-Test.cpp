@@ -78,7 +78,10 @@ public:
         size_t              count = 0;
         while ( ( count = reader.read( chunk.data(), chunkSize ) ) > 0 )
         {
-            values.insert( values.end(), chunk.begin(), chunk.begin() + count );
+            for ( size_t i = 0; i < count; i++ )
+            {
+                values.push_back( chunk[i] );
+            }
         }
         return values;
     }
