@@ -21,15 +21,16 @@
 id = "command-file-interface"
 title = "The command file interface (--commandFile and Run Command File)"
 replacement = "Use the Python interface (rips) to script ResInsight."
-deprecated_in = "2026.11"
-remove_in = "2027.01"
+deprecated_in = "2027.01"
+remove_in = "2027.03"
 issue = 15403
 
 [[deprecation]]
 id = "commands-grpc-service"
 title = "The legacy gRPC Commands service (Commands.proto)"
 replacement = "Use the scriptable object methods in the Python interface (rips) instead of the legacy commands."
-deprecated_in = "2026.11"
+deprecated_in = "2027.01"
+remove_in = "2027.03"
 issue = 15403
 # Several rips functions (for example Project.open) still use the service without a replacement.
 notify_clients = false
@@ -39,3 +40,4 @@ id = "set-window-size-commands"
 title = "Setting window size with commands (setMainWindowSize, setPlotWindowSize)"
 replacement = "Set the image size directly in the snapshot methods."
 deprecated_in = "2026.09"
+remove_in = "2027.03"
