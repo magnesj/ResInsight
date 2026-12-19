@@ -121,13 +121,21 @@ class Registry:
 
 
 def _is_deprecation_warn(node: ast.AST) -> TypeGuard[ast.Call]:
-    return (
-        isinstance(node, ast.Call)
-        and ast.unparse(node.func) in ("warnings.warn", "warn")
-        and any(
-            ast.unparse(a) == "DeprecationWarning"
-            for a in node.args[1:] + [k.value for k in node.keywords]
-        )
+    if not isinstance(node, ast.Call):
+        return False
+    if ast.unparse(node.func) in ("warn_deprecated", "deprecation.warn_deprecated"):
+        return True
+    return ast.unparse(node.func) in ("warnings.warn", "warn") and any(
+        ast.unparse(a) == "DeprecationWarning"
+        for a in node.args[1:] + [k.value for k in node.keywords]
+    )
+
+
+def _has_deprecated_decorator(func: ast.FunctionDef) -> bool:
+    return any(
+        isinstance(d, ast.Call)
+        and ast.unparse(d.func) in ("deprecated", "deprecation.deprecated")
+        for d in func.decorator_list
     )
 
 
@@ -176,7 +184,8 @@ def build_registry() -> Registry:
         )
 
     registry = Registry()
-    sources = sorted(RIPS.glob("*.py")) + [GENERATED_CLASSES]
+    sources = [p for p in sorted(RIPS.glob("*.py")) if p.name != "deprecation.py"]
+    sources.append(GENERATED_CLASSES)
     for path in sources:
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         for func in ast.walk(tree):
@@ -186,6 +195,17 @@ def build_registry() -> Registry:
             location = f"{path.relative_to(HERE).as_posix()}:{func.lineno}"
             warnings_found = _find_warnings(func.body)
             whole_function = False
+            if _has_deprecated_decorator(func):
+                registry.deprecations.append(
+                    Deprecation(
+                        func.name,
+                        "marked with @deprecated",
+                        location,
+                        signature,
+                        whole_function=True,
+                    )
+                )
+                whole_function = True
             for warn, guard in warnings_found:
                 deprecation = Deprecation(
                     func.name, _warn_message(warn), location, signature

@@ -15,6 +15,7 @@ import Commands_pb2
 import Commands_pb2_grpc
 
 from .exception import RipsError
+from .deprecation import warn_from_server_metadata
 
 from typing import Any, Callable, TypeVar, Union, List, Optional, Type
 from typing_extensions import ParamSpec
@@ -126,6 +127,7 @@ class PdmObjectBase:
             value = value.replace(";;", "\n")
             if key == "warning":
                 self.__warnings.append(value)
+        warn_from_server_metadata(call.trailing_metadata())
 
         return response
 

@@ -277,20 +277,16 @@ RimSummaryPlot::RimSummaryPlot()
     setPlotInfoLabel( "Filters Active" );
 
     // Obsolete axis fields
-    CAF_PDM_InitFieldNoDefault( &m_leftYAxisProperties_OBSOLETE, "LeftYAxisProperties", "Left Y Axis" );
-    m_leftYAxisProperties_OBSOLETE.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteFieldNoDefault( &m_leftYAxisProperties_OBSOLETE, "LeftYAxisProperties", "unknown" );
     m_leftYAxisProperties_OBSOLETE = new RimPlotAxisProperties;
 
-    CAF_PDM_InitFieldNoDefault( &m_rightYAxisProperties_OBSOLETE, "RightYAxisProperties", "Right Y Axis" );
-    m_rightYAxisProperties_OBSOLETE.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteFieldNoDefault( &m_rightYAxisProperties_OBSOLETE, "RightYAxisProperties", "unknown" );
     m_rightYAxisProperties_OBSOLETE = new RimPlotAxisProperties;
 
-    CAF_PDM_InitFieldNoDefault( &m_bottomAxisProperties_OBSOLETE, "BottomAxisProperties", "Bottom X Axis" );
-    m_bottomAxisProperties_OBSOLETE.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteFieldNoDefault( &m_bottomAxisProperties_OBSOLETE, "BottomAxisProperties", "unknown" );
     m_bottomAxisProperties_OBSOLETE = new RimPlotAxisProperties;
 
-    CAF_PDM_InitFieldNoDefault( &m_timeAxisProperties_OBSOLETE, "TimeAxisProperties", "Time Axis" );
-    m_timeAxisProperties_OBSOLETE.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteFieldNoDefault( &m_timeAxisProperties_OBSOLETE, "TimeAxisProperties", "unknown" );
     m_timeAxisProperties_OBSOLETE = new RimSummaryTimeAxisProperties;
 
     ensureRequiredAxisObjectsForCurves();

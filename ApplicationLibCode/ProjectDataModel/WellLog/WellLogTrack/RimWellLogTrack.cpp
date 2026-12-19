@@ -170,10 +170,8 @@ RimWellLogTrack::RimWellLogTrack()
     m_propertyAxisSettings.uiCapability()->setUiTreeChildrenHidden( true );
 
     // OBSOLETE property axis fields - kept for migration from older project files
-    CAF_PDM_InitField( &m_visiblePropertyValueRangeMin_OBSOLETE, "VisibleXRangeMin", RI_LOGPLOTTRACK_MINX_DEFAULT, "Min" );
-    m_visiblePropertyValueRangeMin_OBSOLETE.xmlCapability()->setIOWritable( false );
-    CAF_PDM_InitField( &m_visiblePropertyValueRangeMax_OBSOLETE, "VisibleXRangeMax", RI_LOGPLOTTRACK_MAXX_DEFAULT, "Max" );
-    m_visiblePropertyValueRangeMax_OBSOLETE.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteField( &m_visiblePropertyValueRangeMin_OBSOLETE, "VisibleXRangeMin", RI_LOGPLOTTRACK_MINX_DEFAULT, "unknown" );
+    CAF_PDM_InitObsoleteField( &m_visiblePropertyValueRangeMax_OBSOLETE, "VisibleXRangeMax", RI_LOGPLOTTRACK_MAXX_DEFAULT, "unknown" );
 
     CAF_PDM_InitField( &m_visibleDepthRangeMin, "VisibleYRangeMin", RI_LOGPLOTTRACK_MINX_DEFAULT, "Min" );
     CAF_PDM_InitField( &m_visibleDepthRangeMax, "VisibleYRangeMax", RI_LOGPLOTTRACK_MAXX_DEFAULT, "Max" );
@@ -182,27 +180,18 @@ RimWellLogTrack::RimWellLogTrack()
     m_visibleDepthRangeMax.uiCapability()->setUiHidden( true );
     m_visibleDepthRangeMax.xmlCapability()->disableIO();
 
-    CAF_PDM_InitField( &m_isAutoScalePropertyValuesEnabled_OBSOLETE, "AutoScaleX", true, "Auto Scale" );
-    m_isAutoScalePropertyValuesEnabled_OBSOLETE.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteField( &m_isAutoScalePropertyValuesEnabled_OBSOLETE, "AutoScaleX", true, "unknown" );
 
-    CAF_PDM_InitField( &m_isPropertyLogarithmicScaleEnabled_OBSOLETE, "LogarithmicScaleX", false, "Logarithmic Scale" );
-    m_isPropertyLogarithmicScaleEnabled_OBSOLETE.xmlCapability()->setIOWritable( false );
-    CAF_PDM_InitField( &m_invertPropertyValueAxis_OBSOLETE, "InvertPropertyValueAxis", false, "Invert Axis Range" );
-    m_invertPropertyValueAxis_OBSOLETE.xmlCapability()->setIOWritable( false );
-    CAF_PDM_InitField( &m_isPropertyAxisEnabled_OBSOLETE, "IsPropertyAxisEnabled", true, "Show Axis" );
-    m_isPropertyAxisEnabled_OBSOLETE.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteField( &m_isPropertyLogarithmicScaleEnabled_OBSOLETE, "LogarithmicScaleX", false, "unknown" );
+    CAF_PDM_InitObsoleteField( &m_invertPropertyValueAxis_OBSOLETE, "InvertPropertyValueAxis", false, "unknown" );
+    CAF_PDM_InitObsoleteField( &m_isPropertyAxisEnabled_OBSOLETE, "IsPropertyAxisEnabled", true, "unknown" );
 
-    CAF_PDM_InitFieldNoDefault( &m_propertyValueAxisGridVisibility_OBSOLETE, "ShowXGridLines", "Show Grid Lines" );
-    m_propertyValueAxisGridVisibility_OBSOLETE.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteFieldNoDefault( &m_propertyValueAxisGridVisibility_OBSOLETE, "ShowXGridLines", "unknown" );
 
-    CAF_PDM_InitField( &m_explicitTickIntervalsPropertyValueAxis_OBSOLETE, "ExplicitTickIntervals", false, "Manually Set Tick Intervals" );
-    m_explicitTickIntervalsPropertyValueAxis_OBSOLETE.xmlCapability()->setIOWritable( false );
-    CAF_PDM_InitField( &m_propertyAxisMinAndMaxTicksOnly_OBSOLETE, "MinAndMaxTicksOnly", false, "Show Ticks at Min and Max" );
-    m_propertyAxisMinAndMaxTicksOnly_OBSOLETE.xmlCapability()->setIOWritable( false );
-    CAF_PDM_InitField( &m_majorTickIntervalPropertyAxis_OBSOLETE, "MajorTickIntervals", 0.0, "Major Tick Interval" );
-    m_majorTickIntervalPropertyAxis_OBSOLETE.xmlCapability()->setIOWritable( false );
-    CAF_PDM_InitField( &m_minorTickIntervalPropertyAxis_OBSOLETE, "MinorTickIntervals", 0.0, "Minor Tick Interval" );
-    m_minorTickIntervalPropertyAxis_OBSOLETE.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteField( &m_explicitTickIntervalsPropertyValueAxis_OBSOLETE, "ExplicitTickIntervals", false, "unknown" );
+    CAF_PDM_InitObsoleteField( &m_propertyAxisMinAndMaxTicksOnly_OBSOLETE, "MinAndMaxTicksOnly", false, "unknown" );
+    CAF_PDM_InitObsoleteField( &m_majorTickIntervalPropertyAxis_OBSOLETE, "MajorTickIntervals", 0.0, "unknown" );
+    CAF_PDM_InitObsoleteField( &m_minorTickIntervalPropertyAxis_OBSOLETE, "MinorTickIntervals", 0.0, "unknown" );
 
     CAF_PDM_InitFieldNoDefault( &m_axisFontSize, "AxisFontSize", "Axis Font Size" );
 
@@ -212,24 +201,18 @@ RimWellLogTrack::RimWellLogTrack()
     m_regionAnnotationSettings.uiCapability()->setUiTreeChildrenHidden( true );
 
     // OBSOLETE region annotation fields
-    CAF_PDM_InitFieldNoDefault( &m_regionAnnotationType_OBSOLETE, "AnnotationType", "Region Annotations" );
-    m_regionAnnotationType_OBSOLETE.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteFieldNoDefault( &m_regionAnnotationType_OBSOLETE, "AnnotationType", "unknown" );
 
-    CAF_PDM_InitFieldNoDefault( &m_regionAnnotationDisplay_OBSOLETE, "RegionDisplay", "Region Display" );
-    m_regionAnnotationDisplay_OBSOLETE.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteFieldNoDefault( &m_regionAnnotationDisplay_OBSOLETE, "RegionDisplay", "unknown" );
 
-    CAF_PDM_InitFieldNoDefault( &m_colorShadingLegend_OBSOLETE, "ColorShadingLegend", "Colors" );
-    m_colorShadingLegend_OBSOLETE.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteFieldNoDefault( &m_colorShadingLegend_OBSOLETE, "ColorShadingLegend", "unknown" );
 
-    CAF_PDM_InitField( &m_colorShadingTransparency_OBSOLETE, "ColorShadingTransparency", 50, "Color Transparency" );
-    m_colorShadingTransparency_OBSOLETE.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteField( &m_colorShadingTransparency_OBSOLETE, "ColorShadingTransparency", 50, "unknown" );
 
-    CAF_PDM_InitField( &m_showRegionLabels_OBSOLETE, "ShowFormationLabels", true, "Show Labels" );
-    m_showRegionLabels_OBSOLETE.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteField( &m_showRegionLabels_OBSOLETE, "ShowFormationLabels", true, "unknown" );
 
     caf::FontTools::RelativeSizeEnum regionLabelFontSizeDefault = caf::FontTools::RelativeSize::Small;
-    CAF_PDM_InitField( &m_regionLabelFontSize_OBSOLETE, "RegionLabelFontSize", regionLabelFontSizeDefault, "Font Size" );
-    m_regionLabelFontSize_OBSOLETE.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteField( &m_regionLabelFontSize_OBSOLETE, "RegionLabelFontSize", regionLabelFontSizeDefault, "unknown" );
 
     // Formation settings
     CAF_PDM_InitFieldNoDefault( &m_formationSettings, "FormationSettings", "" );
@@ -237,35 +220,25 @@ RimWellLogTrack::RimWellLogTrack()
     m_formationSettings.uiCapability()->setUiTreeChildrenHidden( true );
 
     // OBSOLETE formation fields
-    CAF_PDM_InitFieldNoDefault( &m_formationSource_OBSOLETE, "FormationSource", "Source" );
-    m_formationSource_OBSOLETE.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteFieldNoDefault( &m_formationSource_OBSOLETE, "FormationSource", "unknown" );
 
-    CAF_PDM_InitFieldNoDefault( &m_formationTrajectoryType_OBSOLETE, "FormationTrajectoryType", "Trajectory" );
-    m_formationTrajectoryType_OBSOLETE.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteFieldNoDefault( &m_formationTrajectoryType_OBSOLETE, "FormationTrajectoryType", "unknown" );
 
-    CAF_PDM_InitFieldNoDefault( &m_formationWellPathForSourceCase_OBSOLETE, "FormationWellPath", "Well Path" );
-    m_formationWellPathForSourceCase_OBSOLETE.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteFieldNoDefault( &m_formationWellPathForSourceCase_OBSOLETE, "FormationWellPath", "unknown" );
 
-    CAF_PDM_InitFieldNoDefault( &m_formationWellPathForSourceWellPath_OBSOLETE, "FormationWellPathForSourceWellPath", "Well Path" );
-    m_formationWellPathForSourceWellPath_OBSOLETE.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteFieldNoDefault( &m_formationWellPathForSourceWellPath_OBSOLETE, "FormationWellPathForSourceWellPath", "unknown" );
 
-    CAF_PDM_InitField( &m_formationSimWellName_OBSOLETE, "FormationSimulationWellName", QString( "None" ), "Simulation Well" );
-    m_formationSimWellName_OBSOLETE.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteField( &m_formationSimWellName_OBSOLETE, "FormationSimulationWellName", QString( "None" ), "unknown" );
 
-    CAF_PDM_InitField( &m_formationBranchIndex_OBSOLETE, "FormationBranchIndex", 0, " " );
-    m_formationBranchIndex_OBSOLETE.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteField( &m_formationBranchIndex_OBSOLETE, "FormationBranchIndex", 0, "unknown" );
 
-    CAF_PDM_InitField( &m_formationBranchDetection_OBSOLETE, "FormationBranchDetection", true, "Branch Detection" );
-    m_formationBranchDetection_OBSOLETE.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteField( &m_formationBranchDetection_OBSOLETE, "FormationBranchDetection", true, "unknown" );
 
-    CAF_PDM_InitFieldNoDefault( &m_formationCase_OBSOLETE, "FormationCase", "Formation Case" );
-    m_formationCase_OBSOLETE.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteFieldNoDefault( &m_formationCase_OBSOLETE, "FormationCase", "unknown" );
 
-    CAF_PDM_InitFieldNoDefault( &m_formationLevel_OBSOLETE, "FormationLevel", "Well Pick Filter" );
-    m_formationLevel_OBSOLETE.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteFieldNoDefault( &m_formationLevel_OBSOLETE, "FormationLevel", "unknown" );
 
-    CAF_PDM_InitField( &m_showformationFluids_OBSOLETE, "ShowFormationFluids", false, "Show Fluids" );
-    m_showformationFluids_OBSOLETE.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteField( &m_showformationFluids_OBSOLETE, "ShowFormationFluids", false, "unknown" );
 
     // Well path attribute settings
     CAF_PDM_InitFieldNoDefault( &m_wellPathAttributeSettings, "WellPathAttributeSettings", "" );
@@ -273,35 +246,25 @@ RimWellLogTrack::RimWellLogTrack()
     m_wellPathAttributeSettings.uiCapability()->setUiTreeChildrenHidden( true );
 
     // OBSOLETE well path attribute fields
-    CAF_PDM_InitField( &m_showWellPathAttributes_OBSOLETE, "ShowWellPathAttributes", false, "Show Well Attributes" );
-    m_showWellPathAttributes_OBSOLETE.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteField( &m_showWellPathAttributes_OBSOLETE, "ShowWellPathAttributes", false, "unknown" );
 
-    CAF_PDM_InitField( &m_wellPathAttributesInLegend_OBSOLETE, "WellPathAttributesInLegend", true, "Attributes in Legend" );
-    m_wellPathAttributesInLegend_OBSOLETE.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteField( &m_wellPathAttributesInLegend_OBSOLETE, "WellPathAttributesInLegend", true, "unknown" );
 
-    CAF_PDM_InitField( &m_showWellPathCompletions_OBSOLETE, "ShowWellPathCompletions", true, "Show Well Completions" );
-    m_showWellPathCompletions_OBSOLETE.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteField( &m_showWellPathCompletions_OBSOLETE, "ShowWellPathCompletions", true, "unknown" );
 
-    CAF_PDM_InitField( &m_wellPathCompletionsInLegend_OBSOLETE, "WellPathCompletionsInLegend", true, "Completions in Legend" );
-    m_wellPathCompletionsInLegend_OBSOLETE.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteField( &m_wellPathCompletionsInLegend_OBSOLETE, "WellPathCompletionsInLegend", true, "unknown" );
 
-    CAF_PDM_InitField( &m_showWellPathComponentsBothSides_OBSOLETE, "ShowWellPathAttrBothSides", true, "Show Both Sides" );
-    m_showWellPathComponentsBothSides_OBSOLETE.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteField( &m_showWellPathComponentsBothSides_OBSOLETE, "ShowWellPathAttrBothSides", true, "unknown" );
 
-    CAF_PDM_InitField( &m_showWellPathComponentLabels_OBSOLETE, "ShowWellPathAttrLabels", false, "Show Labels" );
-    m_showWellPathComponentLabels_OBSOLETE.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteField( &m_showWellPathComponentLabels_OBSOLETE, "ShowWellPathAttrLabels", false, "unknown" );
 
-    CAF_PDM_InitFieldNoDefault( &m_wellPathComponentSource_OBSOLETE, "AttributesWellPathSource", "Well Path" );
-    m_wellPathComponentSource_OBSOLETE.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteFieldNoDefault( &m_wellPathComponentSource_OBSOLETE, "AttributesWellPathSource", "unknown" );
 
-    CAF_PDM_InitFieldNoDefault( &m_wellPathAttributeCollection_OBSOLETE, "AttributesCollection", "Well Attributes" );
-    m_wellPathAttributeCollection_OBSOLETE.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteFieldNoDefault( &m_wellPathAttributeCollection_OBSOLETE, "AttributesCollection", "unknown" );
 
-    CAF_PDM_InitField( &m_overburdenHeight_OBSOLETE, "OverburdenHeight", 0.0, "Overburden Height" );
-    m_overburdenHeight_OBSOLETE.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteField( &m_overburdenHeight_OBSOLETE, "OverburdenHeight", 0.0, "unknown" );
 
-    CAF_PDM_InitField( &m_underburdenHeight_OBSOLETE, "UnderburdenHeight", 0.0, "Underburden Height" );
-    m_underburdenHeight_OBSOLETE.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteField( &m_underburdenHeight_OBSOLETE, "UnderburdenHeight", 0.0, "unknown" );
 
     CAF_PDM_InitField( &m_autoCheckStateBasedOnCurveData, "AutoCheckStateBasedOnCurveData", false, "Hide Track if No Curve Data" );
 

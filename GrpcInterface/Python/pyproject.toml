@@ -70,6 +70,7 @@ include = ["rips*"]
 rips = [
     "py.typed",
     "*.py",
+    "deprecations.toml",
     "generated/*.py",
     "PythonExamples/*.py",
     "tests/*.py",

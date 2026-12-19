@@ -89,13 +89,9 @@ RimWellPathTarget::RimWellPathTarget()
     CAF_PDM_InitScriptableField( &m_estimatedInclinationDeg, "EstimatedInclination", 0.0, "Est Inc(deg)" );
     m_estimatedInclinationDeg.uiCapability()->setUiReadOnly( true );
 
-    CAF_PDM_InitFieldNoDefault( &m_targetType_OBSOLETE, "TargetType", "Type" );
-    m_targetType_OBSOLETE.uiCapability()->setUiHidden( true );
-    m_targetType_OBSOLETE.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteFieldNoDefault( &m_targetType_OBSOLETE, "TargetType", "unknown" );
 
-    CAF_PDM_InitField( &m_hasTangentConstraintUiField_OBSOLETE, "HasTangentConstraint", false, "Dir" );
-    m_hasTangentConstraintUiField_OBSOLETE.xmlCapability()->setIOWritable( false );
-    m_hasTangentConstraintUiField_OBSOLETE.uiCapability()->setUiHidden( true );
+    CAF_PDM_InitObsoleteField( &m_hasTangentConstraintUiField_OBSOLETE, "HasTangentConstraint", false, "unknown" );
 }
 
 //--------------------------------------------------------------------------------------------------

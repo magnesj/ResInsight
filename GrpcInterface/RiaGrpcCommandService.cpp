@@ -18,6 +18,7 @@
 
 #include "RiaGrpcCommandService.h"
 
+#include "RiaDeprecation.h"
 #include "RiaGrpcCallbacks.h"
 #include "RiaOpenTelemetryManager.h"
 
@@ -96,8 +97,17 @@ grpc::Status RiaGrpcCommandService::Execute( grpc::ServerContext* context, const
                 telemetryAttributes["command.type"] = "standard";
             }
 
-            // Execute command
-            caf::PdmScriptResponse response = commandHandle->execute();
+            // DEPRECATED(commands-grpc-service)
+            RiaDeprecation::warn( "commands-grpc-service" );
+
+            // Execute command. Deprecation warnings raised while executing are returned to the client.
+            RiaDeprecation::beginCollect();
+            caf::PdmScriptResponse response           = commandHandle->execute();
+            const auto             deprecationMessage = RiaDeprecation::endCollect();
+            for ( const auto& message : deprecationMessage )
+            {
+                context->AddTrailingMetadata( "deprecation", message.toStdString() );
+            }
 
             // Copy results and log based on status
             if ( response.status() == caf::PdmScriptResponse::COMMAND_ERROR )

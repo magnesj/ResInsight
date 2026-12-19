@@ -1,0 +1,18 @@
+name: Deprecations
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
+      - name: Check deprecation registry and obsolete fields
+        run: python scripts/check_deprecations.py

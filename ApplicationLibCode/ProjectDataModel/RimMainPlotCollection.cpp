@@ -126,8 +126,7 @@ RimMainPlotCollection::RimMainPlotCollection()
     m_vfpPlotCollection                   = new RimVfpPlotCollection();
     m_histogramMultiPlotCollection        = new RimHistogramMultiPlotCollection();
 
-    CAF_PDM_InitFieldNoDefault( &m_summaryPlotCollection_OBSOLETE, "SummaryPlotCollection", "Summary Plots" );
-    m_summaryPlotCollection_OBSOLETE.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteFieldNoDefault( &m_summaryPlotCollection_OBSOLETE, "SummaryPlotCollection", "unknown" );
     m_summaryPlotCollection_OBSOLETE = new RimSummaryPlotCollection();
 }
 

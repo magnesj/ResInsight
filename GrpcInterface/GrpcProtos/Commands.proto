@@ -7,6 +7,9 @@ import "PdmObject.proto";
 package rips;
 
 /*
+ * DEPRECATED(commands-grpc-service): The Commands service is deprecated and will be replaced by the generic PdmObject
+ * service (object methods). See GrpcInterface/Python/rips/deprecations.toml and docs/agents/deprecation.md.
+ *
  * The Commands service handles generic ResInsight RicfCommandObject-commands
  * The CommandParams is used to deduce command name from the chosen
  * oneof-message
