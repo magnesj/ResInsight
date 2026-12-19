@@ -142,9 +142,9 @@ TEST( RiaNNCTools, ListsPropertiesAndValuesByType )
 
     const size_t idx = fixture.addedConnectionIndex();
 
-    const auto* statics = RiaNNCTools::values( fixture.caseData(), RigNNCData::NNCResultType::NNC_STATIC, "MYTRAN", 0 );
-    ASSERT_NE( nullptr, statics );
-    EXPECT_DOUBLE_EQ( 1.5, statics->at( idx ) );
+    const auto* staticValues = RiaNNCTools::values( fixture.caseData(), RigNNCData::NNCResultType::NNC_STATIC, "MYTRAN", 0 );
+    ASSERT_NE( nullptr, staticValues );
+    EXPECT_DOUBLE_EQ( 1.5, staticValues->at( idx ) );
 
     const auto* step1 = RiaNNCTools::values( fixture.caseData(), RigNNCData::NNCResultType::NNC_DYNAMIC, "MYFLOW", 1 );
     ASSERT_NE( nullptr, step1 );

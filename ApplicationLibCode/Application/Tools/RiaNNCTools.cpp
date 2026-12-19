@@ -149,7 +149,7 @@ bool RiaNNCTools::registerGeneratedProperty( RimEclipseCase& eclipseCase, RiaDef
     RigCaseCellResultsData* results = eclipseCase.results( porosityModel );
     if ( !results ) return false;
 
-    for ( const QString& suffix : { "IJK", "I", "J", "K" } )
+    for ( const QString suffix : { "IJK", "I", "J", "K" } )
     {
         ensureScalarResultFrames( results, propertyName + suffix );
     }

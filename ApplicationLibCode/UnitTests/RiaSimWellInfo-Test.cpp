@@ -24,6 +24,7 @@
 
 #include "RigEclipseCaseData.h"
 #include "RigMainGrid.h"
+#include "Well/RigSimWellData.h"
 
 #include "RimEclipseResultCase.h"
 
