@@ -63,6 +63,9 @@ public: // Virtual
     /// Field used to toggle object on/off in UI-related uses of the object (ie checkbox in treeview)
     virtual caf::PdmFieldHandle* objectToggleField() { return nullptr; }
 
+    /// Field holding free text notes for the object
+    virtual caf::PdmFieldHandle* notesField() { return nullptr; }
+
     /// Tags shown next to the item in the tree view. Evaluated each time the tags are updated
     virtual std::vector<PdmUiTreeViewItemTag> treeItemTags() { return {}; }
 

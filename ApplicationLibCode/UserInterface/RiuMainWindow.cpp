@@ -65,6 +65,7 @@
 #include "RiuMenuBarBuildTools.h"
 #include "RiuMessagePanel.h"
 #include "RiuMohrsCirclePlot.h"
+#include "RiuNotesPanel.h"
 #include "RiuPlotMainWindow.h"
 #include "RiuProcessMonitor.h"
 #include "RiuProjectPropertyView.h"
@@ -152,6 +153,7 @@ RiuMainWindow::RiuMainWindow()
     , m_mohrsCirclePlot( nullptr )
     , m_holoLensToolBar( nullptr )
     , m_seismicHistogramPanel( nullptr )
+    , m_notesPanel( nullptr )
 {
     setUpCentralDockWidget();
     createActions();
@@ -288,6 +290,7 @@ void RiuMainWindow::initializeGuiNewProjectLoaded()
             updateUiFieldsFromActiveResult( firstSelectedObject );
             m_pdmUiPropertyView->showProperties( firstSelectedObject );
             m_seismicHistogramPanel->showHistogram( firstSelectedObject );
+            m_notesPanel->showNotesFor( RiuNotesPanel::objectForSelection( uiItems ) );
         }
     }
 }
@@ -307,6 +310,7 @@ void RiuMainWindow::cleanupGuiCaseClose()
     if ( m_pvtPlotPanel ) m_pvtPlotPanel->clearPlot();
     if ( m_mohrsCirclePlot ) m_mohrsCirclePlot->clearPlot();
     if ( m_seismicHistogramPanel ) m_seismicHistogramPanel->clearPlot();
+    if ( m_notesPanel ) m_notesPanel->showNotesFor( nullptr );
 
     if ( m_pdmUiPropertyView )
     {
@@ -337,6 +341,14 @@ void RiuMainWindow::cleanupGuiCaseClose()
     RicShowSummaryCurveCalculatorFeature::hideCurveCalculatorDialog();
 
     if ( m_messagePanel ) m_messagePanel->slotClearMessages();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RiuMainWindow::commitNotesEdits()
+{
+    if ( m_notesPanel ) m_notesPanel->commitEdits();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -887,6 +899,15 @@ void RiuMainWindow::createDockPanels()
         rightWidgets.push_back( dockWidget );
     }
 
+    ads::CDockWidget* notesDockWidget = nullptr;
+    {
+        notesDockWidget = RiuDockWidgetTools::createDockWidget( "Notes", RiuDockWidgetTools::mainWindowNotesName(), dockManager() );
+
+        m_notesPanel = new RiuNotesPanel( notesDockWidget );
+        connect( m_notesPanel, &RiuNotesPanel::objectLinkClicked, [this]( caf::PdmObject* object ) { selectAsCurrentItem( object ); } );
+        notesDockWidget->setWidget( m_notesPanel );
+    }
+
     ads::CDockAreaWidget* leftArea  = addTabbedWidgets( leftWidgets, ads::DockWidgetArea::LeftDockWidgetArea );
     ads::CDockAreaWidget* rightArea = addTabbedWidgets( rightWidgets, ads::DockWidgetArea::RightDockWidgetArea );
     ads::CDockAreaWidget* bottomArea =
@@ -995,6 +1016,14 @@ void RiuMainWindow::createDockPanels()
     if ( leftArea ) leftArea->setCurrentIndex( 0 );
     if ( rightArea ) rightArea->setCurrentIndex( 0 );
     if ( bottomArea ) bottomArea->setCurrentIndex( 0 );
+
+    // Notes is placed next to Quick Access, also in dock layouts not containing it
+    auto assignNotesDock = [this, notesDockWidget]()
+    {
+        RiuDockWidgetTools::assignUnassignedDockWidgetNextTo( dockManager(), notesDockWidget, RiuDockWidgetTools::mainWindowQuickAccessName() );
+    };
+    connect( dockManager(), &ads::CDockManager::stateRestored, this, assignNotesDock );
+    assignNotesDock();
 
     auto widgets = dockManager()->dockWidgetsMap().values();
     for ( ads::CDockWidget* dock : widgets )
@@ -1562,6 +1591,7 @@ void RiuMainWindow::selectedObjectsChanged()
     updateUiFieldsFromActiveResult( firstSelectedObject );
     m_pdmUiPropertyView->showProperties( firstSelectedObject );
     m_seismicHistogramPanel->showHistogram( firstSelectedObject );
+    m_notesPanel->showNotesFor( RiuNotesPanel::objectForSelection( uiItems ) );
 
     if ( uiItems.size() == 1 )
     {
