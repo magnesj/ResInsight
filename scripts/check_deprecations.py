@@ -49,7 +49,7 @@ CPP_REFERENCE = re.compile(r"RiaDeprecation::warn(?:Interactive)?\(\s*\"([^\"]+)
 MARKER_REFERENCE = re.compile(r"DEPRECATED\(([a-z0-9-]+)\)")
 PY_HELPERS = {"warn_deprecated", "deprecated"}
 OBSOLETE_FIELD_START = re.compile(r"CAF_PDM_InitObsoleteField(?:NoDefault)?\(")
-OBSOLETE_NAME = re.compile(r"^m_\w+_OBSOLETE$")
+OBSOLETE_NAME = re.compile(r"^(m_)?[A-Za-z]\w*_OBSOLETE$")
 OBSOLETE_NAME_LEGACY = re.compile(r"\b(?:m_OBSOLETE_\w+|obsoleteField_\w+)\b")
 OBSOLETE_PLAIN_INIT = re.compile(
     r"CAF_PDM_InitField(?:NoDefault)?\(\s*&(\w*_OBSOLETE)\b"
@@ -294,7 +294,7 @@ def check_obsolete_fields(
         obsolete_in = literal.group(1)
         if not OBSOLETE_NAME.match(name):
             report.errors.append(
-                f"{where}: obsolete field '{name}' must be named m_<name>_OBSOLETE"
+                f"{where}: obsolete field '{name}' must be named <name>_OBSOLETE (m_<name>_OBSOLETE for private members)"
             )
         if obsolete_in == "unknown":
             report.warnings.append(
