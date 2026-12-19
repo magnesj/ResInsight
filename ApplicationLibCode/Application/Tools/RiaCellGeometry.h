@@ -18,15 +18,11 @@
 
 #pragma once
 
-#include "RiaPorosityModel.h"
-
 #include "cvfVector3.h"
 
 #include <array>
 #include <cstddef>
-#include <vector>
 
-class RigEclipseCaseData;
 class RigGridBase;
 
 //--------------------------------------------------------------------------------------------------
@@ -47,7 +43,4 @@ public:
 
     static cvf::Vec3d center( const RigGridBase& grid, size_t gridLocalCellIndex );
     static std::array<cvf::Vec3d, 8> corners( const RigGridBase& grid, size_t gridLocalCellIndex, CornerOrder order = CornerOrder::Geometry );
-
-    // Indices into the main grid of the cells that are active, in increasing order
-    static std::vector<size_t> activeReservoirCellIndices( const RigEclipseCaseData& caseData, RiaDefines::PorosityModelType porosityModel );
 };

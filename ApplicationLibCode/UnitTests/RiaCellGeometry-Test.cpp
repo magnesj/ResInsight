@@ -22,7 +22,6 @@
 
 #include "RifReaderMockModel.h"
 
-#include "RigActiveCellInfo.h"
 #include "RigEclipseCaseData.h"
 #include "RigMainGrid.h"
 
@@ -30,7 +29,6 @@
 
 #include "cvfStructGrid.h"
 
-#include <algorithm>
 #include <memory>
 
 namespace
@@ -90,18 +88,4 @@ TEST( RiaCellGeometry, FlipsDepthAndMapsCornerOrder )
         EXPECT_DOUBLE_EQ( internalCorners[mapped].y(), simulatorCorners[i].y() );
         EXPECT_DOUBLE_EQ( -internalCorners[mapped].z(), simulatorCorners[i].z() );
     }
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-TEST( RiaCellGeometry, ListsActiveReservoirCellsInIncreasingOrder )
-{
-    CellGeometryFixture fixture;
-
-    const auto model   = RiaDefines::PorosityModelType::MATRIX_MODEL;
-    const auto indices = RiaCellGeometry::activeReservoirCellIndices( *fixture.caseData(), model );
-
-    EXPECT_EQ( fixture.caseData()->activeCellInfo( model )->reservoirActiveCellCount(), indices.size() );
-    EXPECT_TRUE( std::is_sorted( indices.begin(), indices.end() ) );
 }

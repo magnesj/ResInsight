@@ -25,6 +25,7 @@
 #include "RiaSocketServer.h"
 #include "RiaSocketTools.h"
 
+#include "RigActiveCellInfo.h"
 #include "RigEclipseCaseData.h"
 #include "RigMainGrid.h"
 
@@ -145,9 +146,12 @@ public:
             return true;
         }
 
-        const RigEclipseCaseData& caseData    = *rimCase->eclipseCaseData();
-        const std::vector<size_t> activeCells = RiaCellGeometry::activeReservoirCellIndices( caseData, porosityModelEnum );
-        const RigMainGrid*        mainGrid    = caseData.mainGrid();
+        const RigEclipseCaseData& caseData       = *rimCase->eclipseCaseData();
+        const RigActiveCellInfo*  activeCellInfo = caseData.activeCellInfo( porosityModelEnum );
+        const RigMainGrid*        mainGrid       = caseData.mainGrid();
+
+        const std::vector<ReservoirCellIndex> activeCells = activeCellInfo ? activeCellInfo->activeReservoirCellIndices()
+                                                                           : std::vector<ReservoirCellIndex>();
 
         size_t activeCellCount  = activeCells.size();
         size_t doubleValueCount = activeCellCount * 3;
@@ -173,9 +177,9 @@ public:
         {
             quint64 valueIndex = 0;
 
-            for ( size_t reservoirCellIndex : activeCells )
+            for ( ReservoirCellIndex reservoirCellIndex : activeCells )
             {
-                const cvf::Vec3d center = RiaCellGeometry::center( *mainGrid, reservoirCellIndex );
+                const cvf::Vec3d center = RiaCellGeometry::center( *mainGrid, reservoirCellIndex.value() );
 
                 doubleValues[valueIndex++] = center[coordIdx];
             }
@@ -305,9 +309,12 @@ public:
             return true;
         }
 
-        const RigEclipseCaseData& caseData    = *rimCase->eclipseCaseData();
-        const std::vector<size_t> activeCells = RiaCellGeometry::activeReservoirCellIndices( caseData, porosityModelEnum );
-        const RigMainGrid*        mainGrid    = caseData.mainGrid();
+        const RigEclipseCaseData& caseData       = *rimCase->eclipseCaseData();
+        const RigActiveCellInfo*  activeCellInfo = caseData.activeCellInfo( porosityModelEnum );
+        const RigMainGrid*        mainGrid       = caseData.mainGrid();
+
+        const std::vector<ReservoirCellIndex> activeCells = activeCellInfo ? activeCellInfo->activeReservoirCellIndices()
+                                                                           : std::vector<ReservoirCellIndex>();
 
         size_t activeCellCount  = activeCells.size();
         size_t doubleValueCount = activeCellCount * 3 * 8;
@@ -336,10 +343,10 @@ public:
             {
                 quint64 valueIndex = 0;
 
-                for ( size_t reservoirCellIndex : activeCells )
+                for ( ReservoirCellIndex reservoirCellIndex : activeCells )
                 {
                     const auto cornerVerts =
-                        RiaCellGeometry::corners( *mainGrid, reservoirCellIndex, RiaCellGeometry::CornerOrder::ReservoirSimulator );
+                        RiaCellGeometry::corners( *mainGrid, reservoirCellIndex.value(), RiaCellGeometry::CornerOrder::ReservoirSimulator );
                     doubleValues[valueIndex++] = cornerVerts[cornerIdx][coordIdx];
                 }
 

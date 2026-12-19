@@ -18,10 +18,8 @@
 
 #include "RiaCellGeometry.h"
 
-#include "RigActiveCellInfo.h"
 #include "RigCell.h"
-#include "RigEclipseCaseData.h"
-#include "RigMainGrid.h"
+#include "RigGridBase.h"
 
 #include "cvfStructGrid.h"
 
@@ -54,25 +52,4 @@ std::array<cvf::Vec3d, 8> RiaCellGeometry::corners( const RigGridBase& grid, siz
     }
 
     return result;
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-std::vector<size_t> RiaCellGeometry::activeReservoirCellIndices( const RigEclipseCaseData& caseData, RiaDefines::PorosityModelType porosityModel )
-{
-    std::vector<size_t> indices;
-
-    const RigActiveCellInfo* activeCellInfo = caseData.activeCellInfo( porosityModel );
-    if ( !activeCellInfo ) return indices;
-
-    indices.reserve( activeCellInfo->reservoirActiveCellCount() );
-
-    const size_t totalCellCount = caseData.mainGrid()->totalCellCount();
-    for ( size_t reservoirCellIndex = 0; reservoirCellIndex < totalCellCount; reservoirCellIndex++ )
-    {
-        if ( activeCellInfo->isActive( ReservoirCellIndex( reservoirCellIndex ) ) ) indices.push_back( reservoirCellIndex );
-    }
-
-    return indices;
 }
