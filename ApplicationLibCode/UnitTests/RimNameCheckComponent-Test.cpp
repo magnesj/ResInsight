@@ -3,6 +3,8 @@
 #include "Components/RimCheckComponent.h"
 #include "Components/RimNameComponent.h"
 #include "Components/RimNotesComponent.h"
+#include "RimSummaryMultiPlot.h"
+#include "RimSummaryPlot.h"
 
 #include "cafPdmDefaultObjectFactory.h"
 #include "cafPdmFieldScriptingCapability.h"
@@ -78,6 +80,57 @@ TEST( RimNameCheckComponentTest, NotesFieldIsScriptable )
     EXPECT_EQ( QString( "Notes" ), scriptability->scriptFieldName() );
     EXPECT_TRUE( scriptability->isIOWriteable() );
     EXPECT_EQ( QString( "NameCheckComponentTestObject" ), obj.m_notes.field()->ownerClass() );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+TEST( RimNameCheckComponentTest, SummaryPlotNotes )
+{
+    RimSummaryPlot plot;
+
+    auto notesField = dynamic_cast<caf::PdmField<QString>*>( plot.uiCapability()->notesField() );
+    ASSERT_TRUE( notesField != nullptr );
+    EXPECT_EQ( QString( "Notes" ), notesField->keyword() );
+    EXPECT_EQ( RimSummaryPlot::classKeywordStatic(), notesField->ownerClass() );
+    EXPECT_TRUE( notesField->uiCapability()->isUiHidden() );
+
+    auto scriptability = notesField->capability<caf::PdmAbstractFieldScriptingCapability>();
+    ASSERT_TRUE( scriptability != nullptr );
+    EXPECT_EQ( QString( "Notes" ), scriptability->scriptFieldName() );
+
+    *notesField = "Plot notes";
+
+    std::unique_ptr<RimSummaryPlot> copy( plot.copyObject<RimSummaryPlot>() );
+    ASSERT_TRUE( copy );
+
+    auto copiedNotesField = dynamic_cast<caf::PdmField<QString>*>( copy->uiCapability()->notesField() );
+    ASSERT_TRUE( copiedNotesField != nullptr );
+    EXPECT_EQ( QString( "Plot notes" ), copiedNotesField->value() );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+TEST( RimNameCheckComponentTest, SummaryMultiPlotNotes )
+{
+    RimSummaryMultiPlot plot;
+
+    auto notesField = dynamic_cast<caf::PdmField<QString>*>( plot.uiCapability()->notesField() );
+    ASSERT_TRUE( notesField != nullptr );
+    EXPECT_EQ( QString( "Notes" ), notesField->keyword() );
+    EXPECT_EQ( RimSummaryMultiPlot::classKeywordStatic(), notesField->ownerClass() );
+    EXPECT_TRUE( notesField->uiCapability()->isUiHidden() );
+    EXPECT_TRUE( notesField->capability<caf::PdmAbstractFieldScriptingCapability>() != nullptr );
+
+    *notesField = "Multi plot notes";
+
+    std::unique_ptr<RimSummaryMultiPlot> copy( plot.copyObject<RimSummaryMultiPlot>() );
+    ASSERT_TRUE( copy );
+
+    auto copiedNotesField = dynamic_cast<caf::PdmField<QString>*>( copy->uiCapability()->notesField() );
+    ASSERT_TRUE( copiedNotesField != nullptr );
+    EXPECT_EQ( QString( "Multi plot notes" ), copiedNotesField->value() );
 }
 
 //--------------------------------------------------------------------------------------------------
