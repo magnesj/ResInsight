@@ -37,6 +37,38 @@
 
 #include <array>
 
+namespace
+{
+//--------------------------------------------------------------------------------------------------
+/// The reservoir cells for the active cell values, in the order of the values returned by the active
+/// cell property commands. Cells sharing a result index (coarsening) are only included once.
+//--------------------------------------------------------------------------------------------------
+std::vector<ReservoirCellIndex> activeCellsWithUniqueResultIndex( const RigActiveCellInfo* activeCellInfo )
+{
+    std::vector<ReservoirCellIndex> cells;
+    if ( !activeCellInfo ) return cells;
+
+    const size_t      activeCellCount = activeCellInfo->reservoirActiveCellCount();
+    std::vector<bool> resultIndexUsed( activeCellCount, false );
+
+    for ( ReservoirCellIndex cell : activeCellInfo->activeReservoirCellIndices() )
+    {
+        if ( cells.size() >= activeCellCount ) break;
+
+        const size_t resultIdx = activeCellInfo->cellResultIndex( cell ).value();
+        if ( resultIdx == cvf::UNDEFINED_SIZE_T ) continue;
+
+        if ( resultIdx >= resultIndexUsed.size() ) resultIndexUsed.resize( resultIdx + 1, false );
+        if ( resultIndexUsed[resultIdx] ) continue;
+
+        resultIndexUsed[resultIdx] = true;
+        cells.push_back( cell );
+    }
+
+    return cells;
+}
+} // namespace
+
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
@@ -150,8 +182,7 @@ public:
         const RigActiveCellInfo*  activeCellInfo = caseData.activeCellInfo( porosityModelEnum );
         const RigMainGrid*        mainGrid       = caseData.mainGrid();
 
-        const std::vector<ReservoirCellIndex> activeCells = activeCellInfo ? activeCellInfo->activeReservoirCellIndices()
-                                                                           : std::vector<ReservoirCellIndex>();
+        const std::vector<ReservoirCellIndex> activeCells = activeCellsWithUniqueResultIndex( activeCellInfo );
 
         size_t activeCellCount  = activeCells.size();
         size_t doubleValueCount = activeCellCount * 3;
@@ -313,8 +344,7 @@ public:
         const RigActiveCellInfo*  activeCellInfo = caseData.activeCellInfo( porosityModelEnum );
         const RigMainGrid*        mainGrid       = caseData.mainGrid();
 
-        const std::vector<ReservoirCellIndex> activeCells = activeCellInfo ? activeCellInfo->activeReservoirCellIndices()
-                                                                           : std::vector<ReservoirCellIndex>();
+        const std::vector<ReservoirCellIndex> activeCells = activeCellsWithUniqueResultIndex( activeCellInfo );
 
         size_t activeCellCount  = activeCells.size();
         size_t doubleValueCount = activeCellCount * 3 * 8;

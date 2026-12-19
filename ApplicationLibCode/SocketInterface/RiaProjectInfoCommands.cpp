@@ -67,7 +67,7 @@ public:
     static QString commandName() { return QString( "GetCurrentCase" ); }
     bool           interpretCommand( RiaSocketServer* server, const QList<QByteArray>& args, QDataStream& socketStream ) override
     {
-        RiaCaseInfo info{ RiaProjectCaseTools::currentCaseId().value_or( -1 ), QString(), QString(), -1 };
+        RiaCaseInfo info{ RiaApplication::instance()->currentScriptCaseId(), QString(), QString(), -1 };
 
         if ( RimEclipseCase* rimCase = server->findReservoir( static_cast<int>( info.id ) ) )
         {

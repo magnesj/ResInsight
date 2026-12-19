@@ -22,6 +22,8 @@
 #include "RiaGridPropertyReader.h"
 #include "RiaGrpcServiceInterface.h"
 
+#include <array>
+#include <optional>
 #include <vector>
 
 namespace rips
@@ -47,8 +49,9 @@ public:
     Status assignReply( rips::SelectedCells* reply );
 
 protected:
-    const rips::CaseRequest*    m_request;
-    RimEclipseCase*             m_eclipseCase;
-    std::vector<RiaGridCellRef> m_cells;
-    size_t                      m_currentItem;
+    const rips::CaseRequest*                          m_request;
+    RimEclipseCase*                                   m_eclipseCase;
+    std::vector<RiaGridCellRef>                       m_cells;
+    std::vector<std::optional<std::array<size_t, 3>>> m_ijk;
+    size_t                                            m_currentItem;
 };

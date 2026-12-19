@@ -77,7 +77,8 @@ public:
     // Writing of generated properties. Call registerGeneratedProperty() once per property, obtain the storage for each time step
     // with generatedValuesForWriting() and call completeWriting() when all values are written.
 
-    // Makes sure the property is available as cell results in the case. Returns false if the porosity model has no results.
+    // Makes sure the property is available as cell results in the case. Returns false if the porosity model has no results, or if the
+    // name is used by a native property.
     static bool
         registerGeneratedProperty( RimEclipseCase& eclipseCase, RiaDefines::PorosityModelType porosityModel, const QString& propertyName );
 

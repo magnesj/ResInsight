@@ -27,6 +27,7 @@
 #include "RiaSocketTools.h"
 
 #include "RigEclipseCaseData.h"
+#include "RigMainGrid.h"
 
 #include "RimEclipseCase.h"
 
@@ -56,8 +57,8 @@ public:
 
         if ( rimCase->eclipseCaseData() && rimCase->eclipseCaseData()->mainGrid() )
         {
-            // The main grid is the first grid
-            mainGridDimensions = RiaCaseGridInfo( rimCase->eclipseCaseData() ).gridDimensions().front();
+            const RigMainGrid* mainGrid = rimCase->eclipseCaseData()->mainGrid();
+            mainGridDimensions          = { mainGrid->cellCountI(), mainGrid->cellCountJ(), mainGrid->cellCountK() };
         }
 
         socketStream << (quint64)mainGridDimensions[0] << (quint64)mainGridDimensions[1] << (quint64)mainGridDimensions[2];

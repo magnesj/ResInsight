@@ -156,6 +156,17 @@ public:
         size_t connectionCount = RiaNNCTools::connectionCount( caseData );
         size_t timeStepCount   = requestedTimeSteps.size();
 
+        for ( size_t timeStep : requestedTimeSteps )
+        {
+            if ( nncValues->at( timeStep ).size() != connectionCount )
+            {
+                server->showErrorMessage( RiaSocketServer::tr( "ResInsight SocketServer: riGetDynamicNNCValues : \n" ) +
+                                          RiaSocketServer::tr( "Time step %1 does not have values for all connections." ).arg( timeStep ) );
+                socketStream << (quint64)0 << (quint64)0;
+                return true;
+            }
+        }
+
         socketStream << (quint64)connectionCount;
         socketStream << (quint64)timeStepCount;
 
@@ -358,7 +369,7 @@ public:
                 bool conversionOk = false;
                 int  tsIdx        = args[argIdx].toInt( &conversionOk );
 
-                if ( conversionOk )
+                if ( conversionOk && tsIdx >= 0 )
                 {
                     m_requestedTimesteps.push_back( tsIdx );
                 }
@@ -430,11 +441,6 @@ public:
             currentClient->abort();
 
             return true;
-        }
-
-        for ( size_t tsId : m_requestedTimesteps )
-        {
-            RiaNNCTools::generatedValuesForWriting( caseData, m_currentPropertyName, tsId );
         }
 
         QDataStream socketStream( currentClient );

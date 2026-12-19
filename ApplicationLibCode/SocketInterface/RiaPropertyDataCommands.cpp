@@ -42,6 +42,48 @@
 
 #include <optional>
 
+namespace
+{
+//--------------------------------------------------------------------------------------------------
+/// Sends one frame as exactly valueCount() values. Values the reader can not provide are sent as
+/// missingValue, as the client expects the size announced in the header.
+//--------------------------------------------------------------------------------------------------
+bool writeGridFrame( RiaSocketServer* server, RiaGridPropertyReader& reader, size_t frameIndex, double missingValue )
+{
+    const size_t        blockValueCount = RiaSocketDataTransfer::maximumValueCountInBlock();
+    std::vector<double> values( blockValueCount );
+    size_t              valueIndex      = 0;
+    size_t              frameValueCount = 0;
+
+    const auto flush = [&]() -> bool
+    {
+        const bool ok =
+            RiaSocketTools::writeBlockData( server, server->currentClient(), (const char*)values.data(), valueIndex * sizeof( double ) );
+        valueIndex = 0;
+        return ok;
+    };
+
+    if ( reader.beginFrame( frameIndex ) )
+    {
+        size_t readCount = 0;
+        while ( ( readCount = reader.read( values.data() + valueIndex, blockValueCount - valueIndex ) ) > 0 )
+        {
+            valueIndex += readCount;
+            frameValueCount += readCount;
+            if ( valueIndex >= blockValueCount && !flush() ) return false;
+        }
+    }
+
+    for ( ; frameValueCount < reader.valueCount(); frameValueCount++ )
+    {
+        values[valueIndex++] = missingValue;
+        if ( valueIndex >= blockValueCount && !flush() ) return false;
+    }
+
+    return flush();
+}
+} // namespace
+
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
@@ -310,34 +352,10 @@ public:
         quint64 timestepCount = (quint64)requestedTimesteps.size();
         socketStream << timestepCount;
 
-        const size_t        blockValueCount = RiaSocketDataTransfer::maximumValueCountInBlock();
-        std::vector<double> values( blockValueCount );
-
         for ( size_t frameIdx : requestedTimesteps )
         {
-            if ( !reader->beginFrame( frameIdx ) ) return false;
-
-            size_t valueIndex = 0;
-            size_t readCount  = 0;
-            while ( ( readCount = reader->read( values.data() + valueIndex, blockValueCount - valueIndex ) ) > 0 )
-            {
-                valueIndex += readCount;
-                if ( valueIndex >= blockValueCount )
-                {
-                    if ( !RiaSocketTools::writeBlockData( server, server->currentClient(), (const char*)values.data(), valueIndex * sizeof( double ) ) )
-                    {
-                        return false;
-                    }
-
-                    valueIndex = 0;
-                }
-            }
-
-            // Write remaining data
-            if ( !RiaSocketTools::writeBlockData( server, server->currentClient(), (const char*)values.data(), valueIndex * sizeof( double ) ) )
-            {
-                return false;
-            }
+            // Cells without a value are reported as zero
+            if ( !writeGridFrame( server, *reader, frameIdx, 0.0 ) ) return false;
         }
 
         return true;
@@ -427,7 +445,7 @@ public:
                 bool conversionOk = false;
                 int  tsIdx        = args[argIdx].toInt( &conversionOk );
 
-                if ( conversionOk )
+                if ( conversionOk && tsIdx >= 0 )
                 {
                     m_requestedTimesteps.push_back( tsIdx );
                 }
@@ -441,6 +459,7 @@ public:
             {
                 server->showErrorMessage( RiaSocketServer::tr( "ResInsight SocketServer: riGetActiveCellProperty : \n" ) +
                                           RiaSocketServer::tr( "An error occurred while interpreting the requested timesteps." ) );
+                return true;
             }
         }
 
@@ -697,7 +716,7 @@ public:
                 bool conversionOk = false;
                 int  tsIdx        = args[argIdx].toInt( &conversionOk );
 
-                if ( conversionOk )
+                if ( conversionOk && tsIdx >= 0 )
                 {
                     m_requestedTimesteps.push_back( tsIdx );
                 }
@@ -804,10 +823,17 @@ public:
                 return true;
             }
 
-            if ( m_writer->beginFrame( m_requestedTimesteps[m_currentTimeStepNumberToRead] ) )
+            if ( !m_writer->beginFrame( m_requestedTimesteps[m_currentTimeStepNumberToRead] ) )
             {
-                m_writer->write( doubleValues.data(), doubleValues.size() );
+                server->showErrorMessage( RiaSocketServer::tr( "ResInsight SocketServer: \n" ) +
+                                          RiaSocketServer::tr( "Could not write time step %1 of the property" )
+                                              .arg( m_requestedTimesteps[m_currentTimeStepNumberToRead] ) );
+                m_invalidDataDetected = true;
+                currentClient->abort();
+                return true;
             }
+
+            m_writer->write( doubleValues.data(), doubleValues.size() );
 
             ++m_currentTimeStepNumberToRead;
         }
@@ -1034,34 +1060,10 @@ public:
         quint64 timestepByteCount = (quint64)( reader->valueCount() * sizeof( double ) );
         socketStream << timestepByteCount;
 
-        const size_t        blockValueCount = RiaSocketDataTransfer::maximumValueCountInBlock();
-        std::vector<double> values( blockValueCount );
-
         for ( size_t frameIdx : requestedTimesteps )
         {
-            if ( !reader->beginFrame( frameIdx ) ) return false;
-
-            size_t valueIndex = 0;
-            size_t readCount  = 0;
-            while ( ( readCount = reader->read( values.data() + valueIndex, blockValueCount - valueIndex ) ) > 0 )
-            {
-                valueIndex += readCount;
-                if ( valueIndex >= blockValueCount )
-                {
-                    if ( !RiaSocketTools::writeBlockData( server, server->currentClient(), (const char*)values.data(), valueIndex * sizeof( double ) ) )
-                    {
-                        return false;
-                    }
-
-                    valueIndex = 0;
-                }
-            }
-
-            // Write remaining data
-            if ( !RiaSocketTools::writeBlockData( server, server->currentClient(), (const char*)values.data(), valueIndex * sizeof( double ) ) )
-            {
-                return false;
-            }
+            // Cells without a value keep their raw value
+            if ( !writeGridFrame( server, *reader, frameIdx, HUGE_VAL ) ) return false;
         }
 
         return true;

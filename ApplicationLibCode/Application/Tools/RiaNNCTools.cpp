@@ -28,6 +28,7 @@
 
 #include "RimEclipseCase.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace
@@ -148,6 +149,14 @@ bool RiaNNCTools::registerGeneratedProperty( RimEclipseCase& eclipseCase, RiaDef
 {
     RigCaseCellResultsData* results = eclipseCase.results( porosityModel );
     if ( !results ) return false;
+
+    // Native results share the storage of generated results, and must not be overwritten
+    const RigNNCData* nncData = eclipseCase.eclipseCaseData()->mainGrid()->nncData();
+    for ( auto type : { RigNNCData::NNCResultType::NNC_DYNAMIC, RigNNCData::NNCResultType::NNC_STATIC } )
+    {
+        const std::vector<QString> nativeNames = nncData->availableProperties( type );
+        if ( std::find( nativeNames.begin(), nativeNames.end(), propertyName ) != nativeNames.end() ) return false;
+    }
 
     for ( const QString suffix : { "IJK", "I", "J", "K" } )
     {

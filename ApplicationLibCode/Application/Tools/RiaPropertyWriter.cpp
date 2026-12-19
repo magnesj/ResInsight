@@ -22,9 +22,9 @@
 #include "RigCaseCellResultsData.h"
 #include "RigEclipseCaseData.h"
 #include "RigEclipseResultInfo.h"
+#include "RigGridBase.h"
 #include "RigMainGrid.h"
 #include "RigResultModifier.h"
-#include "RigResultModifierFactory.h"
 
 #include "RimEclipseCase.h"
 #include "RimEclipseCellColors.h"
@@ -35,6 +35,32 @@
 #include "RimIntersectionCollection.h"
 
 #include <algorithm>
+
+namespace
+{
+//--------------------------------------------------------------------------------------------------
+/// Makes the frame hold one value for every cell. Values packed for the active cells are moved to
+/// the position of their cell, other cells and empty frames get the fill value.
+//--------------------------------------------------------------------------------------------------
+void expandToAllCells( std::vector<double>& frame, const RigActiveCellInfo* activeCellInfo, size_t totalCellCount, double fillValue )
+{
+    if ( frame.size() == totalCellCount ) return;
+
+    std::vector<double> allCellValues( totalCellCount, fillValue );
+
+    if ( frame.size() == activeCellInfo->reservoirActiveCellCount() )
+    {
+        const size_t cellCount = std::min( totalCellCount, activeCellInfo->reservoirCellCount() );
+        for ( size_t cellIdx = 0; cellIdx < cellCount; cellIdx++ )
+        {
+            const size_t activeCellIdx = activeCellInfo->cellResultIndex( ReservoirCellIndex( cellIdx ) ).value();
+            if ( activeCellIdx != cvf::UNDEFINED_SIZE_T ) allCellValues[cellIdx] = frame[activeCellIdx];
+        }
+    }
+
+    frame = std::move( allCellValues );
+}
+} // namespace
 
 //--------------------------------------------------------------------------------------------------
 ///
@@ -47,16 +73,22 @@ bool RiaPropertyWriter::registerResult( RimEclipseCase&                eclipseCa
     RigCaseCellResultsData* results = eclipseCase.results( porosityModel );
     if ( !results ) return false;
 
-    if ( results->ensureKnownResultLoaded( address ) ) return true;
+    if ( !results->ensureKnownResultLoaded( address ) )
+    {
+        results->createResultEntry( address, true );
 
-    results->createResultEntry( address, true );
+        RigEclipseResultAddress addrToMaxTimeStepCountResult;
+        results->maxTimeStepCount( &addrToMaxTimeStepCountResult );
+        const std::vector<RigEclipseTimeStepInfo> timeStepInfos = results->timeStepInfos( addrToMaxTimeStepCountResult );
+        results->setTimeStepInfos( address, timeStepInfos );
+    }
 
-    RigEclipseResultAddress                   addrToMaxTimeStepCountResult;
-    const size_t                              maxTimeStepCount = results->maxTimeStepCount( &addrToMaxTimeStepCountResult );
-    const std::vector<RigEclipseTimeStepInfo> timeStepInfos    = results->timeStepInfos( addrToMaxTimeStepCountResult );
-    results->setTimeStepInfos( address, timeStepInfos );
+    // Existing results are also extended to the time steps of the case, but never shrunk
+    std::vector<std::vector<double>>* frames = results->modifiableCellScalarResultTimesteps( address );
+    if ( !frames ) return false;
 
-    results->modifiableCellScalarResultTimesteps( address )->resize( std::max( minimumFrameCount, maxTimeStepCount ) );
+    const size_t frameCount = std::max( minimumFrameCount, results->maxTimeStepCount() );
+    if ( frames->size() < frameCount ) frames->resize( frameCount );
 
     return true;
 }
@@ -133,8 +165,10 @@ bool RiaPropertyWriter::beginFrame( size_t frameIndex )
     RigEclipseCaseData*     caseData = m_eclipseCase->eclipseCaseData();
     RigCaseCellResultsData* results  = m_eclipseCase->results( m_porosityModel );
 
+    if ( !results->hasResultEntry( m_address ) ) return false;
+
     std::vector<std::vector<double>>* frames = results->modifiableCellScalarResultTimesteps( m_address );
-    if ( !frames ) return false;
+    if ( !frames || frameIndex >= frames->max_size() ) return false;
 
     if ( frames->size() <= frameIndex ) frames->resize( frameIndex + 1 );
 
@@ -144,12 +178,21 @@ bool RiaPropertyWriter::beginFrame( size_t frameIndex )
     {
         // Result data is stored in an array containing all cells for all grids. The size must match
         // the test in RigCaseCellResultsData::isUsingGlobalActiveIndex(), as it is used to determine
-        // if we have data for active cells or all cells.
+        // if we have data for active cells or all cells. That test only looks at the first frame, so
+        // it must hold values for all cells as well.
         const size_t totalCellCount = caseData->mainGrid()->totalCellCount();
-        if ( frame.size() < totalCellCount ) frame.resize( totalCellCount, m_fillValue );
 
-        m_modifier = RigResultModifierFactory::createResultModifier( caseData, *m_gridIndex, m_porosityModel, frameIndex, m_address );
-        if ( m_modifier.isNull() ) return false;
+        for ( size_t i = 0; i < frames->size(); i++ )
+        {
+            std::vector<double>& existingFrame = frames->at( i );
+            if ( i == 0 || i == frameIndex || !existingFrame.empty() )
+            {
+                expandToAllCells( existingFrame, caseData->activeCellInfo( m_porosityModel ), totalCellCount, m_fillValue );
+            }
+        }
+
+        const RigGridBase* grid = caseData->grid( *m_gridIndex );
+        m_modifier              = new RigAllGridCellsResultModifier( grid, &frame );
     }
     else
     {

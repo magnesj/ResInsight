@@ -115,19 +115,14 @@ public:
                                 : RiaDefines::ResultDataType::FLOAT;
             m_resultAddress.setDataType( dataType );
 
-            if ( resultData->ensureKnownResultLoaded( m_resultAddress ) )
+            if ( !resultData->ensureKnownResultLoaded( m_resultAddress ) )
             {
-                // Equality on RigEclipseResultAddress ignores dataType, so an existing entry
-                // keeps its original dataType. Patch it when overwriting from the client.
-                if ( m_clientStreamer ) resultData->updateResultDataType( m_resultAddress, dataType );
-            }
-            else if ( m_clientStreamer )
-            {
-                RiaPropertyWriter::registerResult( *m_eclipseCase, m_porosityModel, m_resultAddress, 1 );
-            }
-            else
-            {
-                return grpc::Status( grpc::NOT_FOUND, "No such result" );
+                if ( !m_clientStreamer ) return grpc::Status( grpc::NOT_FOUND, "No such result" );
+
+                if ( !RiaPropertyWriter::registerResult( *m_eclipseCase, m_porosityModel, m_resultAddress, 1 ) )
+                {
+                    return grpc::Status( grpc::NOT_FOUND, "Could not create the result" );
+                }
             }
 
             if ( timeStep >= resultData->timeStepCount( m_resultAddress ) )
@@ -135,12 +130,14 @@ public:
                 return grpc::Status( grpc::NOT_FOUND, "No such time step" );
             }
 
-            initResultAccess( caseData, request->grid_index(), m_porosityModel, timeStep, m_resultAddress );
-
-            if ( m_clientStreamer && !m_writer )
+            if ( !initResultAccess( caseData, request->grid_index(), m_porosityModel, timeStep, m_resultAddress ) )
             {
-                return grpc::Status( grpc::NOT_FOUND, "Could not open the result for writing" );
+                return grpc::Status( grpc::NOT_FOUND, "Could not open the result" );
             }
+
+            // Equality on RigEclipseResultAddress ignores dataType, so an existing entry
+            // keeps its original dataType. Patch it when overwriting from the client.
+            if ( m_clientStreamer ) resultData->updateResultDataType( m_resultAddress, dataType );
 
             return grpc::Status::OK;
         }
@@ -217,7 +214,13 @@ protected:
         const size_t packageSize = RiaGrpcHelper::numberOfDataUnitsInPackage( sizeof( double ) );
         m_buffer.resize( packageSize );
 
-        const size_t count = reader.read( m_buffer.data(), packageSize );
+        size_t count = reader.read( m_buffer.data(), packageSize );
+        if ( count == 0u && m_streamedValueCount < m_cellCount )
+        {
+            // A frame without data is streamed as zeros, to deliver the announced number of values
+            count = std::min( packageSize, m_cellCount - m_streamedValueCount );
+            std::fill( m_buffer.begin(), m_buffer.begin() + count, 0.0 );
+        }
         if ( count == 0u ) return endOfStreamStatus();
 
         reply->mutable_values()->Reserve( (int)count );
@@ -230,7 +233,7 @@ protected:
         return grpc::Status::OK;
     }
 
-    virtual void initResultAccess( RigEclipseCaseData*           caseData,
+    virtual bool initResultAccess( RigEclipseCaseData*           caseData,
                                    size_t                        gridIndex,
                                    RiaDefines::PorosityModelType porosityModel,
                                    size_t                        timeStepIndex,
@@ -263,7 +266,7 @@ public:
     }
 
 protected:
-    void initResultAccess( RigEclipseCaseData*           caseData,
+    bool initResultAccess( RigEclipseCaseData*           caseData,
                            size_t                        gridIndex,
                            RiaDefines::PorosityModelType porosityModel,
                            size_t                        timeStepIndex,
@@ -275,13 +278,12 @@ protected:
             if ( m_writer && m_writer->beginFrame( timeStepIndex ) )
             {
                 m_cellCount = m_writer->valueCount();
+                return true;
             }
-            else
-            {
-                m_writer.reset();
-                m_cellCount = 0;
-            }
-            return;
+
+            m_writer.reset();
+            m_cellCount = 0;
+            return false;
         }
 
         // Reading must not modify the stored result. Cells without a value are reported as zero.
@@ -292,12 +294,12 @@ protected:
         if ( m_reader && m_reader->beginFrame( timeStepIndex ) )
         {
             m_cellCount = m_reader->valueCount();
+            return true;
         }
-        else
-        {
-            m_reader.reset();
-            m_cellCount = 0;
-        }
+
+        m_reader.reset();
+        m_cellCount = 0;
+        return false;
     }
 
 private:
@@ -320,7 +322,7 @@ public:
     }
 
 protected:
-    void initResultAccess( RigEclipseCaseData*           caseData,
+    bool initResultAccess( RigEclipseCaseData*           caseData,
                            size_t                        gridIndex,
                            RiaDefines::PorosityModelType porosityModel,
                            size_t                        timeStepIndex,
@@ -335,12 +337,12 @@ protected:
         if ( m_reader && m_reader->beginFrame( timeStepIndex ) )
         {
             m_cellCount = m_reader->valueCount();
+            return true;
         }
-        else
-        {
-            m_reader.reset();
-            m_cellCount = 0;
-        }
+
+        m_reader.reset();
+        m_cellCount = 0;
+        return false;
     }
 
 private:
@@ -363,7 +365,7 @@ public:
     }
 
 protected:
-    void initResultAccess( RigEclipseCaseData*           caseData,
+    bool initResultAccess( RigEclipseCaseData*           caseData,
                            size_t                        gridIndex,
                            RiaDefines::PorosityModelType porosityModel,
                            size_t                        timeStepIndex,
@@ -375,13 +377,12 @@ protected:
             if ( m_writer && m_writer->beginFrame( timeStepIndex ) )
             {
                 m_cellCount = m_writer->valueCount();
+                return true;
             }
-            else
-            {
-                m_writer.reset();
-                m_cellCount = 0;
-            }
-            return;
+
+            m_writer.reset();
+            m_cellCount = 0;
+            return false;
         }
 
         // Reading must not modify the stored result
@@ -389,12 +390,12 @@ protected:
         if ( m_reader && m_reader->beginFrame( timeStepIndex ) )
         {
             m_cellCount = m_reader->valueCount();
+            return true;
         }
-        else
-        {
-            m_reader.reset();
-            m_cellCount = 0;
-        }
+
+        m_reader.reset();
+        m_cellCount = 0;
+        return false;
     }
 
 private:

@@ -49,12 +49,13 @@ RiaCaseInfo RiaProjectCaseTools::caseInfo( RimCase* rimCase )
     info.id   = rimCase->caseId();
     info.name = rimCase->caseUserDescription();
 
-    RimEclipseCase*    eclCase        = dynamic_cast<RimEclipseCase*>( rimCase );
-    RimCaseCollection* caseCollection = eclCase ? eclCase->parentCaseCollection() : nullptr;
+    RimEclipseCase*            eclCase        = dynamic_cast<RimEclipseCase*>( rimCase );
+    RimCaseCollection*         caseCollection = eclCase ? eclCase->parentCaseCollection() : nullptr;
+    RimIdenticalGridCaseGroup* caseGroup      = caseCollection ? caseCollection->parentCaseGroup() : nullptr;
 
-    if ( caseCollection )
+    if ( caseGroup )
     {
-        info.groupId = caseCollection->parentCaseGroup()->groupId;
+        info.groupId = caseGroup->groupId;
         info.type    = RimIdenticalGridCaseGroup::isStatisticsCaseCollection( caseCollection ) ? "StatisticsCase" : "SourceCase";
     }
     else

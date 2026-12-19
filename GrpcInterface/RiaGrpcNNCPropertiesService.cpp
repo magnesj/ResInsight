@@ -163,17 +163,19 @@ grpc::Status RiaNNCValuesStateHandler::assignReply( rips::NNCValues* reply )
     RigNNCData::NNCResultType propertyType = static_cast<RigNNCData::NNCResultType>( m_request->property_type() );
     size_t                    timeStep     = m_request->time_step();
 
+    const size_t connectionCount = RiaNNCTools::connectionCount( caseData );
+
     const std::vector<double>* nncValues = RiaNNCTools::values( caseData, propertyType, propertyName, timeStep );
-    if ( !nncValues )
+    if ( !nncValues || ( nncValues->empty() && connectionCount > 0 ) )
     {
         return Status( grpc::NOT_FOUND, "No values found" );
     }
 
-    size_t       connectionCount = std::min( RiaNNCTools::connectionCount( caseData ), nncValues->size() );
-    const size_t packageSize     = RiaGrpcHelper::numberOfDataUnitsInPackage( sizeof( double ) );
-    size_t       indexInPackage  = 0u;
+    const size_t valueCount     = std::min( connectionCount, nncValues->size() );
+    const size_t packageSize    = RiaGrpcHelper::numberOfDataUnitsInPackage( sizeof( double ) );
+    size_t       indexInPackage = 0u;
     reply->mutable_values()->Reserve( (int)packageSize );
-    for ( ; indexInPackage < packageSize && m_currentIdx < connectionCount; ++indexInPackage )
+    for ( ; indexInPackage < packageSize && m_currentIdx < valueCount; ++indexInPackage )
     {
         reply->add_values( nncValues->at( m_currentIdx ) );
         m_currentIdx++;
@@ -240,6 +242,11 @@ grpc::Status RiaNNCInputValuesStateHandler::init( const NNCValuesInputRequest* r
 
     if ( m_eclipseCase && m_eclipseCase->eclipseCaseData() && m_eclipseCase->eclipseCaseData()->mainGrid() )
     {
+        if ( request->time_step() < 0 )
+        {
+            return grpc::Status( grpc::INVALID_ARGUMENT, "The time step must not be negative" );
+        }
+
         auto caseData      = m_eclipseCase->eclipseCaseData();
         auto porosityModel = static_cast<RiaDefines::PorosityModelType>( request->porosity_model() );
         m_timeStep         = request->time_step();
@@ -247,7 +254,8 @@ grpc::Status RiaNNCInputValuesStateHandler::init( const NNCValuesInputRequest* r
 
         if ( !RiaNNCTools::registerGeneratedProperty( *m_eclipseCase, porosityModel, m_propertyName ) )
         {
-            return grpc::Status( grpc::NOT_FOUND, "No results for porosity model." );
+            return grpc::Status( grpc::NOT_FOUND,
+                                 "No results for porosity model, or the name is used by a native property." );
         }
 
         RiaNNCTools::generatedValuesForWriting( *caseData, m_propertyName, m_timeStep );

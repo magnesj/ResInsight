@@ -67,9 +67,16 @@ Status RiaGrpcSelectedCellsStateHandler::init( const rips::CaseRequest* request 
         return grpc::Status( grpc::NOT_FOUND, "Eclipse Case Data not found" );
     }
 
-    // Only eclipse cases are currently supported. The selection is read once, so a change of selection
-    // does not affect a running stream.
+    // Only eclipse cases are currently supported. The selection and the cell indices are read once, so a change
+    // of selection or case does not affect a running stream.
     m_cells = RiaSelectedCellTools::eclipseCells( m_eclipseCase );
+
+    m_ijk.clear();
+    m_ijk.reserve( m_cells.size() );
+    for ( const RiaGridCellRef& cellRef : m_cells )
+    {
+        m_ijk.push_back( RiaSelectedCellTools::ijk( m_eclipseCase->eclipseCaseData(), cellRef ) );
+    }
 
     return grpc::Status::OK;
 }
@@ -85,13 +92,12 @@ grpc::Status RiaGrpcSelectedCellsStateHandler::assignReply( rips::SelectedCells*
     for ( ; indexInPackage < packageSize && m_currentItem < m_cells.size(); ++indexInPackage, ++m_currentItem )
     {
         const RiaGridCellRef& cellRef = m_cells[m_currentItem];
-
-        // Cells outside the grid are reported with index -1
-        const auto ijk = RiaSelectedCellTools::ijk( m_eclipseCase->eclipseCaseData(), cellRef );
+        const auto&           ijk     = m_ijk[m_currentItem];
 
         rips::SelectedCell* cell = reply->add_cells();
         cell->set_grid_index( cellRef.gridIndex );
 
+        // Cells outside the grid are reported with index -1
         rips::Vec3i* ijkMessage = new rips::Vec3i;
         ijkMessage->set_i( ijk ? (int)( *ijk )[0] : -1 );
         ijkMessage->set_j( ijk ? (int)( *ijk )[1] : -1 );
