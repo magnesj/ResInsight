@@ -155,20 +155,20 @@ class PdmObjectCapability;
 /// The field is removed when the project file compatibility period has passed, see docs/agents/deprecation.md
 /// and scripts/check_deprecations.py.
 
-#define CAF_PDM_InitObsoleteField( field, keyword, default, obsoleteIn )                                    \
-    {                                                                                                       \
-        static_assert( sizeof( obsoleteIn ) > 1, "obsoleteIn must be a non-empty version string literal" ); \
-        CAF_PDM_InitField( field, keyword, default, "" );                                                   \
-        ( field )->xmlCapability()->setIOWritable( false );                                                 \
-        ( field )->uiCapability()->setUiHidden( true );                                                     \
+#define CAF_PDM_InitObsoleteField( field, keyword, default, obsoleteIn )                                       \
+    {                                                                                                          \
+        static_assert( sizeof( "" obsoleteIn ) > 1, "obsoleteIn must be a non-empty version string literal" ); \
+        CAF_PDM_InitField( field, keyword, default, "" );                                                      \
+        ( field )->xmlCapability()->setIOWritable( false );                                                    \
+        ( field )->uiCapability()->setUiHidden( true );                                                        \
     }
 
-#define CAF_PDM_InitObsoleteFieldNoDefault( field, keyword, obsoleteIn )                                    \
-    {                                                                                                       \
-        static_assert( sizeof( obsoleteIn ) > 1, "obsoleteIn must be a non-empty version string literal" ); \
-        CAF_PDM_InitFieldNoDefault( field, keyword, "" );                                                   \
-        ( field )->xmlCapability()->setIOWritable( false );                                                 \
-        ( field )->uiCapability()->setUiHidden( true );                                                     \
+#define CAF_PDM_InitObsoleteFieldNoDefault( field, keyword, obsoleteIn )                                       \
+    {                                                                                                          \
+        static_assert( sizeof( "" obsoleteIn ) > 1, "obsoleteIn must be a non-empty version string literal" ); \
+        CAF_PDM_InitFieldNoDefault( field, keyword, "" );                                                      \
+        ( field )->xmlCapability()->setIOWritable( false );                                                    \
+        ( field )->uiCapability()->setUiHidden( true );                                                        \
     }
 
 namespace caf

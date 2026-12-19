@@ -211,7 +211,7 @@ RiaGuiApplication::RiaGuiApplication( int& argc, char** argv )
 
     connect( this, SIGNAL( lastWindowClosed() ), SLOT( onLastWindowClosed() ) );
 
-    RiaDeprecation::setInteractiveNotifier( [this]( const QString& title, const QString& message )
+    RiaDeprecation::setInteractiveNotifier( []( const QString& title, const QString& message )
                                             { QMessageBox::warning( activeMainWindow(), title, message ); } );
 }
 

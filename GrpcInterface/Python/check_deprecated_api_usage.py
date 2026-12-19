@@ -120,10 +120,22 @@ class Registry:
     supported: dict[str, list[Signature]] = field(default_factory=dict)
 
 
+_WARN_DEPRECATED_NAMES = (
+    "warn_deprecated",
+    "deprecation.warn_deprecated",
+    "rips.deprecation.warn_deprecated",
+)
+_DEPRECATED_DECORATOR_NAMES = (
+    "deprecated",
+    "deprecation.deprecated",
+    "rips.deprecation.deprecated",
+)
+
+
 def _is_deprecation_warn(node: ast.AST) -> TypeGuard[ast.Call]:
     if not isinstance(node, ast.Call):
         return False
-    if ast.unparse(node.func) in ("warn_deprecated", "deprecation.warn_deprecated"):
+    if ast.unparse(node.func) in _WARN_DEPRECATED_NAMES:
         return True
     return ast.unparse(node.func) in ("warnings.warn", "warn") and any(
         ast.unparse(a) == "DeprecationWarning"
@@ -133,8 +145,7 @@ def _is_deprecation_warn(node: ast.AST) -> TypeGuard[ast.Call]:
 
 def _has_deprecated_decorator(func: ast.FunctionDef) -> bool:
     return any(
-        isinstance(d, ast.Call)
-        and ast.unparse(d.func) in ("deprecated", "deprecation.deprecated")
+        isinstance(d, ast.Call) and ast.unparse(d.func) in _DEPRECATED_DECORATOR_NAMES
         for d in func.decorator_list
     )
 

@@ -62,6 +62,29 @@ TEST( RiaDeprecationTest, ParseRegistryReportsErrors )
     error.clear();
     EXPECT_TRUE( RiaDeprecation::parseRegistry( "this is not toml", &error ).empty() );
     EXPECT_FALSE( error.isEmpty() );
+
+    const QString header = "[[deprecation]]\nid = \"a\"\ntitle = \"A\"\ndeprecated_in = \"2026.11\"\n";
+
+    error.clear();
+    EXPECT_TRUE( RiaDeprecation::parseRegistry( "[deprecation]\nid = \"a\"\n", &error ).empty() );
+    EXPECT_FALSE( error.isEmpty() );
+
+    error.clear();
+    EXPECT_TRUE( RiaDeprecation::parseRegistry( header + "notify_clients = \"false\"\n", &error ).empty() );
+    EXPECT_FALSE( error.isEmpty() );
+
+    error.clear();
+    EXPECT_TRUE(
+        RiaDeprecation::parseRegistry( "[[deprecation]]\nid = \"a\"\ntitle = \"A\\u2019s\"\ndeprecated_in = \"2026.11\"\n", &error ).empty() );
+    EXPECT_FALSE( error.isEmpty() );
+
+    error.clear();
+    EXPECT_EQ( 1u,
+               RiaDeprecation::parseRegistry( "[[deprecation]]\nid = \"a\"\ntitle = \"A\\u2019s\"\ndeprecated_in = "
+                                              "\"2026.11\"\nnotify_clients = false\n",
+                                              &error )
+                   .size() );
+    EXPECT_TRUE( error.isEmpty() );
 }
 
 //--------------------------------------------------------------------------------------------------

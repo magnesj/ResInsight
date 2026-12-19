@@ -120,8 +120,11 @@ std::vector<RiaDeprecation::Entry> RiaDeprecation::parseRegistry( const QString&
 
     std::vector<Entry> result;
 
-    const toml::array* items = table["deprecation"].as_array();
-    if ( !items ) return result;
+    const toml::node* itemsNode = table.get( "deprecation" );
+    if ( !itemsNode ) return result;
+
+    const toml::array* items = itemsNode->as_array();
+    if ( !items ) return fail( "'deprecation' in the registry must be an array of tables, use [[deprecation]]" );
 
     for ( const auto& item : *items )
     {
@@ -131,11 +134,17 @@ std::vector<RiaDeprecation::Entry> RiaDeprecation::parseRegistry( const QString&
         auto readString = [&]( const char* key ) { return QString::fromStdString( ( *entryTable )[key].value_or( std::string() ) ); };
 
         Entry entry;
-        entry.id            = readString( "id" );
-        entry.title         = readString( "title" );
-        entry.replacement   = readString( "replacement" );
-        entry.issue         = ( *entryTable )["issue"].value_or( 0 );
-        entry.notifyClients = ( *entryTable )["notify_clients"].value_or( true );
+        entry.id          = readString( "id" );
+        entry.title       = readString( "title" );
+        entry.replacement = readString( "replacement" );
+        entry.issue       = ( *entryTable )["issue"].value_or( 0 );
+
+        if ( entryTable->contains( "notify_clients" ) )
+        {
+            auto notifyClients = ( *entryTable )["notify_clients"].value<bool>();
+            if ( !notifyClients ) return fail( QString( "'notify_clients' must be a boolean for '%1'" ).arg( entry.id ) );
+            entry.notifyClients = *notifyClients;
+        }
 
         if ( entry.id.isEmpty() || entry.title.isEmpty() ) return fail( "Deprecation registry entries require 'id' and 'title'" );
 
@@ -147,6 +156,18 @@ std::vector<RiaDeprecation::Entry> RiaDeprecation::parseRegistry( const QString&
         {
             entry.removeIn = Version::parse( readString( "remove_in" ) );
             if ( !entry.removeIn ) return fail( QString( "Invalid 'remove_in' for '%1'" ).arg( entry.id ) );
+        }
+
+        if ( entry.notifyClients )
+        {
+            // The message is sent as gRPC metadata, which only allows printable ASCII
+            for ( const QChar c : entry.message() )
+            {
+                if ( c.unicode() < 0x20 || c.unicode() > 0x7e )
+                    return fail(
+                        QString( "The message of '%1' must contain only printable ASCII characters because it is sent to gRPC clients" )
+                            .arg( entry.id ) );
+            }
         }
 
         result.push_back( entry );

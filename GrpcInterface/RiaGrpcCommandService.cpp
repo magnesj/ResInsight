@@ -101,9 +101,9 @@ grpc::Status RiaGrpcCommandService::Execute( grpc::ServerContext* context, const
             RiaDeprecation::warn( "commands-grpc-service" );
 
             // Execute command. Deprecation warnings raised while executing are returned to the client.
-            RiaDeprecation::beginCollect();
-            caf::PdmScriptResponse response           = commandHandle->execute();
-            const auto             deprecationMessage = RiaDeprecation::endCollect();
+            RiaDeprecation::ScopedCollector deprecationCollector;
+            caf::PdmScriptResponse          response           = commandHandle->execute();
+            const auto                      deprecationMessage = deprecationCollector.take();
             for ( const auto& message : deprecationMessage )
             {
                 context->AddTrailingMetadata( "deprecation", message.toStdString() );

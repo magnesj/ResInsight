@@ -84,6 +84,18 @@ public:
     static void                 beginCollect();
     static std::vector<QString> endCollect();
 
+    // Ends the collection when going out of scope, also if the collecting code throws.
+    class ScopedCollector
+    {
+    public:
+        ScopedCollector() { beginCollect(); }
+        ~ScopedCollector() { endCollect(); }
+        ScopedCollector( const ScopedCollector& )            = delete;
+        ScopedCollector& operator=( const ScopedCollector& ) = delete;
+
+        std::vector<QString> take() { return endCollect(); }
+    };
+
     static void resetSessionStateForTesting();
     static void setRegistryForTesting( std::vector<Entry> entries );
 

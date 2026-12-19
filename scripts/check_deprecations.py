@@ -17,6 +17,7 @@ Usage: python scripts/check_deprecations.py [--markdown]
 """
 
 import argparse
+import ast
 import re
 import sys
 from dataclasses import dataclass
@@ -43,20 +44,98 @@ EXCLUDED_NAMES = {
 PROJECT_FILE_COMPATIBILITY_MONTHS = 24
 
 ID_PATTERN = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
-VERSION_PATTERN = re.compile(r"^(\d{4})\.(\d{2})$")
+VERSION_PATTERN = re.compile(r"^(\d{4})\.(0[1-9]|1[0-2])$")
 CPP_REFERENCE = re.compile(r"RiaDeprecation::warn(?:Interactive)?\(\s*\"([^\"]+)\"")
 MARKER_REFERENCE = re.compile(r"DEPRECATED\(([a-z0-9-]+)\)")
-PY_REFERENCE = re.compile(r"\b(?:warn_deprecated|deprecated)\(\s*[\"']([^\"']+)[\"']")
-OBSOLETE_FIELD = re.compile(
-    r"CAF_PDM_InitObsoleteField(?:NoDefault)?\(\s*&(\w+)\s*,.*?,\s*\"([^\"]*)\"\s*\)\s*;",
-    re.DOTALL,
-)
+PY_HELPERS = {"warn_deprecated", "deprecated"}
+OBSOLETE_FIELD_START = re.compile(r"CAF_PDM_InitObsoleteField(?:NoDefault)?\(")
+OBSOLETE_NAME = re.compile(r"^m_\w+_OBSOLETE$")
 OBSOLETE_NAME_LEGACY = re.compile(r"\b(?:m_OBSOLETE_\w+|obsoleteField_\w+)\b")
 OBSOLETE_PLAIN_INIT = re.compile(
     r"CAF_PDM_InitField(?:NoDefault)?\(\s*&(\w*_OBSOLETE)\b"
 )
 
 Version = tuple[int, int]
+
+
+def strip_cpp_comments(text: str) -> str:
+    """Blank out comments, keeping string literals and line numbers."""
+    result = []
+    i, n = 0, len(text)
+    while i < n:
+        two = text[i : i + 2]
+        if two == "//":
+            while i < n and text[i] != "\n":
+                i += 1
+        elif two == "/*":
+            end = text.find("*/", i + 2)
+            end = n if end < 0 else end + 2
+            result.append(re.sub(r"[^\n]", " ", text[i:end]))
+            i = end
+        elif text[i] in "\"'":
+            quote, start = text[i], i
+            i += 1
+            while i < n and text[i] != quote and text[i] != "\n":
+                i += 2 if text[i] == "\\" else 1
+            i += 1
+            result.append(text[start:i])
+        else:
+            result.append(text[i])
+            i += 1
+    return "".join(result)
+
+
+def invocation_arguments(text: str, open_paren: int) -> list[str] | None:
+    """Split the top level arguments of the call whose '(' is at open_paren."""
+    depth, args, current, i = 0, [], [], open_paren
+    while i < len(text):
+        c = text[i]
+        if c in "\"'":
+            start = i
+            i += 1
+            while i < len(text) and text[i] != c:
+                i += 2 if text[i] == "\\" else 1
+            current.append(text[start : i + 1])
+        elif c in "([{":
+            depth += 1
+            if depth > 1:
+                current.append(c)
+        elif c in ")]}":
+            depth -= 1
+            if depth == 0:
+                args.append("".join(current).strip())
+                return args
+            current.append(c)
+        elif c == "," and depth == 1:
+            args.append("".join(current).strip())
+            current = []
+        else:
+            current.append(c)
+        i += 1
+    return None
+
+
+def python_references(text: str) -> list[tuple[str, int]] | None:
+    """Ids passed to warn_deprecated() and @deprecated(), found in code only."""
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return None
+    found = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        func = node.func
+        name = func.id if isinstance(func, ast.Name) else getattr(func, "attr", None)
+        if name not in PY_HELPERS:
+            continue
+        candidates = node.args[:1] + [
+            k.value for k in node.keywords if k.arg == "deprecation_id"
+        ]
+        for candidate in candidates:
+            if isinstance(candidate, ast.Constant) and isinstance(candidate.value, str):
+                found.append((candidate.value, node.lineno))
+    return found
 
 
 def parse_version(text: str) -> Version | None:
@@ -103,10 +182,22 @@ def line_of(text: str, offset: int) -> int:
 
 def check_registry(entries: list[dict], current: Version, report: Report) -> None:
     seen = set()
+    string_keys = ("id", "title", "deprecated_in", "remove_in", "replacement")
     for entry in entries:
         entry_id = entry.get("id", "<missing id>")
         where = f"{REGISTRY.name}: {entry_id}"
-        if not ID_PATTERN.match(str(entry_id)):
+        for key in string_keys:
+            if key in entry and not isinstance(entry[key], str):
+                report.errors.append(
+                    f"{where}: '{key}' must be a quoted string (versions are written as \"YYYY.MM\")"
+                )
+        if "issue" in entry and (
+            isinstance(entry["issue"], bool) or not isinstance(entry["issue"], int)
+        ):
+            report.errors.append(f"{where}: 'issue' must be an integer")
+        if "notify_clients" in entry and not isinstance(entry["notify_clients"], bool):
+            report.errors.append(f"{where}: 'notify_clients' must be true or false")
+        if not isinstance(entry_id, str) or not ID_PATTERN.match(entry_id):
             report.errors.append(f"{where}: id must be lowercase words joined by '-'")
         if entry_id in seen:
             report.errors.append(f"{where}: duplicate id")
@@ -132,31 +223,48 @@ def check_registry(entries: list[dict], current: Version, report: Report) -> Non
                         f"(current version {current[0]}.{current[1]:02d}). "
                         "Remove the deprecated code and the registry entry."
                     )
+        message = " ".join(str(entry.get(key, "")) for key in ("title", "replacement"))
+        if entry.get("notify_clients", True) and not message.isascii():
+            report.errors.append(
+                f"{where}: title and replacement must be ASCII because the message is sent "
+                "to gRPC clients as metadata. Set notify_clients = false or use ASCII."
+            )
 
 
 def check_references(
     entries: list[dict], files: list[Path], report: Report, current: Version
 ) -> None:
-    known = {entry["id"] for entry in entries if "id" in entry}
+    known = {entry["id"] for entry in entries if isinstance(entry.get("id"), str)}
     referenced: set[str] = set()
 
     for path in files:
         text = path.read_text(encoding="utf-8", errors="replace")
         rel = path.relative_to(ROOT).as_posix()
 
-        patterns = [MARKER_REFERENCE]
-        patterns.append(PY_REFERENCE if path.suffix == ".py" else CPP_REFERENCE)
-        for pattern in patterns:
-            for match in pattern.finditer(text):
-                reference = match.group(1)
-                referenced.add(reference)
-                if reference not in known:
-                    report.errors.append(
-                        f"{rel}:{line_of(text, match.start())}: unknown deprecation id '{reference}'"
-                    )
+        found: list[tuple[str, int]] = [
+            (m.group(1), line_of(text, m.start()))
+            for m in MARKER_REFERENCE.finditer(text)
+        ]
+        if path.suffix == ".py":
+            py_found = python_references(text)
+            if py_found is None:
+                report.errors.append(f"{rel}: could not be parsed as Python")
+            else:
+                found += py_found
+        elif path.suffix in (".cpp", ".h"):
+            code = strip_cpp_comments(text)
+            found += [
+                (m.group(1), line_of(code, m.start()))
+                for m in CPP_REFERENCE.finditer(code)
+            ]
+            check_obsolete_fields(code, rel, report, current)
 
-        if path.suffix in (".cpp", ".h"):
-            check_obsolete_fields(text, rel, report, current)
+        for reference, line in found:
+            referenced.add(reference)
+            if reference not in known:
+                report.errors.append(
+                    f"{rel}:{line}: unknown deprecation id '{reference}'"
+                )
 
     for entry_id in sorted(known - referenced):
         report.errors.append(
@@ -168,12 +276,25 @@ def check_references(
 def check_obsolete_fields(
     text: str, rel: str, report: Report, current: Version
 ) -> None:
-    for match in OBSOLETE_FIELD.finditer(text):
-        name, obsolete_in = match.group(1), match.group(2)
-        where = f"{rel}:{line_of(text, match.start())}"
-        if not name.endswith("_OBSOLETE"):
+    for start in OBSOLETE_FIELD_START.finditer(text):
+        where = f"{rel}:{line_of(text, start.start())}"
+        args = invocation_arguments(text, start.end() - 1)
+        if not args or len(args) < 3:
             report.errors.append(
-                f"{where}: obsolete field '{name}' must end with _OBSOLETE"
+                f"{where}: could not parse the obsolete field declaration"
+            )
+            continue
+        name = args[0].lstrip("&").strip()
+        literal = re.fullmatch(r'"([^"]*)"', args[-1])
+        if literal is None:
+            report.errors.append(
+                f"{where}: '{name}' obsolete version must be a string literal"
+            )
+            continue
+        obsolete_in = literal.group(1)
+        if not OBSOLETE_NAME.match(name):
+            report.errors.append(
+                f"{where}: obsolete field '{name}' must be named m_<name>_OBSOLETE"
             )
         if obsolete_in == "unknown":
             report.warnings.append(
@@ -233,6 +354,9 @@ def main() -> int:
     args = parser.parse_args()
 
     entries = tomllib.loads(REGISTRY.read_text(encoding="utf-8")).get("deprecation", [])
+    if not isinstance(entries, list):
+        print("error: 'deprecation' must be an array of tables, use [[deprecation]]")
+        return 1
     if args.markdown:
         print(markdown(entries))
         return 0

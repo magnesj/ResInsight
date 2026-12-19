@@ -62,9 +62,13 @@ def deprecated(deprecation_id: str) -> Callable[[F], F]:
 
 
 def warn_from_server_metadata(
-    trailing_metadata: Iterable[Any], stacklevel: int = 3
+    trailing_metadata: Iterable[Any], stacklevel: int = 4
 ) -> None:
-    """Re-raise deprecation messages returned by ResInsight as DeprecationWarnings."""
+    """Re-raise deprecation messages returned by ResInsight as DeprecationWarnings.
+
+    The default stacklevel attributes the warning to the caller of the public method
+    that executed the command (this function, the execute helper, the public method, the caller).
+    """
     for key, value in trailing_metadata:
         if key == "deprecation":
             warnings.warn(str(value), DeprecationWarning, stacklevel=stacklevel)

@@ -125,11 +125,9 @@ RimPolygonFilter::RimPolygonFilter()
     CAF_PDM_InitField( &m_enableKFilter, "EnableKFilter", false, "Enable K Range Filter" );
     CAF_PDM_InitFieldNoDefault( &m_kFilterStr, "KRangeFilter", "K Range Filter", "", "Example: 2,4-6,10-20:2", "" );
 
-    CAF_PDM_InitFieldNoDefault( &m_targets_OBSOLETE, "Targets", "Targets" );
+    CAF_PDM_InitObsoleteFieldNoDefault( &m_targets_OBSOLETE, "Targets", "unknown" );
     m_targets_OBSOLETE.uiCapability()->setUiTreeChildrenHidden( true );
     m_targets_OBSOLETE.uiCapability()->setUiTreeHidden( true );
-    m_targets_OBSOLETE.uiCapability()->setUiHidden( true );
-    m_targets_OBSOLETE.xmlCapability()->setIOWritable( false );
 
     m_propagateToSubGrids = false;
 
