@@ -90,15 +90,18 @@ bool RiaArgumentParser::parseArguments( cvf::ProgramOptions* progOpt )
                              "Use --summaryplot -help to show a more detailed help text.\n",
                              cvf::ProgramOptions::OPTIONAL_MULTI_VALUE );
 
-    progOpt->registerOption( "commandFile", "<commandfile>", "Execute the command file.", cvf::ProgramOptions::SINGLE_VALUE );
+    progOpt->registerOption( "commandFile",
+                             "<commandfile>",
+                             "Execute the command file. Deprecated, use the Python interface (rips) instead.",
+                             cvf::ProgramOptions::SINGLE_VALUE );
     progOpt->registerOption( "commandFileReplaceCases",
                              "[<caseId>] <caseListFile>",
-                             "Supply list of cases to replace in project, performing command file for each case.",
+                             "Supply list of cases to replace in project, performing command file for each case. Deprecated.",
                              cvf::ProgramOptions::SINGLE_VALUE );
     progOpt->registerOption( "commandFileProject",
                              "<filename>",
                              "Project to use if performing case looping for command file. Used in conjunction with "
-                             "'commandFileReplaceCases'.\n",
+                             "'commandFileReplaceCases'. Deprecated.\n",
                              cvf::ProgramOptions::SINGLE_VALUE );
 
     progOpt->registerOption( "snapshotsize", "<width> <height>", "Set size of exported snapshot images.", cvf::ProgramOptions::MULTI_VALUE );

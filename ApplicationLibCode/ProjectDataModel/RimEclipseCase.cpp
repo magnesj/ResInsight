@@ -150,8 +150,7 @@ RimEclipseCase::RimEclipseCase()
 
     // Obsolete: well target mappings used to be stored directly on the case. They are migrated into
     // the Data Analytics collection in initAfterRead().
-    CAF_PDM_InitFieldNoDefault( &m_wellTargetMappings_OBSOLETE, "WellTargetMappings", "Well Target Mappings" );
-    m_wellTargetMappings_OBSOLETE.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteFieldNoDefault( &m_wellTargetMappings_OBSOLETE, "WellTargetMappings", "unknown" );
 
     CAF_PDM_InitFieldNoDefault( &m_resultAliasList, "ResultAliasNames", "Result Name Aliases" );
     m_resultAliasList.uiCapability()->setUiEditorTypeName( caf::PdmUiTableViewEditor::uiEditorTypeName() );

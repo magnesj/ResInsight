@@ -41,9 +41,7 @@ RimStimPlanModelTemplateCollection::RimStimPlanModelTemplateCollection()
 
     CAF_PDM_InitScriptableFieldNoDefault( &m_items, "StimPlanModelTemplates", "StimPlan Model Templates" );
 
-    CAF_PDM_InitField( &m_nextValidId_OBSOLETE, "NextValidId", 0, "" );
-    m_nextValidId_OBSOLETE.xmlCapability()->setIOWritable( false );
-    m_nextValidId_OBSOLETE.uiCapability()->setUiHidden( true );
+    CAF_PDM_InitObsoleteField( &m_nextValidId_OBSOLETE, "NextValidId", 0, "unknown" );
 }
 
 //--------------------------------------------------------------------------------------------------

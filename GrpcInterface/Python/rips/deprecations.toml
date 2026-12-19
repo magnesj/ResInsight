@@ -1,0 +1,43 @@
+# Registry of deprecated features in ResInsight and rips.
+#
+# This file is the single source of truth for deprecations. It is embedded in the ResInsight
+# executable (read by RiaDeprecation) and shipped with the rips Python package (read by
+# rips.deprecation). The script scripts/check_deprecations.py validates it in CI.
+# See docs/agents/deprecation.md for the process of deprecating and removing a feature.
+#
+# Fields of each [[deprecation]] entry:
+#   id             Stable identifier (lowercase letters, digits and '-'). Referenced from the code by
+#                  RiaDeprecation::warn( "<id>" ), warn_deprecated( "<id>" ) and // DEPRECATED(<id>)
+#   title          Short name of the deprecated feature
+#   replacement    Migration hint shown to the user
+#   deprecated_in  Main release ("YYYY.MM") where the deprecation was introduced
+#   remove_in      Main release ("YYYY.MM") where the code must be removed. Optional: omit while the
+#                  removal is not scheduled. CI fails when the current version is >= remove_in and the
+#                  entry is still present.
+#   issue          Tracking issue number in OPM/ResInsight (optional)
+#   notify_clients Return the warning to gRPC clients (rips raises DeprecationWarning). Default true.
+
+[[deprecation]]
+id = "command-file-interface"
+title = "The command file interface (--commandFile and Run Command File)"
+replacement = "Use the Python interface (rips) to script ResInsight."
+deprecated_in = "2027.01"
+remove_in = "2027.03"
+issue = 15403
+
+[[deprecation]]
+id = "commands-grpc-service"
+title = "The legacy gRPC Commands service (Commands.proto)"
+replacement = "Use the scriptable object methods in the Python interface (rips) instead of the legacy commands."
+deprecated_in = "2027.01"
+remove_in = "2027.03"
+issue = 15403
+# Several rips functions (for example Project.open) still use the service without a replacement.
+notify_clients = false
+
+[[deprecation]]
+id = "set-window-size-commands"
+title = "Setting window size with commands (setMainWindowSize, setPlotWindowSize)"
+replacement = "Set the image size directly in the snapshot methods."
+deprecated_in = "2026.09"
+remove_in = "2027.03"

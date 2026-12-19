@@ -19,6 +19,7 @@
 #include "RicRunCommandFileFeature.h"
 
 #include "RiaApplication.h"
+#include "RiaDeprecation.h"
 #include "RicfCommandFileExecutor.h"
 #include "RiuFileDialogTools.h"
 
@@ -34,6 +35,9 @@ CAF_CMD_SOURCE_INIT( RicRunCommandFileFeature, "RicRunCommandFileFeature" );
 //--------------------------------------------------------------------------------------------------
 void RicRunCommandFileFeature::onActionTriggered( bool isChecked )
 {
+    // DEPRECATED(command-file-interface)
+    RiaDeprecation::warnInteractive( "command-file-interface" );
+
     RiaApplication* app        = RiaApplication::instance();
     QString         defaultDir = app->lastUsedDialogDirectoryWithFallbackToProjectFolder( "COMMAND_FILE" );
 
@@ -68,5 +72,5 @@ void RicRunCommandFileFeature::onActionTriggered( bool isChecked )
 //--------------------------------------------------------------------------------------------------
 void RicRunCommandFileFeature::setupActionLook( QAction* actionToSetup )
 {
-    actionToSetup->setText( "Run Command File" );
+    actionToSetup->setText( "Run Command File (Deprecated)" );
 }

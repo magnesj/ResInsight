@@ -87,8 +87,7 @@ RimOilField::RimOilField()
     genericViewCollection = new RimGenericViewCollection();
 
     // Obsolete field kept for reading old project files, migrated in initAfterRead()
-    CAF_PDM_InitFieldNoDefault( &m_eclipseViewCollection_OBSOLETE, "EclipseViewCollection", "Views" );
-    m_eclipseViewCollection_OBSOLETE.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteFieldNoDefault( &m_eclipseViewCollection_OBSOLETE, "EclipseViewCollection", "2026.09" );
 
     CAF_PDM_InitFieldNoDefault( &eclipseContourMapCollection, "ContourMaps", "2d Contour Maps" );
     eclipseContourMapCollection = new RimEclipseContourMapViewCollection;

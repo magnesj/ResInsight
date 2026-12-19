@@ -125,11 +125,9 @@ RimPolygonFilter::RimPolygonFilter()
     CAF_PDM_InitField( &m_enableKFilter, "EnableKFilter", false, "Enable K Range Filter" );
     CAF_PDM_InitFieldNoDefault( &m_kFilterStr, "KRangeFilter", "K Range Filter", "", "Example: 2,4-6,10-20:2", "" );
 
-    CAF_PDM_InitFieldNoDefault( &m_OBSOLETE_targets, "Targets", "Targets" );
-    m_OBSOLETE_targets.uiCapability()->setUiTreeChildrenHidden( true );
-    m_OBSOLETE_targets.uiCapability()->setUiTreeHidden( true );
-    m_OBSOLETE_targets.uiCapability()->setUiHidden( true );
-    m_OBSOLETE_targets.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteFieldNoDefault( &m_targets_OBSOLETE, "Targets", "unknown" );
+    m_targets_OBSOLETE.uiCapability()->setUiTreeChildrenHidden( true );
+    m_targets_OBSOLETE.uiCapability()->setUiTreeHidden( true );
 
     m_propagateToSubGrids = false;
 
@@ -208,10 +206,10 @@ void RimPolygonFilter::initAfterRead()
     RimCellFilter::initAfterRead();
 
     // Move existing polygons to global polygon
-    if ( !m_OBSOLETE_targets.empty() )
+    if ( !m_targets_OBSOLETE.empty() )
     {
         std::vector<cvf::Vec3d> points;
-        for ( const auto& target : m_OBSOLETE_targets )
+        for ( const auto& target : m_targets_OBSOLETE )
         {
             points.push_back( target->targetPointXYZ() );
         }

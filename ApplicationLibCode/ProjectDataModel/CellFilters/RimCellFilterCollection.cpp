@@ -79,8 +79,7 @@ RimCellFilterCollection::RimCellFilterCollection()
     caf::PdmFieldReorderCapability::addToField( &m_cellFilters );
 
     // for backwards project file compatibility with old CellRangeFilterCollection
-    CAF_PDM_InitFieldNoDefault( &m_rangeFilters_OBSOLETE, "RangeFilters", "Range Filters" );
-    m_rangeFilters_OBSOLETE.xmlCapability()->setIOWritable( false );
+    CAF_PDM_InitObsoleteFieldNoDefault( &m_rangeFilters_OBSOLETE, "RangeFilters", "unknown" );
 }
 
 //--------------------------------------------------------------------------------------------------
