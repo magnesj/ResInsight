@@ -39,7 +39,6 @@ RimMainPlotCollection_obsolete::RimMainPlotCollection_obsolete( RimMainPlotColle
     : caf::PdmObsoleteFields<RimMainPlotCollection>( owner )
 {
     CAF_PDM_InitObsoleteFieldNoDefault( owner, &m_summaryCrossPlotCollection, "SummaryCrossPlotCollection" );
-    CAF_PDM_InitObsoleteFieldNoDefault( owner, &m_summaryPlotCollection, "SummaryPlotCollection" );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -49,11 +48,11 @@ void RimMainPlotCollection_obsolete::restructure( RimMainPlotCollection& owner )
 {
     if ( !owner.m_summaryMultiPlotCollection ) return;
 
-    if ( m_summaryPlotCollection )
+    if ( owner.m_summaryPlotCollection )
     {
-        for ( auto singlePlot : m_summaryPlotCollection->plots() )
+        for ( auto singlePlot : owner.m_summaryPlotCollection->plots() )
         {
-            m_summaryPlotCollection->removePlot( singlePlot );
+            owner.m_summaryPlotCollection->removePlot( singlePlot );
 
             auto* summaryMultiPlot = new RimSummaryMultiPlot;
             summaryMultiPlot->setColumnCount( RiaDefines::ColumnCount::COLUMNS_1 );

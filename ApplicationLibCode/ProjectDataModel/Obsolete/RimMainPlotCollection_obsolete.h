@@ -28,7 +28,6 @@
 
 class RimSummaryCrossPlotCollection;
 class RimSummaryPlot;
-class RimSummaryPlotCollection;
 
 //==================================================================================================
 /// Summary plots and cross plots stored in old plot collections are moved into summary multi plots.
@@ -44,7 +43,6 @@ protected:
 
 private:
     caf::PdmChildField<RimSummaryCrossPlotCollection*> m_summaryCrossPlotCollection;
-    caf::PdmChildField<RimSummaryPlotCollection*>      m_summaryPlotCollection;
 
     // Plots created from cross plots. The curves are assigned to axes when references are resolved.
     std::vector<caf::PdmPointer<RimSummaryPlot>> m_plotsFromCrossPlots;

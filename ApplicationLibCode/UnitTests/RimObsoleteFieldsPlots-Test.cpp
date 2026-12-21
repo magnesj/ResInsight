@@ -1,9 +1,11 @@
 #include "gtest/gtest.h"
 
 #include "RimEnsembleCurveFilter.h"
+#include "RimMainPlotCollection.h"
 #include "RimObservedFmuRftData.h"
 #include "RimObsoleteFieldsTestTools.h"
 #include "RimProject.h"
+#include "RimSummaryPlotCollection.h"
 
 #include "cafFilePath.h"
 #include "cafPdmDefaultObjectFactory.h"
@@ -65,4 +67,15 @@ TEST( RimObsoleteFieldsPlotsTest, ObservedFmuRftDataDirectoryMovedToObservedFold
     EXPECT_EQ( QString( "/some/folder" ), folder->value().path() );
 
     EXPECT_FALSE( data->xmlCapability()->writeObjectToXmlString().contains( "<Directory>" ) );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Scripts use the summary plot collection as entry point, so it must exist and stay out of the file
+//--------------------------------------------------------------------------------------------------
+TEST( RimObsoleteFieldsPlotsTest, MainPlotCollectionKeepsSummaryPlotCollectionForScripting )
+{
+    auto collection = readLegacyObject<RimMainPlotCollection>( "<MainPlotCollection><SummaryPlotCollection/></MainPlotCollection>" );
+
+    EXPECT_EQ( 1u, collection->descendantsOfType<RimSummaryPlotCollection>().size() );
+    EXPECT_FALSE( collection->xmlCapability()->writeObjectToXmlString().contains( "SummaryPlotCollection" ) );
 }

@@ -34,6 +34,7 @@ class RimPltPlotCollection;
 class RimGridCrossPlotCollection;
 class RimMultiPlotCollection;
 class RimSummaryMultiPlotCollection;
+class RimSummaryPlotCollection;
 class RimSummaryTableCollection;
 class RifReaderEclipseSummary;
 class RimEclipseResultCase;
@@ -113,6 +114,10 @@ private:
     caf::PdmChildField<RimHistogramMultiPlotCollection*>     m_histogramMultiPlotCollection;
 
     caf::PdmField<bool> m_show;
+
+    // Not written to file. Kept as the entry point for creating summary plots from scripts. Plots read from old project files
+    // are moved into summary multi plots by RimMainPlotCollection_obsolete.
+    caf::PdmChildField<RimSummaryPlotCollection*> m_summaryPlotCollection;
 
     friend class RimMainPlotCollection_obsolete;
 };

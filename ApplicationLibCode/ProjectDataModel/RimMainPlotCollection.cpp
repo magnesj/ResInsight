@@ -46,6 +46,7 @@
 #include "RimSummaryDataSourceStepping.h"
 #include "RimSummaryMultiPlot.h"
 #include "RimSummaryMultiPlotCollection.h"
+#include "RimSummaryPlotCollection.h"
 #include "RimSummaryTableCollection.h"
 #include "RimViewWindow.h"
 #include "RimWellAllocationOverTimePlot.h"
@@ -119,6 +120,10 @@ RimMainPlotCollection::RimMainPlotCollection()
     m_stimPlanModelPlotCollection      = new RimStimPlanModelPlotCollection;
     m_vfpPlotCollection                = new RimVfpPlotCollection();
     m_histogramMultiPlotCollection     = new RimHistogramMultiPlotCollection();
+
+    CAF_PDM_InitFieldNoDefault( &m_summaryPlotCollection, "SummaryPlotCollection", "Summary Plots" );
+    m_summaryPlotCollection.xmlCapability()->setIOWritable( false );
+    m_summaryPlotCollection = new RimSummaryPlotCollection();
 }
 
 //--------------------------------------------------------------------------------------------------
