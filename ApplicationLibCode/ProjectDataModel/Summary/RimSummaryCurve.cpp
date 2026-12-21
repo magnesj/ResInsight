@@ -22,7 +22,6 @@
 #include "RiaCurveMerger.h"
 #include "RiaGuiApplication.h"
 #include "RiaLogging.h"
-#include "RiaObsoleteFieldMacros.h"
 #include "RiaPlotDefines.h"
 #include "RiaPreferencesSummary.h"
 #include "RiaQDateTimeTools.h"
@@ -108,8 +107,6 @@ RimSummaryCurve::RimSummaryCurve()
     m_xValuesSummaryAddress.uiCapability()->setUiTreeChildrenHidden( true );
 
     m_xValuesSummaryAddress = new RimSummaryAddress;
-
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_plotAxis_OBSOLETE, "PlotAxis", "2021.01" );
 
     CAF_PDM_InitFieldNoDefault( &m_yPlotAxisProperties, "Axis", "Axis" );
     CAF_PDM_InitFieldNoDefault( &m_xPlotAxisProperties, "XAxis", "Axis" );
@@ -448,8 +445,6 @@ void RimSummaryCurve::setLeftOrRightAxisY( RiuPlotAxis plotAxis )
 {
     CAF_ASSERT( plotAxis.isVertical() );
 
-    m_plotAxis_OBSOLETE = plotAxis.axis();
-
     RimSummaryPlot* plot  = firstAncestorOrThisOfTypeAsserted<RimSummaryPlot>();
     m_yPlotAxisProperties = plot->axisPropertiesForPlotAxis( plotAxis );
 }
@@ -785,14 +780,6 @@ void RimSummaryCurve::defineUiTreeOrdering( caf::PdmUiTreeOrdering& uiTreeOrderi
 //--------------------------------------------------------------------------------------------------
 void RimSummaryCurve::initAfterRead()
 {
-    RimStackablePlotCurve::initAfterRead();
-
-    if ( RimProject::current()->isProjectFileVersionEqualOrOlderThan( "2021" ) && m_yPlotAxisProperties.value() == nullptr )
-    {
-        auto plot = firstAncestorOrThisOfType<RimSummaryPlot>();
-        if ( plot ) m_yPlotAxisProperties = plot->axisPropertiesForPlotAxis( RiuPlotAxis( m_plotAxis_OBSOLETE() ) );
-    }
-
     if ( RimProject::current()->isProjectFileVersionEqualOrOlderThan( "2024.3" ) )
     {
         calculateCurveInterpolationFromAddress();

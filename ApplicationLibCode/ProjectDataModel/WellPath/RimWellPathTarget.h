@@ -78,7 +78,6 @@ public:
 private:
     void fieldChangedByUi( const caf::PdmFieldHandle* changedField, const QVariant& oldValue, const QVariant& newValue ) override;
     void defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering ) override;
-    void initAfterRead() override;
 
     cvf::Vec3d targetPointForDisplayXYD() const;
     void       setTargetPointFromDisplayCoord( const cvf::Vec3d& coordInXYZ );
@@ -105,7 +104,7 @@ private:
     caf::PdmField<double> m_estimatedAzimuthDeg;
     caf::PdmField<double> m_estimatedInclinationDeg;
 
-    bool                                        m_isFullUpdateEnabled;
-    caf::PdmField<bool>                         m_hasTangentConstraintUiField_OBSOLETE;
-    caf::PdmField<caf::AppEnum<TargetTypeEnum>> m_targetType_OBSOLETE;
+    bool m_isFullUpdateEnabled;
+
+    friend class RimWellPathTarget_obsolete;
 };

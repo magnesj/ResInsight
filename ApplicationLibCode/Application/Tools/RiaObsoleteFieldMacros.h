@@ -20,14 +20,21 @@
 
 #include "cafPdmFieldScriptingCapability.h"
 #include "cafPdmObject.h"
+#include "cafPdmObsoleteFields.h"
 
 /// Obsolete fields are kept only to read old project files. They are never written, and hidden in the UI.
-/// The naming convention is a "_OBSOLETE" suffix on the member (m_name_OBSOLETE).
-/// obsoleteIn is the main release ("YYYY.MM") where the field was made obsolete, as a string literal.
-/// The field is removed when the project file compatibility period has passed, see docs/agents/deprecation.md.
 ///
-/// There is one obsolete variant of each CAF_PDM_InitField macro. The scriptable variants keep the scripting
-/// capability, so existing scripts that set the field keep working until the field is removed.
+/// Regular obsolete fields live in a holder class derived from caf::PdmObsoleteFields<Owner>, in
+/// ProjectDataModel/Obsolete, and are registered with RIA_PDM_RegisterObsoleteFields. See docs/agents/deprecation.md.
+/// obsoleteIn is the main release ("YYYY.MM") where the field was made obsolete, as a string literal.
+///
+/// The RIA_PDM_InitObsolete* macros below are only for obsolete fields that must stay in the class, because
+/// existing scripts set them. There is one obsolete variant of each scriptable CAF_PDM_InitField macro. The field
+/// is removed when the compatibility period has passed. The naming convention is a "_OBSOLETE" suffix on the member.
+
+#define RIA_PDM_RegisterObsoleteFields( Owner, Holder, obsoleteIn )                                        \
+    static_assert( sizeof( "" obsoleteIn ) > 1, "obsoleteIn must be a non-empty version string literal" ); \
+    CAF_PDM_REGISTER_OBSOLETE_FIELDS( Owner, Holder, obsoleteIn )
 
 #define RIA_PDM_MarkFieldObsolete( field, obsoleteIn )                                                     \
     static_assert( sizeof( "" obsoleteIn ) > 1, "obsoleteIn must be a non-empty version string literal" ); \

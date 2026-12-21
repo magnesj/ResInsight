@@ -124,6 +124,7 @@ public:
     void setPlotTemplateFolders( const QStringList& plotTemplateFolders );
 
     QString projectFileVersionString() const;
+    QString fileVersion() const override;
     bool    isProjectFileVersionEqualOrOlderThan( const QString& otherProjectFileVersion ) const;
     void    close();
 
@@ -224,7 +225,4 @@ private:
     caf::PdmField<bool> m_show3DWindow;
     caf::PdmField<bool> m_showPlotWindow;
     caf::PdmField<bool> m_showPlotWindowOnTopOf3DWindow;
-
-    caf::PdmChildArrayField<RimEclipseCase*>            cases_OBSOLETE; // obsolete
-    caf::PdmChildArrayField<RimIdenticalGridCaseGroup*> caseGroups_OBSOLETE; // obsolete
 };

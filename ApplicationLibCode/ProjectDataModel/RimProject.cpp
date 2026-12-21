@@ -195,13 +195,6 @@ RimProject::RimProject()
     m_dialogData = new RimDialogData();
     m_dialogData.uiCapability()->setUiTreeChildrenHidden( true );
 
-    // Obsolete fields. The content is moved to OilFields and friends
-    RIA_PDM_InitObsoleteFieldNoDefault( &cases_OBSOLETE, "Reservoirs", "unknown" );
-    cases_OBSOLETE.uiCapability()->setUiTreeHidden( true );
-
-    RIA_PDM_InitObsoleteFieldNoDefault( &caseGroups_OBSOLETE, "CaseGroups", "unknown" );
-    caseGroups_OBSOLETE.uiCapability()->setUiTreeHidden( true );
-
     // Initialization
 
     scriptCollection = new RimScriptCollection();
@@ -262,9 +255,6 @@ void RimProject::close()
     oilFields.deleteChildren();
     oilFields.push_back( new RimOilField );
 
-    cases_OBSOLETE.deleteChildren();
-    caseGroups_OBSOLETE.deleteChildren();
-
     multiSnapshotDefinitions.deleteChildren();
 
     m_dialogData->clearProjectSpecificData();
@@ -299,42 +289,6 @@ void RimProject::updatesAfterProjectFileIsRead()
     if ( oilFields.empty() )
     {
         oilFields.push_back( new RimOilField );
-    }
-
-    // Handle old project files with obsolete structure.
-    // Move caseGroups_OBSOLETE and cases_OBSOLETE to oilFields()[idx]->analysisModels()
-    RimEclipseCaseCollection* analysisModels                    = activeOilField() ? activeOilField()->analysisModels() : nullptr;
-    bool                      movedOneRimIdenticalGridCaseGroup = false;
-    for ( size_t cgIdx = 0; cgIdx < caseGroups_OBSOLETE.size(); ++cgIdx )
-    {
-        RimIdenticalGridCaseGroup* sourceCaseGroup = caseGroups_OBSOLETE[cgIdx];
-        if ( analysisModels )
-        {
-            analysisModels->caseGroups.push_back( sourceCaseGroup );
-            movedOneRimIdenticalGridCaseGroup = true; // moved at least one so assume the others will be moved too...
-        }
-    }
-
-    if ( movedOneRimIdenticalGridCaseGroup )
-    {
-        caseGroups_OBSOLETE.clearWithoutDelete();
-    }
-
-    bool movedOneRimCase = false;
-    for ( size_t cIdx = 0; cIdx < cases_OBSOLETE().size(); ++cIdx )
-    {
-        if ( analysisModels )
-        {
-            RimEclipseCase* sourceCase = cases_OBSOLETE[cIdx];
-            cases_OBSOLETE.set( cIdx, nullptr );
-            analysisModels->cases.push_back( sourceCase );
-            movedOneRimCase = true; // moved at least one so assume the others will be moved too...
-        }
-    }
-
-    if ( movedOneRimCase )
-    {
-        cases_OBSOLETE.clearWithoutDelete();
     }
 
     // Set project pointer to each well path
@@ -533,6 +487,14 @@ void RimProject::setPlotTemplateFolders( const QStringList& plotTemplateFolders 
 QString RimProject::projectFileVersionString() const
 {
     return m_projectFileVersionString;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+QString RimProject::fileVersion() const
+{
+    return projectFileVersionString();
 }
 
 //--------------------------------------------------------------------------------------------------

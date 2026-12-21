@@ -21,7 +21,6 @@
 #include "RiaColorTools.h"
 #include "RiaCurveDataTools.h"
 #include "RiaGuiApplication.h"
-#include "RiaObsoleteFieldMacros.h"
 #include "RiaPreferences.h"
 
 #include "RimNameConfig.h"
@@ -67,35 +66,8 @@ RimPlotCurve::RimPlotCurve()
     CAF_PDM_InitFieldNoDefault( &m_legendEntryText, "LegendDescription", "Legend Name" );
     m_legendEntryText.uiCapability()->setUiHidden( true );
 
-    RIA_PDM_InitObsoleteField( &m_isUsingAutoName_OBSOLETE, "AutoName", false, "2022.06" );
-
     CAF_PDM_InitField( &m_showLegend, "ShowLegend", true, "Contribute To Legend" );
     CAF_PDM_InitField( &m_showErrorBars, "ShowErrorBars", true, "Show Error Bars" );
-
-    // Obsolete field: appearance configuration is moved to RimPlotCurveAppearance
-    RIA_PDM_InitObsoleteField( &m_curveColor_OBSOLETE, "Color", RiaColorTools::textColor3f(), "2021.06" );
-
-    RIA_PDM_InitObsoleteField( &m_fillColor_OBSOLETE, "FillColor", cvf::Color3f( -1.0, -1.0, -1.0 ), "2021.06" );
-
-    RIA_PDM_InitObsoleteField( &m_curveThickness_OBSOLETE, "Thickness", 1, "2021.06" );
-
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_curveInterpolation_OBSOLETE, "CurveInterpolation", "2021.06" );
-
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_lineStyle_OBSOLETE, "LineStyle", "2021.06" );
-
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_fillStyle_OBSOLETE, "FillStyle", "2021.06" );
-
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_pointSymbol_OBSOLETE, "PointSymbol", "2021.06" );
-
-    RIA_PDM_InitObsoleteField( &m_symbolEdgeColor_OBSOLETE, "SymbolEdgeColor", RiaColorTools::textColor3f(), "2021.06" );
-
-    RIA_PDM_InitObsoleteField( &m_symbolSkipPixelDistance_OBSOLETE, "SymbolSkipPxDist", 0.0f, "2021.06" );
-
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_symbolLabel_OBSOLETE, "SymbolLabel", "2021.06" );
-
-    RIA_PDM_InitObsoleteField( &m_symbolSize_OBSOLETE, "SymbolSize", 6, "2021.06" );
-
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_symbolLabelPosition_OBSOLETE, "SymbolLabelPosition", "2021.06" );
 
     CAF_PDM_InitFieldNoDefault( &m_curveAppearance, "PlotCurveAppearance", "PlotCurveAppearance" );
     m_curveAppearance = new RimPlotCurveAppearance;
@@ -247,29 +219,6 @@ void RimPlotCurve::onLoadDataAndUpdate( bool updateParentPlot )
     if ( updateParentPlot && m_parentPlot )
     {
         m_parentPlot->scheduleReplot();
-    }
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-void RimPlotCurve::initAfterRead()
-{
-    if ( RimProject::current()->isProjectFileVersionEqualOrOlderThan( "2021.06.0" ) )
-    {
-        updateCurveAppearanceForFilesOlderThan_2021_06();
-    }
-
-    if ( RimProject::current()->isProjectFileVersionEqualOrOlderThan( "2022.06.1" ) )
-    {
-        if ( m_isUsingAutoName_OBSOLETE() )
-        {
-            m_namingMethod = RiaDefines::ObjectNamingMethod::AUTO;
-        }
-        else
-        {
-            m_namingMethod = RiaDefines::ObjectNamingMethod::CUSTOM;
-        }
     }
 }
 
@@ -510,26 +459,6 @@ void RimPlotCurve::additionalDataSourcesUiOrdering( caf::PdmUiOrdering& uiOrderi
     auto group = uiOrdering.addNewGroup( RiaDefines::additionalDataSourcesGroupName() );
     group->add( &m_additionalDataSources );
     group->setCollapsedByDefault();
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-void RimPlotCurve::updateCurveAppearanceForFilesOlderThan_2021_06()
-{
-    // Forward values of obsolete fields to appearance object
-    m_curveAppearance->setSymbolSize( m_symbolSize_OBSOLETE );
-    m_curveAppearance->setSymbolLabel( m_symbolLabel_OBSOLETE );
-    m_curveAppearance->setColor( m_curveColor_OBSOLETE );
-    m_curveAppearance->setLineThickness( m_curveThickness_OBSOLETE );
-    m_curveAppearance->setSymbolSkipDistance( m_symbolSkipPixelDistance_OBSOLETE );
-    m_curveAppearance->setSymbol( m_pointSymbol_OBSOLETE() );
-    m_curveAppearance->setLineStyle( m_lineStyle_OBSOLETE() );
-    m_curveAppearance->setFillStyle( m_fillStyle_OBSOLETE() );
-    m_curveAppearance->setFillColor( m_fillColor_OBSOLETE );
-    m_curveAppearance->setInterpolation( m_curveInterpolation_OBSOLETE() );
-    m_curveAppearance->setSymbolLabelPosition( m_symbolLabelPosition_OBSOLETE() );
-    m_curveAppearance->setSymbolEdgeColor( m_symbolEdgeColor_OBSOLETE );
 }
 
 //--------------------------------------------------------------------------------------------------

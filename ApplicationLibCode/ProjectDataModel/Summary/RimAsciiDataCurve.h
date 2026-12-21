@@ -71,5 +71,8 @@ private:
 
     caf::PdmField<std::vector<QDateTime>> m_timeSteps;
     caf::PdmField<std::vector<double>>    m_values;
-    caf::PdmField<QString>                m_title_OBSOLETE;
+
+    bool m_isNameRestoredFromObsoleteTitle = false;
+
+    friend class RimAsciiDataCurve_obsolete;
 };

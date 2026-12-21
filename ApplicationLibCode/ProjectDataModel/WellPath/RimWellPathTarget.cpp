@@ -18,13 +18,11 @@
 
 #include "RimWellPathTarget.h"
 
-#include "RiaObsoleteFieldMacros.h"
 #include "RiaOffshoreSphericalCoords.h"
 
 #include "Well/RigWellPath.h"
 
 #include "RimModeledWellPath.h"
-#include "RimProject.h"
 #include "RimWellPath.h"
 #include "RimWellPathGeometryDef.h"
 
@@ -89,10 +87,6 @@ RimWellPathTarget::RimWellPathTarget()
     m_estimatedAzimuthDeg.uiCapability()->setUiReadOnly( true );
     CAF_PDM_InitScriptableField( &m_estimatedInclinationDeg, "EstimatedInclination", 0.0, "Est Inc(deg)" );
     m_estimatedInclinationDeg.uiCapability()->setUiReadOnly( true );
-
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_targetType_OBSOLETE, "TargetType", "2021.10" );
-
-    RIA_PDM_InitObsoleteField( &m_hasTangentConstraintUiField_OBSOLETE, "HasTangentConstraint", false, "unknown" );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -174,8 +168,6 @@ void RimWellPathTarget::setAsPointXYZAndTangentTarget( const cvf::Vec3d& point, 
 //--------------------------------------------------------------------------------------------------
 void RimWellPathTarget::setAsPointXYZAndTangentTarget( const cvf::Vec3d& point, double azimuthRadians, double inclinationRadians )
 {
-    m_targetType_OBSOLETE = TargetTypeEnum::POINT_AND_TANGENT;
-
     m_targetPointXYD = cvf::Vec3d( point.x(), point.y(), -point.z() );
 
     m_useFixedAzimuth     = true;
@@ -409,21 +401,6 @@ void RimWellPathTarget::onMoved()
 void RimWellPathTarget::enableFullUpdate( bool enable )
 {
     m_isFullUpdateEnabled = enable;
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-void RimWellPathTarget::initAfterRead()
-{
-    if ( RimProject::current()->isProjectFileVersionEqualOrOlderThan( "2021.10.2" ) )
-    {
-        if ( m_targetType_OBSOLETE() == RimWellPathTarget::TargetTypeEnum::POINT_AND_TANGENT )
-        {
-            m_useFixedAzimuth     = true;
-            m_useFixedInclination = true;
-        }
-    }
 }
 
 //--------------------------------------------------------------------------------------------------

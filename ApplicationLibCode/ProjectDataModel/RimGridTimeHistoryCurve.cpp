@@ -18,7 +18,6 @@
 
 #include "RimGridTimeHistoryCurve.h"
 
-#include "RiaObsoleteFieldMacros.h"
 #include "Tools/Summary/RiaSummaryTools.h"
 
 #include "RigCaseCellResultsData.h"
@@ -81,9 +80,6 @@ RimGridTimeHistoryCurve::RimGridTimeHistoryCurve()
     m_geoMechDataSource = new RimGeoMechGeometrySelectionItem;
 
     CAF_PDM_InitField( &m_plotAxis, "PlotAxis", caf::AppEnum<RiaDefines::PlotAxis>( RiaDefines::PlotAxis::PLOT_AXIS_LEFT ), "Axis" );
-
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_geometrySelectionItem_OBSOLETE, "GeometrySelectionItem", "unknown" );
-    m_geometrySelectionItem_OBSOLETE.uiCapability()->setUiTreeChildrenHidden( true );
 
     setDeletable( true );
 }
@@ -606,22 +602,6 @@ void RimGridTimeHistoryCurve::defineUiOrdering( QString uiConfigName, caf::PdmUi
 //--------------------------------------------------------------------------------------------------
 void RimGridTimeHistoryCurve::initAfterRead()
 {
-    RimPlotCurve::initAfterRead();
-
-    // Convert old geometry selection item to new data source
-    // This change was introduced in 2025.03
-    // When this class is removed, the inheritance of RimGeometrySelectionItem_OBSOLETE should be removed as well
-    // The project files will then work as expected
-    RimGeometrySelectionItem_OBSOLETE* obj = m_geometrySelectionItem_OBSOLETE();
-    if ( auto eclipseObject = dynamic_cast<RimEclipseGeometrySelectionItem*>( obj ) )
-    {
-        m_eclipseDataSource->setFromSelectionItem( eclipseObject );
-    }
-    else if ( auto geoMechObject = dynamic_cast<RimGeoMechGeometrySelectionItem*>( obj ) )
-    {
-        m_geoMechDataSource->setFromSelectionItem( geoMechObject );
-    }
-
     updateResultDefinitionFromCase();
 }
 

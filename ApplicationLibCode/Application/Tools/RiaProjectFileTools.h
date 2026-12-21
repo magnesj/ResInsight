@@ -20,10 +20,13 @@
 
 #include "cafPdmField.h"
 #include "cafPdmObjectHandle.h"
+#include "cafPdmObsoleteStorage.h"
+
 #include "cafPdmXmlFieldHandle.h"
 
 #include <QString>
 
+#include <algorithm>
 #include <vector>
 
 class RiaVariableMapper;
@@ -43,12 +46,22 @@ std::vector<T*> writableFieldContent( const caf::PdmObjectHandle* object )
 
     std::vector<T*> fieldContents;
 
+    // The obsolete fields of the object are read from file, and can hold paths that must be updated with the live fields
+    std::vector<caf::PdmFieldHandle*> allFields = object->fields();
+    std::vector<caf::PdmFieldHandle*> obsoleteFields;
+    if ( auto* storage = object->obsoleteStorage() )
+    {
+        obsoleteFields = storage->fields;
+        allFields.insert( allFields.end(), obsoleteFields.begin(), obsoleteFields.end() );
+    }
+
     std::vector<caf::PdmObjectHandle*> children;
-    for ( const auto& field : object->fields() )
+    for ( const auto& field : allFields )
     {
         if ( !field ) continue;
 
-        if ( field->xmlCapability() && !field->xmlCapability()->isIOWritable() ) continue;
+        const bool isObsoleteField = std::find( obsoleteFields.begin(), obsoleteFields.end(), field ) != obsoleteFields.end();
+        if ( !isObsoleteField && field->xmlCapability() && !field->xmlCapability()->isIOWritable() ) continue;
 
         caf::PdmField<T>* typedField = dynamic_cast<caf::PdmField<T>*>( field );
         if ( typedField ) fieldContents.push_back( &typedField->v() );

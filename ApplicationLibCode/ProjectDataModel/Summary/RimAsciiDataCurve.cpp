@@ -19,7 +19,6 @@
 #include "RimAsciiDataCurve.h"
 
 #include "RiaDefines.h"
-#include "RiaObsoleteFieldMacros.h"
 #include "RiaQDateTimeTools.h"
 
 #include "RimEclipseResultCase.h"
@@ -50,8 +49,6 @@ RimAsciiDataCurve::RimAsciiDataCurve()
     CAF_PDM_InitFieldNoDefault( &m_timeSteps, "TimeSteps", "Time Steps" );
     CAF_PDM_InitFieldNoDefault( &m_values, "Values", "Values" );
     m_values.uiCapability()->setUiEditorTypeName( caf::PdmUiListEditor::uiEditorTypeName() );
-
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_title_OBSOLETE, "Title", "unknown" );
 
     setSymbolSkipDistance( 10.0f );
     setLineThickness( 2 );
@@ -192,12 +189,7 @@ void RimAsciiDataCurve::defineUiOrdering( QString uiConfigName, caf::PdmUiOrderi
 //--------------------------------------------------------------------------------------------------
 void RimAsciiDataCurve::initAfterRead()
 {
-    if ( RimProject::current()->isProjectFileVersionEqualOrOlderThan( "2024.09.2" ) &&
-         ( m_namingMethod() == RiaDefines::ObjectNamingMethod::AUTO ) )
-    {
-        setCustomName( m_title_OBSOLETE );
-    }
-    else
+    if ( !m_isNameRestoredFromObsoleteTitle )
     {
         // Use default curve name defined in base class. CUSTOM is the only valid naming method for this class, see calculateValueOptions()
         setCustomName( createCurveAutoName() );

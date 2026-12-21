@@ -121,8 +121,6 @@ public:
     virtual void updateUiIconFromPlotSymbol();
     virtual bool hasParentPlot() const;
 
-    void updateCurveAppearanceForFilesOlderThan_2021_06();
-
     virtual bool xValueRange( double* minimumValue, double* maximumValue ) const;
     virtual bool yValueRange( double* minimumValue, double* maximumValue ) const;
 
@@ -157,7 +155,6 @@ protected:
 
     virtual void updateZoomInParentPlot();
     virtual void onLoadDataAndUpdate( bool updateParentPlot );
-    void         initAfterRead() override;
     void         updateCurvePresentation( bool updatePlotLegendAndTitle );
 
     void         updateFieldUiState();
@@ -226,17 +223,5 @@ protected:
     QPointer<RiuPlotWidget> m_parentPlot;
     RiuPlotCurve*           m_plotCurve;
 
-    caf::PdmField<bool>                                       m_isUsingAutoName_OBSOLETE;
-    caf::PdmField<QString>                                    m_symbolLabel_OBSOLETE;
-    caf::PdmField<int>                                        m_symbolSize_OBSOLETE;
-    caf::PdmField<cvf::Color3f>                               m_curveColor_OBSOLETE;
-    caf::PdmField<int>                                        m_curveThickness_OBSOLETE;
-    caf::PdmField<float>                                      m_symbolSkipPixelDistance_OBSOLETE;
-    caf::PdmField<RimPlotCurveAppearance::PointSymbol>        m_pointSymbol_OBSOLETE;
-    caf::PdmField<RimPlotCurveAppearance::LineStyle>          m_lineStyle_OBSOLETE;
-    caf::PdmField<RimPlotCurveAppearance::FillStyle>          m_fillStyle_OBSOLETE;
-    caf::PdmField<cvf::Color3f>                               m_fillColor_OBSOLETE;
-    caf::PdmField<RimPlotCurveAppearance::CurveInterpolation> m_curveInterpolation_OBSOLETE;
-    caf::PdmField<RimPlotCurveAppearance::LabelPosition>      m_symbolLabelPosition_OBSOLETE;
-    caf::PdmField<cvf::Color3f>                               m_symbolEdgeColor_OBSOLETE;
+    friend class RimPlotCurve_obsolete;
 };

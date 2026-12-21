@@ -8,6 +8,7 @@
 #include <QRegularExpression>
 #include <algorithm>
 #include <exception>
+#include <set>
 
 namespace caf
 {
@@ -129,8 +130,12 @@ std::vector<PdmObsoleteFieldRegistry::Entry> PdmObsoleteFieldRegistry::entriesFo
     std::lock_guard<std::mutex> lock( m_mutex );
 
     std::vector<Entry> result;
+    std::set<QString>  visitedClasses;
     for ( const QString& classKeyword : xml->classInheritanceStack() )
     {
+        // A class without its own keyword repeats the keyword of its base class in the stack
+        if ( !visitedClasses.insert( classKeyword ).second ) continue;
+
         for ( const Entry& entry : m_entries )
         {
             if ( entry.ownerClassKeyword == classKeyword ) result.push_back( entry );

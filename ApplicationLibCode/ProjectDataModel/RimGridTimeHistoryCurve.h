@@ -110,5 +110,5 @@ private:
     caf::PdmChildField<RimEclipseGeometrySelectionItem*> m_eclipseDataSource;
     caf::PdmChildField<RimGeoMechGeometrySelectionItem*> m_geoMechDataSource;
 
-    caf::PdmChildField<RimGeometrySelectionItem_OBSOLETE*> m_geometrySelectionItem_OBSOLETE;
+    friend class RimGridTimeHistoryCurve_obsolete;
 };
