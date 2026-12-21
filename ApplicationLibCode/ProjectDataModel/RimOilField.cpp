@@ -70,7 +70,7 @@ RimOilField::RimOilField()
     CAF_PDM_InitFieldNoDefault( &ensembleWellLogsCollection, "EnsembleWellLogsCollection", "Ensemble Well Logs" );
     CAF_PDM_InitFieldNoDefault( &polygonCollection, "PolygonCollection", "Polygons" );
 
-    CAF_PDM_InitFieldNoDefault( &m_fractureTemplateCollection_OBSOLETE, "FractureDefinitionCollection", "Definition of Fractures" );
+    CAF_PDM_InitObsoleteFieldNoDefault( &m_fractureTemplateCollection_OBSOLETE, "FractureDefinitionCollection", "unknown" );
 
     CAF_PDM_InitFieldNoDefault( &measurement, "Measurement", "Measurement" );
     measurement = new RimMeasurement();
@@ -115,7 +115,6 @@ RimOilField::RimOilField()
     cloudDataCollection = new RimCloudDataSourceCollection();
 
     m_fractureTemplateCollection_OBSOLETE = new RimFractureTemplateCollection;
-    m_fractureTemplateCollection_OBSOLETE.xmlCapability()->setIOWritable( false );
 }
 
 //--------------------------------------------------------------------------------------------------

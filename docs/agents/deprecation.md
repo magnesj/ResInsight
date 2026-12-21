@@ -62,7 +62,14 @@ Fields that exist only to read old project files are obsolete. They are named wi
 ```cpp
 CAF_PDM_InitObsoleteField( &m_name_OBSOLETE, "Name", 0.0, "2026.11" );
 CAF_PDM_InitObsoleteFieldNoDefault( &m_items_OBSOLETE, "Items", "2026.11" );
+CAF_PDM_InitObsoleteScriptableField( &m_size_OBSOLETE, "Size", 0.0, "2026.11" );
 ```
+
+There is an obsolete variant of each field init macro: `CAF_PDM_InitObsoleteField`,
+`CAF_PDM_InitObsoleteFieldNoDefault`, `CAF_PDM_InitObsoleteScriptableField`,
+`CAF_PDM_InitObsoleteScriptableFieldNoDefault`, `CAF_PDM_InitObsoleteScriptableFieldWithScriptKeyword` and
+`CAF_PDM_InitObsoleteScriptableFieldWithScriptKeywordNoDefault`. The scriptable variants keep the scripting
+capability, so existing scripts continue to work until the field is removed.
 
 The last argument is the main release ("YYYY.MM") where the field became obsolete. The macros are defined in
 `RiaObsoleteFieldMacros.h`, which must be included in the source file. They make the field

@@ -21,6 +21,7 @@
 #include "RimCellEdgeColors.h"
 
 #include "RiaLogging.h"
+#include "RiaObsoleteFieldMacros.h"
 #include "RiaResultNames.h"
 #include "RiuMessageDialog.h"
 
@@ -84,9 +85,8 @@ RimCellEdgeColors::RimCellEdgeColors()
 
     m_legendConfig = new RimRegularLegendConfig();
 
-    CAF_PDM_InitFieldNoDefault( &m_singleVarEdgeResultColors_OBSOLETE, "SingleVarEdgeResult", "Result Property", ":/CellResult.png" );
+    CAF_PDM_InitObsoleteFieldNoDefault( &m_singleVarEdgeResultColors_OBSOLETE, "SingleVarEdgeResult", "unknown" );
     m_singleVarEdgeResultColors_OBSOLETE = new RimEclipseCellColors();
-    m_singleVarEdgeResultColors_OBSOLETE.uiCapability()->setUiHidden( true );
 
     m_ignoredResultScalar = cvf::UNDEFINED_DOUBLE;
     resetResultAddresses();

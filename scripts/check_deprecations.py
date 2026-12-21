@@ -36,6 +36,7 @@ EXCLUDED_PARTS = {"UnitTests", "FeatureTests", "tests", "generated", "ThirdParty
 EXCLUDED_NAMES = {
     "RiaDeprecation.h",
     "RiaDeprecation.cpp",
+    "RiaObsoleteFieldMacros.h",
     "deprecation.py",
     "check_deprecated_api_usage.py",
 }
@@ -48,11 +49,13 @@ VERSION_PATTERN = re.compile(r"^(\d{4})\.(0[1-9]|1[0-2])$")
 CPP_REFERENCE = re.compile(r"RiaDeprecation::warn(?:Interactive)?\(\s*\"([^\"]+)\"")
 MARKER_REFERENCE = re.compile(r"DEPRECATED\(([a-z0-9-]+)\)")
 PY_HELPERS = {"warn_deprecated", "deprecated"}
-OBSOLETE_FIELD_START = re.compile(r"CAF_PDM_InitObsoleteField(?:NoDefault)?\(")
+OBSOLETE_FIELD_START = re.compile(
+    r"CAF_PDM_InitObsolete(?:Scriptable)?Field(?:WithScriptKeyword)?(?:NoDefault)?\("
+)
 OBSOLETE_NAME = re.compile(r"^(m_)?[A-Za-z]\w*_OBSOLETE$")
 OBSOLETE_NAME_LEGACY = re.compile(r"\b(?:m_OBSOLETE_\w+|obsoleteField_\w+)\b")
 OBSOLETE_PLAIN_INIT = re.compile(
-    r"CAF_PDM_InitField(?:NoDefault)?\(\s*&(\w*_OBSOLETE)\b"
+    r"CAF_PDM_Init(?:Scriptable)?Field(?:WithScriptKeyword)?(?:NoDefault)?\(\s*&(\w*_OBSOLETE)\b"
 )
 
 Version = tuple[int, int]
@@ -320,7 +323,7 @@ def check_obsolete_fields(
     for match in OBSOLETE_PLAIN_INIT.finditer(text):
         report.warnings.append(
             f"{rel}:{line_of(text, match.start())}: '{match.group(1)}' should be declared with "
-            "CAF_PDM_InitObsoleteField"
+            "the matching CAF_PDM_InitObsolete... macro (see RiaObsoleteFieldMacros.h)"
         )
 
 

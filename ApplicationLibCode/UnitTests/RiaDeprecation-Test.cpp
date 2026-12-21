@@ -1,6 +1,10 @@
 #include "gtest/gtest.h"
 
 #include "RiaDeprecation.h"
+#include "RiaObsoleteFieldMacros.h"
+
+#include "cafPdmField.h"
+#include "cafPdmObject.h"
 
 #include <set>
 
@@ -164,4 +168,61 @@ TEST( RiaDeprecationTest, EmbeddedRegistryIsValidAndNothingIsPastRemoval )
             << entry.id.toStdString() << " is past its removal version " << entry.removeIn->toString().toStdString();
         if ( entry.removeIn ) EXPECT_LT( entry.deprecatedIn, *entry.removeIn ) << entry.id.toStdString();
     }
+}
+
+class ObsoleteFieldTestObject : public caf::PdmObject
+{
+    CAF_PDM_HEADER_INIT;
+
+public:
+    ObsoleteFieldTestObject()
+    {
+        CAF_PDM_InitObject( "ObsoleteFieldTestObject" );
+
+        CAF_PDM_InitObsoleteField( &m_field_OBSOLETE, "Field", 1.0, "2026.11" );
+        CAF_PDM_InitObsoleteFieldNoDefault( &m_fieldNoDefault_OBSOLETE, "FieldNoDefault", "2026.11" );
+        CAF_PDM_InitObsoleteScriptableField( &m_scriptable_OBSOLETE, "Scriptable", 1.0, "2026.11" );
+        CAF_PDM_InitObsoleteScriptableFieldNoDefault( &m_scriptableNoDefault_OBSOLETE, "ScriptableNoDefault", "2026.11" );
+        CAF_PDM_InitObsoleteScriptableFieldWithScriptKeyword( &m_withKeyword_OBSOLETE, "withKeyword", "WithKeyword", 1.0, "2026.11" );
+        CAF_PDM_InitObsoleteScriptableFieldWithScriptKeywordNoDefault( &m_withKeywordNoDefault_OBSOLETE,
+                                                                       "withKeywordNoDefault",
+                                                                       "WithKeywordNoDefault",
+                                                                       "2026.11" );
+    }
+
+    caf::PdmField<double> m_field_OBSOLETE;
+    caf::PdmField<double> m_fieldNoDefault_OBSOLETE;
+    caf::PdmField<double> m_scriptable_OBSOLETE;
+    caf::PdmField<double> m_scriptableNoDefault_OBSOLETE;
+    caf::PdmField<double> m_withKeyword_OBSOLETE;
+    caf::PdmField<double> m_withKeywordNoDefault_OBSOLETE;
+};
+
+CAF_PDM_SOURCE_INIT( ObsoleteFieldTestObject, "ObsoleteFieldTestObject" );
+
+//--------------------------------------------------------------------------------------------------
+/// Obsolete fields are read from project files only. Scriptable variants stay scriptable.
+//--------------------------------------------------------------------------------------------------
+TEST( RiaDeprecationTest, ObsoleteFieldMacros )
+{
+    ObsoleteFieldTestObject object;
+
+    for ( auto* field : object.fields() )
+    {
+        EXPECT_TRUE( field->xmlCapability()->isIOReadable() ) << field->keyword().toStdString();
+        EXPECT_FALSE( field->xmlCapability()->isIOWritable() ) << field->keyword().toStdString();
+        EXPECT_TRUE( field->uiCapability()->isUiHidden() ) << field->keyword().toStdString();
+    }
+
+    using Scripting = caf::PdmAbstractFieldScriptingCapability;
+    EXPECT_EQ( nullptr, object.m_field_OBSOLETE.capability<Scripting>() );
+    EXPECT_EQ( nullptr, object.m_fieldNoDefault_OBSOLETE.capability<Scripting>() );
+
+    ASSERT_NE( nullptr, object.m_scriptable_OBSOLETE.capability<Scripting>() );
+    ASSERT_NE( nullptr, object.m_scriptableNoDefault_OBSOLETE.capability<Scripting>() );
+    ASSERT_NE( nullptr, object.m_withKeyword_OBSOLETE.capability<Scripting>() );
+    ASSERT_NE( nullptr, object.m_withKeywordNoDefault_OBSOLETE.capability<Scripting>() );
+
+    EXPECT_EQ( "Scriptable", object.m_scriptable_OBSOLETE.capability<Scripting>()->scriptFieldName().toStdString() );
+    EXPECT_EQ( "WithKeyword", object.m_withKeyword_OBSOLETE.capability<Scripting>()->scriptFieldName().toStdString() );
 }
