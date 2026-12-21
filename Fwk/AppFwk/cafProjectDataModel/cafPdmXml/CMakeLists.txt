@@ -24,6 +24,8 @@ set(PROJECT_FILES
     cafInternalPdmXmlFieldCapability.h
     cafInternalPdmXmlFieldCapability.inl
     cafInternalPdmXmlFieldReaderWriter.h
+    cafPdmObsoleteFields.cpp
+    cafPdmObsoleteFields.h
     cafPdmXmlFieldHandle.cpp
     cafPdmXmlFieldHandle.h
     cafPdmXmlObjectHandle.cpp

@@ -5,6 +5,7 @@
 #include "cafPdmChildArrayField.h"
 #include "cafPdmFieldHandle.h"
 #include "cafPdmObjectCapability.h"
+#include "cafPdmObsoleteStorage.h"
 
 namespace caf
 {
@@ -25,6 +26,7 @@ PdmObjectHandle::PdmObjectHandle()
 //--------------------------------------------------------------------------------------------------
 PdmObjectHandle::~PdmObjectHandle()
 {
+    destroyObsoleteStorage();
     this->prepareForDelete();
 }
 
@@ -225,6 +227,60 @@ caf::PdmObjectHandle* PdmObjectHandle::doCopyObject() const
     }
 
     return nullptr;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void PdmObjectHandle::addObsoleteField( PdmFieldHandle* field, const QString& keyword )
+{
+    CAF_ASSERT( !keyword.isEmpty() );
+
+    field->m_ownerObject = this;
+    field->setKeyword( keyword );
+
+    ensureObsoleteStorage().fields.push_back( field );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+[[nodiscard]] PdmFieldHandle* PdmObjectHandle::findObsoleteField( const QString& keyword ) const
+{
+    if ( !m_obsoleteStorage ) return nullptr;
+
+    for ( auto field : m_obsoleteStorage->fields )
+    {
+        if ( field->matchesKeyword( keyword ) ) return field;
+    }
+
+    return nullptr;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+[[nodiscard]] PdmObsoleteStorage* PdmObjectHandle::obsoleteStorage() const
+{
+    return m_obsoleteStorage.get();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+PdmObsoleteStorage& PdmObjectHandle::ensureObsoleteStorage()
+{
+    if ( !m_obsoleteStorage ) m_obsoleteStorage = std::make_unique<PdmObsoleteStorage>();
+
+    return *m_obsoleteStorage;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void PdmObjectHandle::destroyObsoleteStorage()
+{
+    m_obsoleteStorage.reset();
 }
 
 //--------------------------------------------------------------------------------------------------

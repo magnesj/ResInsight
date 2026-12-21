@@ -7,6 +7,7 @@
 #include <QString>
 
 #include <map>
+#include <memory>
 #include <set>
 #include <vector>
 
@@ -19,6 +20,7 @@ class PdmFieldHandle;
 class PdmUiObjectHandle;
 class PdmXmlObjectHandle;
 class PdmChildArrayFieldHandle;
+class PdmObsoleteStorage;
 
 //==================================================================================================
 /// The base class of all objects
@@ -39,6 +41,14 @@ public:
     /// The registered fields contained in this PdmObject.
     [[nodiscard]] std::vector<PdmFieldHandle*> fields() const;
     [[nodiscard]] PdmFieldHandle*              findField( const QString& keyword ) const;
+
+    /// Obsolete fields are kept outside of fields(), in a storage that exists only for objects that have read an
+    /// obsolete keyword. Consider these methods private to the framework, see cafPdmObsoleteFields.h.
+    void                              addObsoleteField( PdmFieldHandle* field, const QString& keyword );
+    [[nodiscard]] PdmFieldHandle*     findObsoleteField( const QString& keyword ) const;
+    [[nodiscard]] PdmObsoleteStorage* obsoleteStorage() const;
+    PdmObsoleteStorage&               ensureObsoleteStorage();
+    void                              destroyObsoleteStorage();
 
     /// The field referencing this object as a child
     [[nodiscard]] PdmFieldHandle* parentField() const;
@@ -137,6 +147,8 @@ private:
     // Fields
     std::vector<PdmFieldHandle*>       m_fields;
     std::map<QString, PdmFieldHandle*> m_fieldKeywords;
+
+    std::unique_ptr<PdmObsoleteStorage> m_obsoleteStorage;
 
     // Capabilities
     std::vector<std::pair<PdmObjectCapability*, bool>> m_capabilities;

@@ -36,6 +36,8 @@
 
 #include "cafPdmDocument.h"
 
+#include "cafPdmObsoleteFields.h"
+
 #include <QFile>
 #include <QXmlStreamReader>
 
@@ -102,6 +104,8 @@ std::vector<QString> PdmDocument::readFile( QIODevice* xmlFile, const std::vecto
                                         deprecationMessagesForField.end() );
         }
     }
+
+    PdmObsoleteFieldRegistry::restructure( this );
 
     return deprecationMessages;
 }

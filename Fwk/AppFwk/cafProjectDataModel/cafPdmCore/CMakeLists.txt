@@ -35,6 +35,8 @@ set(PROJECT_FILES
     cafPdmFieldReorderCapability.h
     cafPdmObjectHandle.cpp
     cafPdmObjectHandle.h
+    cafPdmObsoleteStorage.cpp
+    cafPdmObsoleteStorage.h
     cafPdmPointer.cpp
     cafPdmPointer.h
     cafPdmProxyValueField.h

@@ -69,6 +69,10 @@ public:
 
     bool inheritsClassWithKeyword( const QString& testClassKeyword ) const;
 
+    /// The version of the file the object is read from. Override in the root object of a file, so the migration of
+    /// obsolete fields can use the version of the file. Returns an empty string if the version is not known.
+    virtual QString fileVersion() const;
+
     const std::list<QString>& classInheritanceStack() const;
 
 protected: // Virtual

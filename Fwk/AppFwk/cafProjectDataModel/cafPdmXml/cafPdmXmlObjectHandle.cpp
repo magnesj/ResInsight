@@ -5,7 +5,7 @@
 #include "cafPdmXmlFieldHandle.h"
 
 #include "cafPdmFieldHandle.h"
-
+#include "cafPdmObsoleteFields.h"
 #include <QDebug>
 #include <QXmlStreamReader>
 #include <QXmlStreamWriter>
@@ -60,7 +60,14 @@ std::vector<QString> PdmXmlObjectHandle::readFields( QXmlStreamReader&          
             {
                 QString name = xmlStream.name().toString();
 
-                PdmFieldHandle* fieldHandle = m_owner->findField( name );
+                PdmFieldHandle* fieldHandle     = m_owner->findField( name );
+                bool            isObsoleteField = false;
+                if ( !fieldHandle )
+                {
+                    fieldHandle     = PdmObsoleteFieldRegistry::instance()->findOrCreateObsoleteField( m_owner, name );
+                    isObsoleteField = fieldHandle != nullptr;
+                }
+
                 if ( fieldHandle && fieldHandle->xmlCapability() )
                 {
                     auto xmlAttributes = xmlStream.attributes();
@@ -96,6 +103,8 @@ std::vector<QString> PdmXmlObjectHandle::readFields( QXmlStreamReader&          
                         deprecationMessages.insert( deprecationMessages.end(),
                                                     deprecationMessagesForField.begin(),
                                                     deprecationMessagesForField.end() );
+
+                        if ( isObsoleteField ) m_owner->obsoleteStorage()->presentFields.insert( fieldHandle );
                     }
                     else
                     {
@@ -211,6 +220,8 @@ void PdmXmlObjectHandle::readObjectFromXmlString( const QString& xmlString, PdmO
     CAF_ASSERT( classKeyword == this->classKeyword() );
 
     this->readFields( inputStream, objectFactory, false );
+
+    PdmObsoleteFieldRegistry::restructure( m_owner );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -230,6 +241,8 @@ PdmObjectHandle* PdmXmlObjectHandle::readUnknownObjectFromXmlString( const QStri
     if ( !newObject ) return nullptr;
 
     xmlObj( newObject )->readFields( inputStream, objectFactory, isCopyOperation );
+
+    PdmObsoleteFieldRegistry::restructure( newObject );
 
     return newObject;
 }
@@ -273,6 +286,8 @@ caf::PdmObjectHandle* PdmXmlObjectHandle::copyAndCastByXmlSerialization( const Q
     CAF_ASSERT( classKeyword == sourceClassKeyword );
 
     xmlObj( upgradedObject )->readFields( inputStream, objectFactory, true );
+
+    PdmObsoleteFieldRegistry::restructure( upgradedObject );
 
     xmlObj( upgradedObject )->initAfterReadRecursively();
 
@@ -420,7 +435,17 @@ void PdmXmlObjectHandle::initAfterReadRecursively( PdmObjectHandle* object )
 //--------------------------------------------------------------------------------------------------
 void PdmXmlObjectHandle::initAfterReadRecursively()
 {
+    PdmObsoleteFieldRegistry::propagate( this->m_owner );
+
     initAfterReadRecursively( this->m_owner );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+QString PdmXmlObjectHandle::fileVersion() const
+{
+    return {};
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -460,6 +485,12 @@ void PdmXmlObjectHandle::resolveReferencesRecursively( PdmObjectHandle*         
     }
 
     std::vector<PdmFieldHandle*> fields = object->fields();
+
+    // The obsolete fields are resolved as part of the object, as they have the object as owner
+    if ( auto* storage = object->obsoleteStorage() )
+    {
+        fields.insert( fields.end(), storage->fields.begin(), storage->fields.end() );
+    }
 
     std::vector<PdmObjectHandle*> children;
     size_t                        fIdx;
