@@ -1,5 +1,6 @@
 #pragma once
 
+#include "cafAppEnum.h"
 #include "cafPdmChildArrayField.h"
 #include "cafPdmChildField.h"
 #include "cafPdmDefaultObjectFactory.h"

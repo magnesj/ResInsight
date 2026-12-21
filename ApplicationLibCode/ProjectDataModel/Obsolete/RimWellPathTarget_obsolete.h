@@ -36,6 +36,6 @@ protected:
     void propagate( RimWellPathTarget& owner, const caf::PdmReadContext& context ) override;
 
 private:
-    caf::PdmField<bool>                                m_hasTangentConstraint;
+    caf::PdmField<bool>                                            m_hasTangentConstraint;
     caf::PdmField<caf::AppEnum<RimWellPathTarget::TargetTypeEnum>> m_targetType;
 };
