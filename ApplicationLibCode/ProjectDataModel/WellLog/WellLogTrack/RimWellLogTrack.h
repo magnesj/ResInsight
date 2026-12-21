@@ -363,56 +363,11 @@ private:
     // Well path attribute settings
     caf::PdmChildField<RimWellLogWellPathAttributeSettings*> m_wellPathAttributeSettings;
 
-    // OBSOLETE: Property value axis fields (migrated to RimWellLogPropertyAxisSettings)
-    caf::PdmField<bool>                         m_isPropertyAxisEnabled_OBSOLETE;
-    caf::PdmField<double>                       m_visiblePropertyValueRangeMin_OBSOLETE;
-    caf::PdmField<double>                       m_visiblePropertyValueRangeMax_OBSOLETE;
-    caf::PdmField<bool>                         m_isAutoScalePropertyValuesEnabled_OBSOLETE;
-    caf::PdmField<bool>                         m_isPropertyLogarithmicScaleEnabled_OBSOLETE;
-    caf::PdmField<bool>                         m_invertPropertyValueAxis_OBSOLETE;
-    caf::PdmField<RimWellLogPlot::AxisGridEnum> m_propertyValueAxisGridVisibility_OBSOLETE;
-    caf::PdmField<bool>                         m_propertyAxisMinAndMaxTicksOnly_OBSOLETE;
-    caf::PdmField<bool>                         m_explicitTickIntervalsPropertyValueAxis_OBSOLETE;
-    caf::PdmField<double>                       m_majorTickIntervalPropertyAxis_OBSOLETE;
-    caf::PdmField<double>                       m_minorTickIntervalPropertyAxis_OBSOLETE;
-
     // Depth axis
     caf::PdmField<double> m_visibleDepthRangeMin;
     caf::PdmField<double> m_visibleDepthRangeMax;
 
     RimFontSizeField m_axisFontSize;
-
-    // OBSOLETE: Region annotation fields (migrated to RimWellLogRegionAnnotationSettings)
-    caf::PdmField<RegionAnnotationTypeEnum>    m_regionAnnotationType_OBSOLETE;
-    caf::PdmField<RegionAnnotationDisplayEnum> m_regionAnnotationDisplay_OBSOLETE;
-    caf::PdmPtrField<RimColorLegend*>          m_colorShadingLegend_OBSOLETE;
-    caf::PdmField<int>                         m_colorShadingTransparency_OBSOLETE;
-    caf::PdmField<bool>                        m_showRegionLabels_OBSOLETE;
-    RimFontSizeField                           m_regionLabelFontSize_OBSOLETE;
-
-    // OBSOLETE: Formation fields (migrated to RimWellLogFormationSettings)
-    caf::PdmField<caf::AppEnum<RiaDefines::WellLogTrackFormationSource>> m_formationSource_OBSOLETE;
-    caf::PdmPtrField<RimCase*>                                           m_formationCase_OBSOLETE;
-    caf::PdmField<caf::AppEnum<RiaDefines::WellLogTrackTrajectoryType>>  m_formationTrajectoryType_OBSOLETE;
-    caf::PdmPtrField<RimWellPath*>                                       m_formationWellPathForSourceCase_OBSOLETE;
-    caf::PdmPtrField<RimWellPath*>                                       m_formationWellPathForSourceWellPath_OBSOLETE;
-    caf::PdmField<QString>                                               m_formationSimWellName_OBSOLETE;
-    caf::PdmField<int>                                                   m_formationBranchIndex_OBSOLETE;
-    caf::PdmField<caf::AppEnum<RiaDefines::WellLogTrackFormationLevel>>  m_formationLevel_OBSOLETE;
-    caf::PdmField<bool>                                                  m_showformationFluids_OBSOLETE;
-    caf::PdmField<bool>                                                  m_formationBranchDetection_OBSOLETE;
-
-    // OBSOLETE: Well path attribute fields (migrated to RimWellLogWellPathAttributeSettings)
-    caf::PdmField<bool>                               m_showWellPathAttributes_OBSOLETE;
-    caf::PdmField<bool>                               m_showWellPathCompletions_OBSOLETE;
-    caf::PdmField<bool>                               m_showWellPathComponentsBothSides_OBSOLETE;
-    caf::PdmField<bool>                               m_showWellPathComponentLabels_OBSOLETE;
-    caf::PdmField<bool>                               m_wellPathAttributesInLegend_OBSOLETE;
-    caf::PdmField<bool>                               m_wellPathCompletionsInLegend_OBSOLETE;
-    caf::PdmPtrField<RimWellPath*>                    m_wellPathComponentSource_OBSOLETE;
-    caf::PdmPtrField<RimWellPathAttributeCollection*> m_wellPathAttributeCollection_OBSOLETE;
-    caf::PdmField<double>                             m_overburdenHeight_OBSOLETE;
-    caf::PdmField<double>                             m_underburdenHeight_OBSOLETE;
 
     caf::PdmChildField<RimEclipseResultDefinition*> m_resultDefinition;
     caf::PdmChildField<RimEnsembleWellLogCurveSet*> m_ensembleWellLogCurveSet;
@@ -436,4 +391,6 @@ private:
     std::map<int, QString> m_connectionCellTexts;
     bool                   m_depthAxisIntegerTicks       = false;
     bool                   m_depthAxisTickAtEveryInteger = false;
+
+    friend class RimWellLogTrack_obsolete;
 };

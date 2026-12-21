@@ -231,9 +231,4 @@ private:
     caf::PdmChildField<RimDataAnalyticsCollection*> m_dataAnalyticsCollection;
 
     caf::PdmField<std::vector<caf::FilePath>> m_filesContainingFaults;
-
-    // Obsolete fields:
-    caf::PdmChildArrayField<RimEclipseView*>                m_reservoirViews_OBSOLETE;
-    caf::PdmChildField<RimEclipseContourMapViewCollection*> m_contourMapCollection_OBSOLETE;
-    caf::PdmChildArrayField<RimWellTargetMapping*>          m_wellTargetMappings_OBSOLETE;
 };

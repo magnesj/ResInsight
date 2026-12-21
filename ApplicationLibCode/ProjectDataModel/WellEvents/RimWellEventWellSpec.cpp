@@ -18,23 +18,11 @@
 
 #include "RimWellEventWellSpec.h"
 
-#include "RiaObsoleteFieldMacros.h"
-
 #include "cafPdmFieldScriptingCapability.h"
 #include "cafPdmObjectScriptingCapability.h"
 #include "cafPdmUiTreeOrdering.h"
 
 CAF_PDM_SOURCE_INIT( RimWellEventWellSpec, "WellEventWellSpec" );
-
-namespace
-{
-std::optional<RimCompletionEnums::PressureDropType> pressureDropFromText( const QString& text )
-{
-    using PressureDropEnum = caf::AppEnum<RimCompletionEnums::PressureDropType>;
-    if ( text.isEmpty() || !PressureDropEnum::isValid( text ) ) return std::nullopt;
-    return PressureDropEnum::fromText( text );
-}
-} // namespace
 
 //--------------------------------------------------------------------------------------------------
 ///
@@ -58,9 +46,6 @@ RimWellEventWellSpec::RimWellEventWellSpec()
                        "BaselineWellType",
                        caf::AppEnum<RimWellPathCompletionSettings::WellType>( RimWellPathCompletionSettings::OIL ),
                        "Baseline Preferred Fluid Phase" );
-
-    RIA_PDM_InitObsoleteField( &m_pressureDrop_OBSOLETE, "PressureDrop", QString(), "unknown" );
-    RIA_PDM_InitObsoleteField( &m_baselinePressureDrop_OBSOLETE, "BaselinePressureDrop", QString(), "unknown" );
 
     setDeletable( true );
 }
@@ -108,22 +93,6 @@ void RimWellEventWellSpec::setBaselineData( const RimWellSpecData& data )
     m_baselineAllowCrossFlow = data.allowCrossFlow;
     m_baselineReferenceDepth = data.referenceDepth;
     m_baselineWellType       = data.wellType;
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-std::optional<RimCompletionEnums::PressureDropType> RimWellEventWellSpec::obsoletePressureDrop() const
-{
-    return pressureDropFromText( m_pressureDrop_OBSOLETE() );
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-std::optional<RimCompletionEnums::PressureDropType> RimWellEventWellSpec::obsoleteBaselinePressureDrop() const
-{
-    return pressureDropFromText( m_baselinePressureDrop_OBSOLETE() );
 }
 
 //--------------------------------------------------------------------------------------------------

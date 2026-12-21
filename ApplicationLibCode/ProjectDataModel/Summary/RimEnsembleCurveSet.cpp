@@ -22,7 +22,6 @@
 #include "RiaGuiApplication.h"
 #include "RiaHashTools.h"
 #include "RiaLogging.h"
-#include "RiaObsoleteFieldMacros.h"
 #include "RiaPreferences.h"
 #include "RiaQDateTimeTools.h"
 #include "RiaResultNames.h"
@@ -166,8 +165,6 @@ RimEnsembleCurveSet::RimEnsembleCurveSet()
 
     CAF_PDM_InitField( &m_colorMode, "ColorMode", caf::AppEnum<ColorMode>( ColorMode::SINGLE_COLOR ), "Coloring Mode" );
 
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_colorForRealizations_OBSOLETE, "Color", "2024.09" );
-
     CAF_PDM_InitField( &m_mainEnsembleColor, "MainEnsembleColor", RiaColorTools::textColor3f(), "Color" );
     CAF_PDM_InitField( &m_colorOpacity, "ColorTransparency", 0.8, "Opacity [0..1]" );
     m_colorOpacity.uiCapability()->setUiEditorTypeName( caf::PdmUiDoubleSliderEditor::uiEditorTypeName() );
@@ -239,8 +236,6 @@ RimEnsembleCurveSet::RimEnsembleCurveSet()
     CAF_PDM_InitFieldNoDefault( &m_selectedTimeSteps, "TimeSteps", "Select Time Steps" );
     m_selectedTimeSteps.uiCapability()->setUiEditorTypeName( caf::PdmUiTreeSelectionEditor::uiEditorTypeName() );
     m_selectedTimeSteps.uiCapability()->setUiLabelPosition( caf::PdmUiItemInfo::LabelPosition::TOP );
-
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_plotAxis_OBSOLETE, "PlotAxis", "2024.09" );
 
     CAF_PDM_InitFieldNoDefault( &m_yPlotAxisProperties, "Axis", "Axis" );
 
@@ -2977,23 +2972,6 @@ void RimEnsembleCurveSet::setBottomOrTopAxisX( RiuPlotAxis plotAxis )
 //--------------------------------------------------------------------------------------------------
 void RimEnsembleCurveSet::initAfterRead()
 {
-    if ( RimProject::current()->isProjectFileVersionEqualOrOlderThan( "2024.09" ) )
-    {
-        if ( m_colorMode == ColorMode::SINGLE_COLOR )
-        {
-            m_mainEnsembleColor = m_colorForRealizations_OBSOLETE;
-        }
-    }
-
-    if ( m_yPlotAxisProperties.value() == nullptr )
-    {
-        auto plot = firstAncestorOrThisOfType<RimSummaryPlot>();
-        if ( plot )
-        {
-            m_yPlotAxisProperties = plot->axisPropertiesForPlotAxis( RiuPlotAxis( m_plotAxis_OBSOLETE() ) );
-        }
-    }
-
     if ( m_colorMode == ColorMode::SINGLE_COLOR_WITH_ALPHA )
     {
         m_colorMode = ColorMode::SINGLE_COLOR;

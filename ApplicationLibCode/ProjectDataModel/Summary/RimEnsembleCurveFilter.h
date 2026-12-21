@@ -110,8 +110,6 @@ private:
     caf::PdmChildField<RimSummaryAddressSelector*> m_addressSelector;
 
     caf::PdmField<std::pair<double, double>> m_valueRange;
-    caf::PdmField<double>                    m_minValue_OBSOLETE;
-    caf::PdmField<double>                    m_maxValue_OBSOLETE;
 
     caf::PdmField<std::vector<QString>> m_categories;
 
@@ -119,4 +117,6 @@ private:
 
     double m_lowerLimit;
     double m_upperLimit;
+
+    friend class RimEnsembleCurveFilter_obsolete;
 };

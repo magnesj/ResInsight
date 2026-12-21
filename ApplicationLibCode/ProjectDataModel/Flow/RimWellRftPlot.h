@@ -210,7 +210,6 @@ private:
     RimWellRftEnsembleCurveSet*                          m_highlightedCurveSet = nullptr;
     caf::PdmPointer<RimSummaryCase>                      m_selectedRealization;
 
-    caf::PdmChildField<RimWellLogPlot*> m_wellLogPlot_OBSOLETE;
-    bool                                m_isInitialized                 = false;
-    bool                                m_isEnsembleEclipseCaseReadOnly = false;
+    bool m_isInitialized                 = false;
+    bool m_isEnsembleEclipseCaseReadOnly = false;
 };

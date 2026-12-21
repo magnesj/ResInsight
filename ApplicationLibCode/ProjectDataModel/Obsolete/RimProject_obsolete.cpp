@@ -20,6 +20,7 @@
 
 #include "RiaObsoleteFieldMacros.h"
 
+#include "RimEclipseCase.h"
 #include "RimEclipseCaseCollection.h"
 #include "RimIdenticalGridCaseGroup.h"
 #include "RimOilField.h"

@@ -47,6 +47,4 @@ protected:
 
 private:
     int nextFractureTemplateId();
-
-    caf::PdmField<int> m_nextValidId_OBSOLETE;
 };

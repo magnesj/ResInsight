@@ -43,7 +43,6 @@ public:
     std::vector<QString> labels( const RifEclipseRftAddress& rftAddress );
 
 protected:
-    void initAfterRead() override;
     void defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering ) override;
 
 private:
@@ -53,6 +52,7 @@ private:
     std::unique_ptr<RifReaderFmuRft> m_fmuRftReader;
 
     caf::PdmField<caf::FilePath> m_directoryPath;
-    caf::PdmField<QString>       m_directoryPath_OBSOLETE;
     caf::PdmField<QString>       m_contentTable;
+
+    friend class RimObservedFmuRftData_obsolete;
 };

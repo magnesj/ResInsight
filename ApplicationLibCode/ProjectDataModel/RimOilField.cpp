@@ -20,22 +20,18 @@
 
 #include "RimOilField.h"
 
-#include "RiaObsoleteFieldMacros.h"
-
 #include "ContourMap/RimEclipseContourMapViewCollection.h"
 #include "Formations/RimFormationNamesCollection.h"
 #include "Formations/RimWellFormationsCollection.h"
 #include "RimAnnotationCollection.h"
 #include "RimCompletionTemplateCollection.h"
 #include "RimEclipseCaseCollection.h"
-#include "RimEclipseViewCollection.h"
 #include "RimEnsembleWellLogsCollection.h"
 #include "RimFractureTemplateCollection.h"
 #include "RimGenericViewCollection.h"
 #include "RimGeoMechModels.h"
 #include "RimMeasurement.h"
 #include "RimObservedDataCollection.h"
-#include "RimProject.h"
 #include "RimSeismicDataCollection.h"
 #include "RimSeismicViewCollection.h"
 #include "RimSummaryCaseMainCollection.h"
@@ -70,8 +66,6 @@ RimOilField::RimOilField()
     CAF_PDM_InitFieldNoDefault( &ensembleWellLogsCollection, "EnsembleWellLogsCollection", "Ensemble Well Logs" );
     CAF_PDM_InitFieldNoDefault( &polygonCollection, "PolygonCollection", "Polygons" );
 
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_fractureTemplateCollection_OBSOLETE, "FractureDefinitionCollection", "unknown" );
-
     CAF_PDM_InitFieldNoDefault( &measurement, "Measurement", "Measurement" );
     measurement = new RimMeasurement();
     measurement.xmlCapability()->disableIO();
@@ -87,9 +81,6 @@ RimOilField::RimOilField()
 
     CAF_PDM_InitFieldNoDefault( &genericViewCollection, "GenericViewCollection", "Views", ":/3DView16x16.png" );
     genericViewCollection = new RimGenericViewCollection();
-
-    // Obsolete field kept for reading old project files, migrated in initAfterRead()
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_eclipseViewCollection_OBSOLETE, "EclipseViewCollection", "2026.09" );
 
     CAF_PDM_InitFieldNoDefault( &eclipseContourMapCollection, "ContourMaps", "2d Contour Maps" );
     eclipseContourMapCollection = new RimEclipseContourMapViewCollection;
@@ -113,8 +104,6 @@ RimOilField::RimOilField()
 
     CAF_PDM_InitFieldNoDefault( &cloudDataCollection, "CloudDataCollection", "Cloud Data" );
     cloudDataCollection = new RimCloudDataSourceCollection();
-
-    m_fractureTemplateCollection_OBSOLETE = new RimFractureTemplateCollection;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -154,32 +143,4 @@ RimValveTemplateCollection* RimOilField::valveTemplateCollection()
 const RimValveTemplateCollection* RimOilField::valveTemplateCollection() const
 {
     return completionTemplateCollection()->valveTemplateCollection();
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-void RimOilField::initAfterRead()
-{
-    RimFractureTemplateCollection* fractureTemplateCollection = m_fractureTemplateCollection_OBSOLETE.value();
-    if ( !fractureTemplateCollection->fractureTemplates().empty() )
-    {
-        m_fractureTemplateCollection_OBSOLETE.removeChild( fractureTemplateCollection );
-        completionTemplateCollection->setFractureTemplateCollection( fractureTemplateCollection );
-    }
-
-    // genericViewCollection replaced this field in project files newer than version 2026.09.0
-    auto proj = RimProject::current();
-    if ( proj && proj->isProjectFileVersionEqualOrOlderThan( "2026.09.0" ) && m_eclipseViewCollection_OBSOLETE.value() )
-    {
-        RimEclipseViewCollection* obsoleteViewCollection = m_eclipseViewCollection_OBSOLETE.value();
-        for ( RimEclipseView* view : obsoleteViewCollection->views() )
-        {
-            obsoleteViewCollection->removeView( view );
-            genericViewCollection->addView( view );
-        }
-
-        delete m_eclipseViewCollection_OBSOLETE;
-        m_eclipseViewCollection_OBSOLETE = nullptr;
-    }
 }

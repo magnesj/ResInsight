@@ -105,10 +105,6 @@ RimFaultInViewCollection::RimFaultInViewCollection()
     caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_hideNNCsWhenNoResultIsAvailable );
 
     CAF_PDM_InitScriptableFieldNoDefault( &m_faults, "Faults", "Faults" );
-
-    CAF_PDM_InitField( &m_showFaultsOutsideFilters_obsolete, "ShowFaultsOutsideFilters", true, "Show Faults Outside Filters" );
-    m_showFaultsOutsideFilters_obsolete.xmlCapability()->setIOWritable( false );
-    m_showFaultsOutsideFilters_obsolete.uiCapability()->setUiHidden( true );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -423,17 +419,6 @@ void RimFaultInViewCollection::defineUiTreeOrdering( caf::PdmUiTreeOrdering& uiT
 RimEclipseView* RimFaultInViewCollection::parentView() const
 {
     return firstAncestorOrThisOfTypeAsserted<RimEclipseView>();
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-void RimFaultInViewCollection::initAfterRead()
-{
-    if ( RimProject::current()->isProjectFileVersionEqualOrOlderThan( "2023.03.0" ) )
-    {
-        m_applyCellFilters = !m_showFaultsOutsideFilters_obsolete();
-    }
 }
 
 //--------------------------------------------------------------------------------------------------

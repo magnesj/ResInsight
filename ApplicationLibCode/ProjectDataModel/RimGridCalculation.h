@@ -173,7 +173,7 @@ private:
     caf::PdmProxyValueField<QString>             m_nonVisibleResultText;
     caf::PdmChildField<RimEclipseResultAddress*> m_nonVisibleResultAddress;
 
-    caf::PdmField<bool> m_applyToAllCases_OBSOLETE;
-
     bool m_releaseMemoryAfterDataIsExtracted = false;
+
+    friend class RimGridCalculation_obsolete;
 };

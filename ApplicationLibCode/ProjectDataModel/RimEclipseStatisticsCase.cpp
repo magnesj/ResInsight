@@ -20,7 +20,6 @@
 
 #include "RimEclipseStatisticsCase.h"
 
-#include "RiaObsoleteFieldMacros.h"
 #include "RiaOptionItemFactory.h"
 #include "RiaResultNames.h"
 
@@ -130,8 +129,6 @@ RimEclipseStatisticsCase::RimEclipseStatisticsCase()
 
     CAF_PDM_InitScriptableFieldNoDefault( &m_wellDataSourceCase, "WellDataSourceCasePtr", "Well Data Source Case" );
 
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_wellDataSourceCase_OBSOLETE, "WellDataSourceCase", "unknown" );
-
     CAF_PDM_InitScriptableField( &m_useZeroAsInactiveCellValue, "UseZeroAsInactiveCellValue", false, "Use Zero as Inactive Cell Value" );
     CAF_PDM_InitScriptableField( &m_onlyCreateSelectedTimeSteps,
                                  "OnlyCreateSelectedTimeSteps",
@@ -158,31 +155,6 @@ RimEclipseStatisticsCase::RimEclipseStatisticsCase()
 //--------------------------------------------------------------------------------------------------
 RimEclipseStatisticsCase::~RimEclipseStatisticsCase()
 {
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-void RimEclipseStatisticsCase::initAfterRead()
-{
-    RimEclipseCase::initAfterRead();
-
-    if ( !m_wellDataSourceCase_OBSOLETE().isEmpty() && m_wellDataSourceCase_OBSOLETE() != RiaResultNames::undefinedResultName() )
-    {
-        auto* owner = gridEnsembleBase();
-        if ( owner )
-        {
-            for ( auto* sourceCase : owner->sourceCases() )
-            {
-                if ( sourceCase->caseUserDescription() == m_wellDataSourceCase_OBSOLETE() )
-                {
-                    m_wellDataSourceCase = sourceCase;
-                    break;
-                }
-            }
-        }
-        m_wellDataSourceCase_OBSOLETE = "";
-    }
 }
 
 //--------------------------------------------------------------------------------------------------

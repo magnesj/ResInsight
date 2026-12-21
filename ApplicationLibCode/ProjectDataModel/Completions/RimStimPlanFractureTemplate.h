@@ -125,6 +125,4 @@ private:
     cvf::ref<RigStimPlanFractureDefinition> m_stimPlanFractureDefinitionData;
 
     caf::PdmField<QString> m_propertiesTable;
-
-    caf::PdmField<bool> m_showStimPlanMesh_OBSOLETE;
 };

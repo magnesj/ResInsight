@@ -21,7 +21,6 @@
 #include "RiaCurveDataTools.h"
 #include "RiaGuiApplication.h"
 #include "RiaNumericalTools.h"
-#include "RiaObsoleteFieldMacros.h"
 #include "RiaStdStringTools.h"
 #include "Summary/RiaSummaryCurveDefinition.h"
 
@@ -104,9 +103,6 @@ RimEnsembleCurveFilter::RimEnsembleCurveFilter()
 
     CAF_PDM_InitFieldNoDefault( &m_customObjectiveFunction, "CustomObjectiveFunction", "Custom Objective Function" );
     m_customObjectiveFunction.uiCapability()->setUiEditorTypeName( caf::PdmUiTreeSelectionEditor::uiEditorTypeName() );
-
-    RIA_PDM_InitObsoleteField( &m_minValue_OBSOLETE, "MinValue", m_lowerLimit, "unknown" );
-    RIA_PDM_InitObsoleteField( &m_maxValue_OBSOLETE, "MaxValue", m_upperLimit, "unknown" );
 
     CAF_PDM_InitField( &m_valueRange, "ValueRange", std::pair( 0.0, 0.0 ), "Value Range" );
     m_valueRange.uiCapability()->setUiEditorTypeName( caf::PdmUiValueRangeEditor::uiEditorTypeName() );
@@ -457,11 +453,6 @@ void RimEnsembleCurveFilter::updateCurves()
 //--------------------------------------------------------------------------------------------------
 void RimEnsembleCurveFilter::initAfterRead()
 {
-    if ( RimProject::current()->isProjectFileVersionEqualOrOlderThan( "2025.04.0" ) )
-    {
-        m_valueRange = std::pair<double, double>( m_minValue_OBSOLETE, m_maxValue_OBSOLETE );
-    };
-
     if ( RimProject::current()->isProjectFileVersionEqualOrOlderThan( "2020.04.0" ) )
     {
         m_filterMode = FilterMode::ENSEMBLE_PARAMETER;

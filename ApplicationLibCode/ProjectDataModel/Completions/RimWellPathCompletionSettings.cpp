@@ -18,12 +18,9 @@
 
 #include "RimWellPathCompletionSettings.h"
 
-#include "RiaObsoleteFieldMacros.h"
-#include "RiaStdStringTools.h"
 #include "RiaWellNameComparer.h"
 
 #include "RimMswCompletionParameters.h"
-#include "RimProject.h"
 #include "RimWellPath.h"
 
 #include "cafPdmDoubleStringValidator.h"
@@ -125,12 +122,6 @@ RimWellPathCompletionSettings::RimWellPathCompletionSettings()
     m_mswParameters = new RimMswCompletionParameters;
     m_mswParameters.uiCapability()->setUiTreeChildrenHidden( true );
     m_mswParameters.xmlCapability()->setIOWritable( false );
-
-    RIA_PDM_InitObsoleteField( &m_referenceDepth_OBSOLETE, "ReferenceDepthForExport", QString(), "unknown" );
-    RIA_PDM_InitObsoleteField( &m_drainageRadiusForPI_OBSOLETE, "DrainageRadiusForPI", QString( "0.0" ), "unknown" );
-
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_pressureDrop_OBSOLETE, "PressureDrop", "unknown" );
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_lengthAndDepth_OBSOLETE, "LengthAndDepth", "unknown" );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -140,40 +131,6 @@ RimWellPathCompletionSettings::RimWellPathCompletionSettings( const RimWellPathC
     : RimWellPathCompletionSettings()
 {
     *this = rhs;
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-void RimWellPathCompletionSettings::initAfterRead()
-{
-    if ( RimProject::current()->isProjectFileVersionEqualOrOlderThan( "2025.09" ) )
-    {
-        double      tmpValue = 0.0;
-        std::string refDepth = m_referenceDepth_OBSOLETE.v().toStdString();
-        if ( RiaStdStringTools::isNumber( refDepth, '.' ) )
-        {
-            if ( RiaStdStringTools::toDouble( refDepth, tmpValue ) )
-            {
-                if ( tmpValue != 0.0 )
-                {
-                    m_referenceDepth = std::optional<double>( tmpValue );
-                }
-            }
-        }
-
-        std::string radius = m_drainageRadiusForPI_OBSOLETE.v().toStdString();
-        if ( RiaStdStringTools::isNumber( radius, '.' ) )
-        {
-            if ( RiaStdStringTools::toDouble( radius, tmpValue ) )
-            {
-                if ( tmpValue != 0.0 )
-                {
-                    m_drainageRadius = std::optional<double>( tmpValue );
-                }
-            }
-        }
-    }
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -443,22 +400,6 @@ QRegularExpression RimWellPathCompletionSettings::wellNameForExportRegExp()
 RimMswCompletionParameters* RimWellPathCompletionSettings::mswCompletionParameters() const
 {
     return m_mswParameters();
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-RimWellPathCompletionSettings::PressureDropEnum RimWellPathCompletionSettings::obsoletePressureDrop() const
-{
-    return m_pressureDrop_OBSOLETE();
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-RimWellPathCompletionSettings::LengthAndDepthEnum RimWellPathCompletionSettings::obsoleteLengthAndDepth() const
-{
-    return m_lengthAndDepth_OBSOLETE();
 }
 
 //--------------------------------------------------------------------------------------------------

@@ -18,13 +18,10 @@
 
 #include "RimWellRftEnsembleCurveSet.h"
 
-#include "RiaObsoleteFieldMacros.h"
-
 #include "RifReaderEnsembleStatisticsRft.h"
 
 #include "Appearance/RimCurveSetAppearance.h"
 #include "RimEclipseCase.h"
-#include "RimProject.h"
 #include "RimRegularLegendConfig.h"
 #include "RimSummaryCase.h"
 #include "RimSummaryEnsemble.h"
@@ -59,13 +56,6 @@ RimWellRftEnsembleCurveSet::RimWellRftEnsembleCurveSet()
     m_appearance->appearanceChanged.connect( this, &RimWellRftEnsembleCurveSet::updatePlot );
 
     CAF_PDM_InitField( &m_includeIncompleteCurves, "IncludeIncompleteCurves", false, "Include Incomplete Curves" );
-
-    RIA_PDM_InitObsoleteField( &m_ensembleColorMode_OBSOLETE,
-                               "ColorMode",
-                               RimEnsembleCurveSetColorManager::ColorModeEnum( RimEnsembleCurveSetColorManager::ColorMode::SINGLE_COLOR ),
-                               "2025.04" );
-
-    RIA_PDM_InitObsoleteField( &m_ensembleParameter_OBSOLETE, "EnsembleParameter", QString( "" ), "2025.04" );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -189,12 +179,6 @@ void RimWellRftEnsembleCurveSet::clearEnsembleStatistics()
 //--------------------------------------------------------------------------------------------------
 void RimWellRftEnsembleCurveSet::initAfterRead()
 {
-    if ( RimProject::current()->isProjectFileVersionEqualOrOlderThan( "2025.04.3" ) )
-    {
-        m_appearance->setColorMode( m_ensembleColorMode_OBSOLETE() );
-        m_appearance->setEnsembleParameter( m_ensembleParameter_OBSOLETE() );
-    }
-
     connectEnsembleSignals();
     clearEnsembleStatistics();
 }

@@ -66,10 +66,6 @@ public:
 protected:
     void defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering ) override;
     void defineUiTreeOrdering( caf::PdmUiTreeOrdering& uiTreeOrdering, QString uiConfigName ) override;
-    void initAfterRead() override;
-
-private:
-    void applyToSettings( RimWellPathCompletionSettings* settings );
 
 private:
     caf::PdmChildField<RimFishbonesCollection*>        m_fishbonesCollection;
@@ -79,21 +75,4 @@ private:
     caf::PdmChildField<RimStimPlanModelCollection*>    m_stimPlanModelCollection;
     caf::PdmChildField<RimMswSegmentCollection*>       m_mswSegmentCollection;
     caf::PdmChildField<RimSegmentCollection*>          m_segmentCollection;
-
-private:
-    /////////////////////
-    // OBSOLETE FIELDS //
-    /////////////////////
-    caf::PdmField<QString> m_wellNameForExport_OBSOLETE;
-    caf::PdmField<QString> m_wellGroupName_OBSOLETE;
-
-    caf::PdmField<QString>                                                m_referenceDepth_OBSOLETE;
-    caf::PdmField<RimWellPathCompletionSettings::WellTypeEnum>            m_preferredFluidPhase_OBSOLETE;
-    caf::PdmField<QString>                                                m_drainageRadiusForPI_OBSOLETE;
-    caf::PdmField<RimWellPathCompletionSettings::GasInflowEnum>           m_gasInflowEquation_OBSOLETE;
-    caf::PdmField<RimWellPathCompletionSettings::AutomaticWellShutInEnum> m_automaticWellShutIn_OBSOLETE;
-    caf::PdmField<bool>                                                   m_allowWellCrossFlow_OBSOLETE;
-    caf::PdmField<int>                                                    m_wellBoreFluidPVTTable_OBSOLETE;
-    caf::PdmField<RimWellPathCompletionSettings::HydrostaticDensityEnum>  m_hydrostaticDensity_OBSOLETE;
-    caf::PdmField<int>                                                    m_fluidInPlaceRegion_OBSOLETE;
 };

@@ -150,8 +150,6 @@ RimGridCalculation::RimGridCalculation()
     CAF_PDM_InitFieldNoDefault( &m_destinationEnsemble, "DestinationEnsemble", "Destination Ensemble" );
     CAF_PDM_InitFieldNoDefault( &m_destinationCase, "DestinationCase", "Destination Case" );
 
-    RIA_PDM_InitObsoleteField( &m_applyToAllCases_OBSOLETE, "AllDestinationCase", false, "unknown" );
-
     CAF_PDM_InitFieldNoDefault( &m_additionalCasesType, "AdditionalCasesType", "Apply To Additional Cases" );
     CAF_PDM_InitFieldNoDefault( &m_additionalCaseGroup, "AdditionalCaseGroup", "Case Group" );
     CAF_PDM_InitFieldNoDefault( &m_additionalEnsemble, "AdditionalEnsemble", "Ensemble" );
@@ -677,8 +675,6 @@ void RimGridCalculation::initAfterRead()
             if ( !m_destinationEnsemble() && m_destinationCase == nullptr ) m_destinationCase = gridVar->eclipseCase();
         }
     }
-
-    if ( m_applyToAllCases_OBSOLETE ) m_additionalCasesType = RimGridCalculation::AdditionalCasesType::ALL_CASES;
 
     // Projects from before the filter type field was introduced only have the cell filter view. The view
     // pointer is cleared when the filter type is changed away from CELL_FILTER_VIEW, so a set view pointer

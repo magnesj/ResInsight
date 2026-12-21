@@ -120,9 +120,6 @@ private:
     void computeRotationAngles();
     void computeSubLateralIndices();
 
-    void initialiseObsoleteFields();
-    void initValveLocationFromLegacyData();
-
 private:
     caf::PdmField<bool>              m_isActive;
     caf::PdmProxyValueField<QString> m_name;
@@ -160,11 +157,5 @@ private:
     std::unique_ptr<RigFisbonesGeometry> m_rigFishbonesGeometry;
     std::vector<SubAndLateralIndex>      m_subLateralIndices;
 
-    // Moved to RimMultipleValveLocations
-    caf::PdmField<caf::AppEnum<RimFishbonesDefines::LocationType_OBSOLETE>> m_subsLocationMode_OBSOLETE;
-    caf::PdmField<double>                                                   m_rangeStart_OBSOLETE;
-    caf::PdmField<double>                                                   m_rangeEnd_OBSOLETE;
-    caf::PdmField<double>                                                   m_rangeSubSpacing_OBSOLETE;
-    caf::PdmField<int>                                                      m_rangeSubCount_OBSOLETE;
-    caf::PdmField<std::vector<double>>                                      m_locationOfSubs_OBSOLETE; // Given in measured depth
+    friend class RimFishbones_obsolete;
 };

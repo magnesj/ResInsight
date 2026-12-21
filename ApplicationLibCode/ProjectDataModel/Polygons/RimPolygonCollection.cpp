@@ -20,7 +20,6 @@
 
 #include "RiaColorTables.h"
 #include "RiaNameUniquenessTools.h"
-#include "RiaObsoleteFieldMacros.h"
 
 #include "Rim3dView.h"
 #include "RimGridView.h"
@@ -54,8 +53,6 @@ RimPolygonCollection::RimPolygonCollection()
 
     CAF_PDM_InitScriptableFieldNoDefault( &m_subCollections, "SubCollections", "Subcollections" );
     CAF_PDM_InitScriptableFieldNoDefault( &m_items, "Polygons", "Polygons" );
-
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_polygonFiles_OBSOLETE, "PolygonFiles", "unknown" );
 
     setDeletable( true );
 }
@@ -430,18 +427,5 @@ void RimPolygonCollection::connectSignalsForContainer( RimPolygonContainer* cont
 //--------------------------------------------------------------------------------------------------
 void RimPolygonCollection::initAfterRead()
 {
-    // Migrate legacy m_polygonFiles into m_subCollections so files become polymorphic
-    // children alongside folders. Old projects had files in a separate field; new
-    // projects store everything in m_subCollections.
-    if ( !m_polygonFiles_OBSOLETE.empty() )
-    {
-        std::vector<RimPolygonFile*> legacy = m_polygonFiles_OBSOLETE.childrenByType();
-        m_polygonFiles_OBSOLETE.clearWithoutDelete();
-        for ( auto* file : legacy )
-        {
-            m_subCollections.push_back( file );
-        }
-    }
-
     connectSignalsRecursively();
 }

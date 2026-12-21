@@ -58,12 +58,6 @@ public:
 
     void onChildDeleted( caf::PdmChildArrayFieldHandle* childArray, std::vector<caf::PdmObjectHandle*>& referringObjects ) override;
 
-protected:
-    void initAfterRead() override;
-
 private:
     caf::PdmChildField<RimAnnotationGroupCollection*> m_reachCircleAnnotations;
-
-    caf::PdmChildField<RimAnnotationGroupCollection*> m_userDefinedPolylineAnnotations_OBSOLETE;
-    caf::PdmChildField<RimAnnotationGroupCollection*> m_polylineFromFileAnnotations_OBSOLETE;
 };

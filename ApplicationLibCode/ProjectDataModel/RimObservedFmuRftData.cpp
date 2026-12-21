@@ -17,8 +17,6 @@
 /////////////////////////////////////////////////////////////////////////////////
 #include "RimObservedFmuRftData.h"
 
-#include "RiaObsoleteFieldMacros.h"
-
 #include "Tools/RimCsvPreviewTools.h"
 
 //==================================================================================================
@@ -38,8 +36,6 @@ RimObservedFmuRftData::RimObservedFmuRftData()
 
     CAF_PDM_InitFieldNoDefault( &m_directoryPath, "ObservedFolder", "Directory" );
     m_directoryPath.uiCapability()->setUiReadOnly( true );
-
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_directoryPath_OBSOLETE, "Directory", "unknown" );
 
     CAF_PDM_InitFieldNoDefault( &m_contentTable, "ContentTable", "Content" );
     RimCsvPreviewTools::initPreviewField( m_contentTable );
@@ -115,17 +111,6 @@ std::vector<QString> RimObservedFmuRftData::labels( const RifEclipseRftAddress& 
         return m_fmuRftReader->labels( rftAddress );
     }
     return {};
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-void RimObservedFmuRftData::initAfterRead()
-{
-    if ( m_directoryPath().path().isEmpty() )
-    {
-        m_directoryPath = m_directoryPath_OBSOLETE();
-    }
 }
 
 //--------------------------------------------------------------------------------------------------

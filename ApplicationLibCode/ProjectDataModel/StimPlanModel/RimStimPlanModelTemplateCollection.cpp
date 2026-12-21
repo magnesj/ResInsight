@@ -18,8 +18,6 @@
 
 #include "RimStimPlanModelTemplateCollection.h"
 
-#include "RiaObsoleteFieldMacros.h"
-
 #include "RimCase.h"
 #include "RimEclipseCase.h"
 #include "RimEclipseView.h"
@@ -42,8 +40,6 @@ RimStimPlanModelTemplateCollection::RimStimPlanModelTemplateCollection()
     CAF_PDM_InitScriptableObject( "StimPlan Model Templates", ":/FractureTemplates16x16.png" );
 
     CAF_PDM_InitScriptableFieldNoDefault( &m_items, "StimPlanModelTemplates", "StimPlan Model Templates" );
-
-    RIA_PDM_InitObsoleteField( &m_nextValidId_OBSOLETE, "NextValidId", 0, "unknown" );
 }
 
 //--------------------------------------------------------------------------------------------------

@@ -20,7 +20,6 @@
 
 #include "RiaDateStringParser.h"
 #include "RiaLogging.h"
-#include "RiaObsoleteFieldMacros.h"
 #include "RiaPlotDefines.h"
 #include "RiaQDateTimeTools.h"
 #include "RiaWellNameComparer.h"
@@ -106,8 +105,6 @@ RimWellPltPlot::RimWellPltPlot()
     : RimWellLogPlot()
 {
     CAF_PDM_InitObject( "Well Allocation Plot", ":/WellFlowPlot16x16.png" );
-
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_wellLogPlot_OBSOLETE, "WellLog", "unknown" );
 
     CAF_PDM_InitFieldNoDefault( &m_wellPathName, "WellName", "Well Name" );
 
@@ -954,16 +951,6 @@ void RimWellPltPlot::defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering&
 //--------------------------------------------------------------------------------------------------
 void RimWellPltPlot::initAfterRead()
 {
-    RimDepthTrackPlot::initAfterRead();
-
-    if ( m_wellLogPlot_OBSOLETE )
-    {
-        RimWellLogPlot& wellLogPlot = dynamic_cast<RimWellLogPlot&>( *this );
-        wellLogPlot                 = std::move( *m_wellLogPlot_OBSOLETE.value() );
-        delete m_wellLogPlot_OBSOLETE;
-        m_wellLogPlot_OBSOLETE = nullptr;
-    }
-
     RimWellLogPlot::initAfterRead();
 
     // Postpone init until data has been loaded

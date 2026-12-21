@@ -93,6 +93,5 @@ private:
 
     bool m_useDiscreteLogLevels;
 
-    // Obsolete
-    caf::PdmChildField<RimRegularLegendConfig*> m_legendConfig_OBSOLETE;
+    friend class RimEclipseCellColors_obsolete;
 };

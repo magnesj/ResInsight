@@ -49,6 +49,7 @@ public:
 
 private:
     friend class RimOilField;
+    friend class RimOilField_obsolete;
     void setFractureTemplateCollection( RimFractureTemplateCollection* fractureTemplateCollection );
 
     caf::PdmChildField<RimFractureTemplateCollection*>           m_fractureTemplates;

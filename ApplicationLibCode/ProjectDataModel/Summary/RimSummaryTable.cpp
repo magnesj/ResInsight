@@ -19,7 +19,6 @@
 #include "RimSummaryTable.h"
 
 #include "RiaHashTools.h"
-#include "RiaObsoleteFieldMacros.h"
 #include "RiaPreferences.h"
 #include "RiaQDateTimeTools.h"
 #include "RiaStdStringTools.h"
@@ -168,9 +167,6 @@ RimSummaryTable::RimSummaryTable()
     CAF_PDM_InitField( &m_upperThreshold, "UpperThreshold", 0.0, "Upper Threshold" );
     CAF_PDM_InitField( &m_lowerThreshold, "LowerThreshold", 0.0, "Lower Threshold" );
 
-    // The default is NaN to detect if the keyword was present in the project file
-    RIA_PDM_InitObsoleteField( &m_thresholdValue_OBSOLETE, "ThresholdValue", std::numeric_limits<double>::quiet_NaN(), "unknown" );
-
     CAF_PDM_InitFieldNoDefault( &m_excludedRowsUiField, "ExcludedTableRows", "Exclude Rows" );
     m_excludedRowsUiField.uiCapability()->setUiEditorTypeName( caf::PdmUiTreeSelectionEditor::uiEditorTypeName() );
 
@@ -295,28 +291,6 @@ void RimSummaryTable::cleanupBeforeClose()
         m_matrixPlotWidget->setParent( nullptr );
         delete m_matrixPlotWidget;
         m_matrixPlotWidget = nullptr;
-    }
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-void RimSummaryTable::initAfterRead()
-{
-    RimPlotWindow::initAfterRead();
-
-    // The threshold was always applied in older project files, and kept rows with at least one value equal to or above the
-    // threshold. A threshold of 0.0 (the old default) only excluded rows where all values are negative. Such rows are rare for
-    // rates, so a threshold of 0.0 is not migrated, and these rows are now kept.
-    if ( !std::isnan( m_thresholdValue_OBSOLETE() ) )
-    {
-        if ( m_thresholdValue_OBSOLETE() != 0.0 )
-        {
-            const auto valueFilter = RimSummaryTableTools::valueFilterFromLegacyThreshold( m_thresholdValue_OBSOLETE() );
-            m_valueFilterType      = valueFilter.type;
-            m_lowerThreshold       = valueFilter.lowerThreshold;
-        }
-        m_thresholdValue_OBSOLETE = std::numeric_limits<double>::quiet_NaN();
     }
 }
 

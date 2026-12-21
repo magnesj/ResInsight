@@ -21,7 +21,6 @@
 
 #include "RiaColorTables.h"
 #include "RiaEclipseUnitTools.h"
-#include "RiaObsoleteFieldMacros.h"
 #include "RiaQDateTimeTools.h"
 
 #include "RigCaseCellResultsData.h"
@@ -56,8 +55,6 @@ RimPerforationInterval::RimPerforationInterval()
     CAF_PDM_InitScriptableField( &m_diameter, "Diameter", 0.216, "Diameter" );
     CAF_PDM_InitScriptableField( &m_skinFactor, "SkinFactor", 0.0, "Skin Factor" );
     CAF_PDM_InitScriptableField( &m_completionNumber, "CompletionNumber", 0, "Completion Number" );
-
-    RIA_PDM_InitObsoleteField( &m_startOfHistory_OBSOLETE, "StartOfHistory", true, "unknown" );
 
     CAF_PDM_InitField( &m_useCustomStartDate, "UseCustomStartDate", false, "Custom Start Date" );
     CAF_PDM_InitField( &m_startDate, "StartDate", QDateTime::currentDateTime(), "Start Date" );
@@ -643,15 +640,4 @@ QList<caf::PdmOptionItemInfo> RimPerforationInterval::calculateValueOptions( con
     }
 
     return options;
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-void RimPerforationInterval::initAfterRead()
-{
-    if ( !m_startOfHistory_OBSOLETE )
-    {
-        m_useCustomStartDate = true;
-    }
 }

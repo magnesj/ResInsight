@@ -23,7 +23,6 @@
 #include "RiaColorTables.h"
 #include "RiaFieldHandleTools.h"
 #include "RiaLogging.h"
-#include "RiaObsoleteFieldMacros.h"
 #include "RiaSimWellBranchTools.h"
 #include "RiaWellNameComparer.h"
 
@@ -156,8 +155,6 @@ RimWellPath::RimWellPath()
     m_formationKeyInFile.uiCapability()->setUiReadOnly( true );
 
     CAF_PDM_InitFieldNoDefault( &m_wellFormationsFile, "WellFormationsFile", "Well Formations File" );
-
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_wellPathFormationFilePath_OBSOLETE, "WellPathFormationFilePath", "2026.09" );
 
     CAF_PDM_InitFieldNoDefault( &m_wellPathAttributes, "WellPathAttributes", "Casing Design Rubbish" );
     m_wellPathAttributes = new RimWellPathAttributeCollection;
@@ -586,35 +583,28 @@ void RimWellPath::initAfterRead()
 
     // WELSEGS settings were stored in the completion settings by some project file versions
     auto* segmentCollection = m_completions->segmentCollection();
-    if ( segmentCollection->pressureDrop() == RimCompletionEnums::PressureDropType::HYDROSTATIC_FRICTION &&
-         m_completionSettings->obsoletePressureDrop() != RimCompletionEnums::PressureDropType::HYDROSTATIC_FRICTION )
+    if ( m_legacyPressureDrop && segmentCollection->pressureDrop() == RimCompletionEnums::PressureDropType::HYDROSTATIC_FRICTION &&
+         *m_legacyPressureDrop != RimCompletionEnums::PressureDropType::HYDROSTATIC_FRICTION )
     {
-        segmentCollection->setPressureDrop( m_completionSettings->obsoletePressureDrop() );
+        segmentCollection->setPressureDrop( *m_legacyPressureDrop );
     }
-    if ( segmentCollection->lengthAndDepth() == RimCompletionEnums::LengthAndDepthType::ABS &&
-         m_completionSettings->obsoleteLengthAndDepth() != RimCompletionEnums::LengthAndDepthType::ABS )
+    if ( m_legacyLengthAndDepth && segmentCollection->lengthAndDepth() == RimCompletionEnums::LengthAndDepthType::ABS &&
+         *m_legacyLengthAndDepth != RimCompletionEnums::LengthAndDepthType::ABS )
     {
-        segmentCollection->setLengthAndDepth( m_completionSettings->obsoleteLengthAndDepth() );
+        segmentCollection->setLengthAndDepth( *m_legacyLengthAndDepth );
     }
+    m_legacyPressureDrop.reset();
+    m_legacyLengthAndDepth.reset();
+}
 
-    // Migrate an old direct file path reference into the project-level well formations collection.
-    if ( RimProject::current()->isProjectFileVersionEqualOrOlderThan( "2026.09.2" ) && !m_wellFormationsFile() &&
-         !m_wellPathFormationFilePath_OBSOLETE().path().isEmpty() )
-    {
-        if ( auto oilField = RimProject::current()->activeOilField() )
-        {
-            if ( !oilField->wellFormationsCollection() ) oilField->wellFormationsCollection = new RimWellFormationsCollection();
-
-            if ( auto file = oilField->wellFormationsCollection->findOrCreate( m_wellPathFormationFilePath_OBSOLETE().path() ) )
-            {
-                setWellFormationsFile( *file, m_formationKeyInFile() );
-            }
-            else
-            {
-                RiaLogging::error( file.error().toStdString() );
-            }
-        }
-    }
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimWellPath::setLegacyWelsegsSettings( RimCompletionEnums::PressureDropType   pressureDrop,
+                                            RimCompletionEnums::LengthAndDepthType lengthAndDepth )
+{
+    m_legacyPressureDrop   = pressureDrop;
+    m_legacyLengthAndDepth = lengthAndDepth;
 }
 
 //--------------------------------------------------------------------------------------------------

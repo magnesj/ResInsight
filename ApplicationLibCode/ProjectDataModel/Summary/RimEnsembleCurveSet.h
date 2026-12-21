@@ -309,7 +309,6 @@ private:
     caf::PdmField<TimeStepFilterEnum>             m_timeStepFilter;
     caf::PdmField<std::vector<QDateTime>>         m_selectedTimeSteps;
 
-    caf::PdmField<caf::AppEnum<RiaDefines::PlotAxis>> m_plotAxis_OBSOLETE;
     caf::PdmPtrField<RimPlotAxisPropertiesInterface*> m_yPlotAxisProperties;
 
     caf::PdmChildField<RimRegularLegendConfig*>           m_legendConfig;
@@ -342,5 +341,5 @@ private:
     size_t                        m_hash;
     size_t                        m_realizationHash;
 
-    caf::PdmField<cvf::Color3f> m_colorForRealizations_OBSOLETE;
+    friend class RimEnsembleCurveSet_obsolete;
 };

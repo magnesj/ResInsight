@@ -87,7 +87,6 @@ public:
 
 private:
     void cleanupBeforeClose();
-    void initAfterRead() override;
 
     void onLoadDataAndUpdate() override;
     void fieldChangedByUi( const caf::PdmFieldHandle* changedField, const QVariant& oldValue, const QVariant& newValue ) override;
@@ -155,7 +154,6 @@ private:
     caf::PdmField<caf::AppEnum<RimSummaryTableTools::ValueFilterType>>            m_valueFilterType;
     caf::PdmField<double>                                                         m_upperThreshold;
     caf::PdmField<double>                                                         m_lowerThreshold;
-    caf::PdmField<double>                                                         m_thresholdValue_OBSOLETE;
 
     caf::PdmField<std::vector<QString>> m_excludedRowsUiField;
 
@@ -199,4 +197,6 @@ private:
     void updateTableAndPlot();
     void createTableData();
     void setExcludedRowsUiSelectionsFromTableData();
+
+    friend class RimSummaryTable_obsolete;
 };

@@ -19,7 +19,6 @@
 #include "RimFractureTemplateCollection.h"
 
 #include "RiaLogging.h"
-#include "RiaObsoleteFieldMacros.h"
 
 #include "RigStatisticsMath.h"
 
@@ -52,8 +51,6 @@ RimFractureTemplateCollection::RimFractureTemplateCollection()
                        "Default unit system for fracture templates" );
 
     CAF_PDM_InitFieldNoDefault( &m_items, "FractureDefinitions", "" );
-
-    RIA_PDM_InitObsoleteField( &m_nextValidFractureTemplateId_OBSOLETE, "NextValidFractureTemplateId", 0, "unknown" );
 }
 
 //--------------------------------------------------------------------------------------------------

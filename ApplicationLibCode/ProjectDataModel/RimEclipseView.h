@@ -282,8 +282,6 @@ private:
 
     caf::PdmChildField<RimFilterInViewCollection*> m_filterInViewCollection;
 
-    caf::PdmPtrField<RimEclipseCase*> m_customEclipseCase_OBSOLETE;
-
     cvf::ref<RivReservoirViewPartMgr>     m_reservoirGridPartManager;
     cvf::ref<RivReservoirSimWellsPartMgr> m_simWellsPartManager;
     cvf::ref<RivStreamlinesPartMgr>       m_streamlinesPartManager;

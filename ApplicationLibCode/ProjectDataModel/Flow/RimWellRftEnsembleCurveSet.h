@@ -87,6 +87,5 @@ private:
 
     std::unique_ptr<RifReaderEnsembleStatisticsRft> m_statisticsEclipseRftReader;
 
-    caf::PdmField<RimEnsembleCurveSetColorManager::ColorModeEnum> m_ensembleColorMode_OBSOLETE;
-    caf::PdmField<QString>                                        m_ensembleParameter_OBSOLETE;
+    friend class RimWellRftEnsembleCurveSet_obsolete;
 };

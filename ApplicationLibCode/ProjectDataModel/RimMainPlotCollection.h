@@ -34,10 +34,7 @@ class RimPltPlotCollection;
 class RimGridCrossPlotCollection;
 class RimMultiPlotCollection;
 class RimSummaryMultiPlotCollection;
-class RimSummaryCrossPlotCollection;
 class RimSummaryTableCollection;
-class RimSummaryPlot;
-class RimSummaryPlotCollection;
 class RifReaderEclipseSummary;
 class RimEclipseResultCase;
 class RimFlowPlotCollection;
@@ -87,9 +84,6 @@ public:
     void loadDataAndUpdateAllPlots();
     void updateSelectedWell( const QString& wellName, int timeStep );
 
-protected:
-    void initAfterRead() override;
-
 private:
     // Overridden PDM methods
     caf::PdmFieldHandle* objectToggleField() override;
@@ -106,7 +100,6 @@ private:
     caf::PdmChildField<RimRftPlotCollection*>                m_rftPlotCollection;
     caf::PdmChildField<RimPltPlotCollection*>                m_pltPlotCollection;
     caf::PdmChildField<RimSummaryMultiPlotCollection*>       m_summaryMultiPlotCollection;
-    caf::PdmChildField<RimSummaryCrossPlotCollection*>       m_summaryCrossPlotCollection_OBSOLETE;
     caf::PdmChildField<RimSummaryTableCollection*>           m_summaryTableCollection;
     caf::PdmChildField<RimAnalysisPlotCollection*>           m_analysisPlotCollection;
     caf::PdmChildField<RimCorrelationPlotCollection*>        m_correlationPlotCollection;
@@ -121,5 +114,5 @@ private:
 
     caf::PdmField<bool> m_show;
 
-    caf::PdmChildField<RimSummaryPlotCollection*> m_summaryPlotCollection_OBSOLETE;
+    friend class RimMainPlotCollection_obsolete;
 };

@@ -206,6 +206,12 @@ set(SOURCE_UNITTEST_FILES
     ${CMAKE_CURRENT_LIST_DIR}/RigPerforationCellFilterEvaluator-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimStatisticsContourMap-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimObsoleteFields-Test.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RimObsoleteFieldsWellLogTrack-Test.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RimObsoleteFieldsCompletions-Test.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RimObsoleteFieldsEclipse-Test.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RimObsoleteFieldsGuard-Test.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RimObsoleteFieldsPlots-Test.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RimObsoleteFieldsWellPath-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimGridCalculation-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RifSummaryCalculationIO-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimEmReader-Test.cpp

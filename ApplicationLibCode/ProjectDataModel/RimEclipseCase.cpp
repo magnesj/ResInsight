@@ -26,7 +26,6 @@
 #include "RiaExperimentalFeatures.h"
 #include "RiaFieldHandleTools.h"
 #include "RiaLogging.h"
-#include "RiaObsoleteFieldMacros.h"
 #include "RiaPreferencesGrid.h"
 #include "RiaPreferencesSystem.h"
 #include "RiaQDateTimeTools.h"
@@ -112,8 +111,6 @@ RimEclipseCase::RimEclipseCase()
 {
     CAF_PDM_InitScriptableObjectWithNameAndComment( "EclipseCase", ":/Case48x48.png", "", "", "Reservoir", "Abstract base class for Eclipse Cases" );
 
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_reservoirViews_OBSOLETE, "ReservoirViews", "unknown" );
-
     CAF_PDM_InitFieldNoDefault( &m_matrixModelResults, "MatrixModelResults", "" );
     CAF_PDM_InitFieldNoDefault( &m_fractureModelResults, "FractureModelResults", "" );
 
@@ -125,9 +122,6 @@ RimEclipseCase::RimEclipseCase()
     // Caching of file names causes issues when using the project file as template, do not save to disk
     // https://github.com/OPM/ResInsight/issues/7308
     m_filesContainingFaults.xmlCapability()->disableIO();
-
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_contourMapCollection_OBSOLETE, "ContourMaps", "unknown" );
-    m_contourMapCollection_OBSOLETE = new RimEclipseContourMapViewCollection;
 
     CAF_PDM_InitFieldNoDefault( &m_inputPropertyCollection, "InputPropertyCollection", "" );
     m_inputPropertyCollection = new RimEclipseInputPropertyCollection;
@@ -148,10 +142,6 @@ RimEclipseCase::RimEclipseCase()
 
     CAF_PDM_InitScriptableFieldNoDefault( &m_dataAnalyticsCollection, "DataAnalyticsCollection", "Data Analytics" );
     m_dataAnalyticsCollection = new RimDataAnalyticsCollection;
-
-    // Obsolete: well target mappings used to be stored directly on the case. They are migrated into
-    // the Data Analytics collection in initAfterRead().
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_wellTargetMappings_OBSOLETE, "WellTargetMappings", "unknown" );
 
     CAF_PDM_InitFieldNoDefault( &m_resultAliasList, "ResultAliasNames", "Result Name Aliases" );
     m_resultAliasList.uiCapability()->setUiEditorTypeName( caf::PdmUiTableViewEditor::uiEditorTypeName() );
@@ -308,37 +298,6 @@ bool RimEclipseCase::isGridSizeEqualTo( const RimEclipseCase* otherCase ) const
 void RimEclipseCase::initAfterRead()
 {
     RimCase::initAfterRead();
-
-    // Move views to view collection.
-    RimEclipseViewCollection* viewColl = viewCollection();
-    for ( RimEclipseView* riv : m_reservoirViews_OBSOLETE.childrenByType() )
-    {
-        CAF_ASSERT( riv );
-        riv->setEclipseCase( this );
-        m_reservoirViews_OBSOLETE.removeChild( riv );
-        viewColl->addView( riv );
-    }
-
-    m_reservoirViews_OBSOLETE.clearWithoutDelete();
-
-    // Move contour maps
-    auto mapViewColl = contourMapCollection();
-    for ( RimEclipseContourMapView* contourMap : m_contourMapCollection_OBSOLETE->views() )
-    {
-        contourMap->setEclipseCase( this );
-        m_contourMapCollection_OBSOLETE->removeChild( contourMap );
-        mapViewColl->addView( contourMap );
-    }
-
-    m_contourMapCollection_OBSOLETE->clearWithoutDelete();
-
-    // Move case-level well target mappings into the Data Analytics collection.
-    for ( RimWellTargetMapping* wellTargetMapping : m_wellTargetMappings_OBSOLETE.childrenByType() )
-    {
-        m_wellTargetMappings_OBSOLETE.removeChild( wellTargetMapping );
-        m_dataAnalyticsCollection->addWellTargetMapping( wellTargetMapping );
-    }
-    m_wellTargetMappings_OBSOLETE.clearWithoutDelete();
 
     m_dataFilterCollection()->setCase( this );
 }

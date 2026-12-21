@@ -102,7 +102,6 @@ private:
     void fieldChangedByUi( const caf::PdmFieldHandle* changedField, const QVariant& oldValue, const QVariant& newValue ) override;
 
     void loadSimulationWellDataFromSourceCase();
-    void initAfterRead() override;
 
     void initializeSelectedTimeSteps();
 
@@ -142,8 +141,7 @@ private:
     caf::PdmField<bool> m_useZeroAsInactiveCellValue;
     caf::PdmField<bool> m_onlyCreateSelectedTimeSteps;
 
-    // Obsolete
-    caf::PdmField<QString> m_wellDataSourceCase_OBSOLETE;
-
     bool m_populateSelectionAfterLoadingGrid;
+
+    friend class RimEclipseStatisticsCase_obsolete;
 };

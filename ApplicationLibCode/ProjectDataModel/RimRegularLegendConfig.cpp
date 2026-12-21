@@ -23,7 +23,6 @@
 #include "RiaApplication.h"
 #include "RiaColorTables.h"
 #include "RiaNumericalTools.h"
-#include "RiaObsoleteFieldMacros.h"
 #include "RiaPreferences.h"
 #include "RiaResultNames.h"
 
@@ -155,8 +154,6 @@ RimRegularLegendConfig::RimRegularLegendConfig()
                        "TickNumberFormat",
                        caf::AppEnum<caf::NumberFormatType>( caf::NumberFormatType::FIXED ),
                        "Number format" );
-
-    RIA_PDM_InitObsoleteField( &m_colorRangeMode_OBSOLETE, "ColorRangeMode", ColorRangeEnum( ColorRangesType::UNDEFINED ), "unknown" );
 
     CAF_PDM_InitFieldNoDefault( &m_colorLegend, "ColorLegend", "Colors" );
     m_colorLegend = mapToColorLegend( ColorRangeEnum( ColorRangesType::NORMAL ) );
@@ -658,11 +655,6 @@ void RimRegularLegendConfig::initAfterRead()
     else if ( resultVariableName() == "Formation Allen" )
     {
         resultVariableName = RiaResultNames::formationAllanResultName();
-    }
-
-    if ( m_colorRangeMode_OBSOLETE() != RimRegularLegendConfig::ColorRangesType::UNDEFINED )
-    {
-        m_colorLegend = RimRegularLegendConfig::mapToColorLegend( m_colorRangeMode_OBSOLETE() );
     }
 
     if ( m_mappingMode() == MappingType::CATEGORY_INTEGER )

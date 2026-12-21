@@ -166,10 +166,9 @@ RimSummaryEnsemble* RimSummaryCase::ensemble() const
 //--------------------------------------------------------------------------------------------------
 void RimSummaryCase::copyFrom( const RimSummaryCase& rhs )
 {
-    m_displayName               = rhs.m_displayName;
-    m_useAutoShortName_OBSOLETE = rhs.m_useAutoShortName_OBSOLETE;
-    m_summaryHeaderFilename     = rhs.m_summaryHeaderFilename;
-    m_isObservedData            = rhs.m_isObservedData;
+    m_displayName           = rhs.m_displayName;
+    m_summaryHeaderFilename = rhs.m_summaryHeaderFilename;
+    m_isObservedData        = rhs.m_isObservedData;
 
     updateTreeItemName();
 }

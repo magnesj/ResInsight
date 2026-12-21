@@ -44,7 +44,6 @@ class RimSurfaceCollection;
 class RimEnsembleWellLogsCollection;
 class RimPolygonCollection;
 class RimGenericViewCollection;
-class RimEclipseViewCollection;
 class RimEclipseContourMapViewCollection;
 class RimVfpDataCollection;
 class RimGroupNetworkDataCollection;
@@ -88,11 +87,4 @@ public:
     caf::PdmChildField<RimVfpDataCollection*>               vfpDataCollection;
     caf::PdmChildField<RimGroupNetworkDataCollection*>      groupNetworkCollection;
     caf::PdmChildField<RimCloudDataSourceCollection*>       cloudDataCollection;
-
-protected:
-    void initAfterRead() override;
-
-private:
-    caf::PdmChildField<RimFractureTemplateCollection*> m_fractureTemplateCollection_OBSOLETE;
-    caf::PdmChildField<RimEclipseViewCollection*>      m_eclipseViewCollection_OBSOLETE;
 };

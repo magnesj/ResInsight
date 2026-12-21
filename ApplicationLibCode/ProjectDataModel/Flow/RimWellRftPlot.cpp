@@ -20,7 +20,6 @@
 
 #include "RiaColorTables.h"
 #include "RiaColorTools.h"
-#include "RiaObsoleteFieldMacros.h"
 #include "RiaPlotDefines.h"
 #include "RiaQDateTimeTools.h"
 #include "RiaSimWellBranchTools.h"
@@ -114,8 +113,6 @@ RimWellRftPlot::RimWellRftPlot()
                        "Include statistics from ensemble members with RFT data covering only part of the depth range",
                        "" );
     CAF_PDM_InitField( &m_showErrorInObservedData, "ShowErrorObserved", true, "Show Observed Data Error" );
-
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_wellLogPlot_OBSOLETE, "WellLog", "unknown" );
 
     m_depthType = RiaDefines::DepthType::TRUE_VERTICAL_DEPTH;
 
@@ -1459,14 +1456,6 @@ void RimWellRftPlot::setupBeforeSave()
 //--------------------------------------------------------------------------------------------------
 void RimWellRftPlot::initAfterRead()
 {
-    if ( m_wellLogPlot_OBSOLETE )
-    {
-        RimWellLogPlot& wellLogPlot = dynamic_cast<RimWellLogPlot&>( *this );
-        wellLogPlot                 = std::move( *m_wellLogPlot_OBSOLETE.value() );
-        delete m_wellLogPlot_OBSOLETE;
-        m_wellLogPlot_OBSOLETE = nullptr;
-    }
-
     if ( RimProject::current()->isProjectFileVersionEqualOrOlderThan( "2025.04.3" ) )
     {
         std::vector<cvf::Color3f> colorTable;

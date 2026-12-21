@@ -24,7 +24,6 @@
 #include "RiaColorTables.h"
 #include "RiaFieldHandleTools.h"
 #include "RiaLogging.h"
-#include "RiaObsoleteFieldMacros.h"
 #include "RiaPreferences.h"
 #include "RiaResultNames.h"
 
@@ -178,8 +177,6 @@ RimEclipseView::RimEclipseView()
                                                     "The Eclipse 3d Reservoir View",
                                                     "EclipseView",
                                                     "The Eclipse 3d Reservoir View" );
-
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_customEclipseCase_OBSOLETE, "CustomEclipseCase", "unknown" );
 
     CAF_PDM_InitScriptableFieldNoDefault( &m_eclipseCase, "EclipseCase", "Eclipse Case" );
     RiuTools::enableUpDownArrowsForComboBox( &m_eclipseCase );

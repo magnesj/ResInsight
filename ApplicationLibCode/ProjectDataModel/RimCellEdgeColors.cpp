@@ -21,7 +21,6 @@
 #include "RimCellEdgeColors.h"
 
 #include "RiaLogging.h"
-#include "RiaObsoleteFieldMacros.h"
 #include "RiaResultNames.h"
 #include "RiuMessageDialog.h"
 
@@ -84,9 +83,6 @@ RimCellEdgeColors::RimCellEdgeColors()
                        "Property Editor." );
 
     m_legendConfig = new RimRegularLegendConfig();
-
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_singleVarEdgeResultColors_OBSOLETE, "SingleVarEdgeResult", "unknown" );
-    m_singleVarEdgeResultColors_OBSOLETE = new RimEclipseCellColors();
 
     m_ignoredResultScalar = cvf::UNDEFINED_DOUBLE;
     resetResultAddresses();
@@ -179,17 +175,6 @@ void RimCellEdgeColors::loadResult()
     }
 
     updateConnectedEditors();
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-void RimCellEdgeColors::initAfterRead()
-{
-    if ( m_singleVarEdgeResultColors_OBSOLETE->resultVariableUiName() != RiaResultNames::undefinedResultName() )
-    {
-        m_selectedKeywords.v().push_back( m_singleVarEdgeResultColors_OBSOLETE->resultVariableUiName() );
-    }
 }
 
 //--------------------------------------------------------------------------------------------------

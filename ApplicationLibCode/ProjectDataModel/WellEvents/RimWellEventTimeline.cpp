@@ -633,6 +633,15 @@ bool RimWellEventTimeline::applySegmentSpecEvent( const RimWellEventSegmentSpec&
 //--------------------------------------------------------------------------------------------------
 void RimWellEventTimeline::migrateLegacyWellSpecPressureDrop()
 {
+    const auto legacyPressureDrops = std::move( m_legacyWellSpecPressureDrops );
+    m_legacyWellSpecPressureDrops.clear();
+
+    const auto legacyPressureDrop = [&legacyPressureDrops]( const RimWellEventWellSpec* wellSpec )
+    {
+        auto it = legacyPressureDrops.find( wellSpec );
+        return it != legacyPressureDrops.end() ? it->second : LegacyWellSpecPressureDrop{};
+    };
+
     std::map<RimWellPath*, std::vector<RimWellEventWellSpec*>> wellSpecsByWell;
     std::set<RimWellPath*>                                     wellsWithSegmentSpec;
     for ( auto* event : events() )
@@ -654,8 +663,8 @@ void RimWellEventTimeline::migrateLegacyWellSpecPressureDrop()
         // Only project files written between #14958 and #15108 store a pressure drop on WELLSPEC events. Older files
         // have WELLSPEC events without it, and their WELSEGS header uses the segment collection pressure drop.
         const bool hasPressureDrop = std::ranges::any_of( wellSpecs,
-                                                          []( const RimWellEventWellSpec* wellSpec )
-                                                          { return wellSpec->obsoletePressureDrop().has_value(); } );
+                                                          [&legacyPressureDrop]( const RimWellEventWellSpec* wellSpec )
+                                                          { return legacyPressureDrop( wellSpec ).pressureDrop.has_value(); } );
         if ( !hasPressureDrop ) continue;
 
         std::ranges::stable_sort( wellSpecs, {}, []( const RimWellEventWellSpec* wellSpec ) { return wellSpec->eventDate(); } );
@@ -664,14 +673,14 @@ void RimWellEventTimeline::migrateLegacyWellSpecPressureDrop()
         // one. Create SEGMENTSPEC events only where this pressure drop changes, all sharing the first baseline.
         const auto settings   = wellPath->segmentCollection()->segmentSpecData();
         auto       baseline   = settings;
-        baseline.pressureDrop = wellSpecs.front()->obsoleteBaselinePressureDrop().value_or( settings.pressureDrop );
+        baseline.pressureDrop = legacyPressureDrop( wellSpecs.front() ).baselinePressureDrop.value_or( settings.pressureDrop );
 
         auto previousPressureDrop = baseline.pressureDrop;
         bool needsEvent           = baseline.pressureDrop != settings.pressureDrop;
 
         for ( auto* wellSpec : wellSpecs )
         {
-            const auto pressureDrop = wellSpec->obsoletePressureDrop().value_or( previousPressureDrop );
+            const auto pressureDrop = legacyPressureDrop( wellSpec ).pressureDrop.value_or( previousPressureDrop );
             if ( pressureDrop != previousPressureDrop || needsEvent )
             {
                 auto data         = settings;
@@ -688,6 +697,16 @@ void RimWellEventTimeline::migrateLegacyWellSpecPressureDrop()
             previousPressureDrop = pressureDrop;
         }
     }
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimWellEventTimeline::setLegacyWellSpecPressureDrop( const RimWellEventWellSpec*                         wellSpec,
+                                                          std::optional<RimCompletionEnums::PressureDropType> pressureDrop,
+                                                          std::optional<RimCompletionEnums::PressureDropType> baselinePressureDrop )
+{
+    m_legacyWellSpecPressureDrops[wellSpec] = { pressureDrop, baselinePressureDrop };
 }
 
 //--------------------------------------------------------------------------------------------------

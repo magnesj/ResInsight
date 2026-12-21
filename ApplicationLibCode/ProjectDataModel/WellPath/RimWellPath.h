@@ -22,6 +22,7 @@
 
 #include "RiaDefines.h"
 
+#include "RimCompletionEnums.h"
 #include "RimWellPathComponentInterface.h"
 
 #include "Well/RigWellPathFormations.h"
@@ -125,6 +126,10 @@ public:
     RimWellFormationsFile*       wellFormationsFile() const;
     QString                      formationKeyInFile() const;
 
+    // Transient WELSEGS settings from project files where they were stored in the completion settings. Applied and
+    // cleared in initAfterRead().
+    void setLegacyWelsegsSettings( RimCompletionEnums::PressureDropType pressureDrop, RimCompletionEnums::LengthAndDepthType lengthAndDepth );
+
     void                         add3dWellLogCurve( Rim3dWellLogCurve* rim3dWellLogCurve );
     Rim3dWellLogCurveCollection* rim3dWellLogCurveCollection() const;
 
@@ -210,7 +215,6 @@ private:
 
     caf::PdmPtrField<RimWellFormationsFile*> m_wellFormationsFile;
     caf::PdmField<QString>                   m_formationKeyInFile;
-    caf::PdmField<caf::FilePath>             m_wellPathFormationFilePath_OBSOLETE;
 
     caf::PdmField<bool>                    m_showWellPath;
     caf::PdmField<bool>                    m_showWellPathLabel;
@@ -236,4 +240,8 @@ private:
     // Geometry and data
     cvf::ref<RigWellPath>                m_wellPathGeometry;
     std::optional<RigWellPathFormations> m_wellPathFormations;
+
+    // Transient, only set while reading old project files
+    std::optional<RimCompletionEnums::PressureDropType>   m_legacyPressureDrop;
+    std::optional<RimCompletionEnums::LengthAndDepthType> m_legacyLengthAndDepth;
 };

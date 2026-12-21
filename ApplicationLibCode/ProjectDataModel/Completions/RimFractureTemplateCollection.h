@@ -67,5 +67,4 @@ private:
     int nextFractureTemplateId();
 
     caf::PdmField<caf::AppEnum<RiaDefines::EclipseUnitSystem>> m_defaultUnitsForFracTemplates;
-    caf::PdmField<int>                                         m_nextValidFractureTemplateId_OBSOLETE;
 };

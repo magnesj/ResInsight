@@ -23,7 +23,6 @@
 #include "RiaExtractionTools.h"
 #include "RiaGuiApplication.h"
 #include "RiaLogging.h"
-#include "RiaObsoleteFieldMacros.h"
 #include "RiaPlotDefines.h"
 #include "RiaPreferences.h"
 #include "RiaResultNames.h"
@@ -170,29 +169,12 @@ RimWellLogTrack::RimWellLogTrack()
     m_propertyAxisSettings = new RimWellLogPropertyAxisSettings();
     m_propertyAxisSettings.uiCapability()->setUiTreeChildrenHidden( true );
 
-    // OBSOLETE property axis fields - kept for migration from older project files
-    RIA_PDM_InitObsoleteField( &m_visiblePropertyValueRangeMin_OBSOLETE, "VisibleXRangeMin", RI_LOGPLOTTRACK_MINX_DEFAULT, "2025.12" );
-    RIA_PDM_InitObsoleteField( &m_visiblePropertyValueRangeMax_OBSOLETE, "VisibleXRangeMax", RI_LOGPLOTTRACK_MAXX_DEFAULT, "2025.12" );
-
     CAF_PDM_InitField( &m_visibleDepthRangeMin, "VisibleYRangeMin", RI_LOGPLOTTRACK_MINX_DEFAULT, "Min" );
     CAF_PDM_InitField( &m_visibleDepthRangeMax, "VisibleYRangeMax", RI_LOGPLOTTRACK_MAXX_DEFAULT, "Max" );
     m_visibleDepthRangeMin.uiCapability()->setUiHidden( true );
     m_visibleDepthRangeMin.xmlCapability()->disableIO();
     m_visibleDepthRangeMax.uiCapability()->setUiHidden( true );
     m_visibleDepthRangeMax.xmlCapability()->disableIO();
-
-    RIA_PDM_InitObsoleteField( &m_isAutoScalePropertyValuesEnabled_OBSOLETE, "AutoScaleX", true, "2025.12" );
-
-    RIA_PDM_InitObsoleteField( &m_isPropertyLogarithmicScaleEnabled_OBSOLETE, "LogarithmicScaleX", false, "2025.12" );
-    RIA_PDM_InitObsoleteField( &m_invertPropertyValueAxis_OBSOLETE, "InvertPropertyValueAxis", false, "2025.12" );
-    RIA_PDM_InitObsoleteField( &m_isPropertyAxisEnabled_OBSOLETE, "IsPropertyAxisEnabled", true, "2025.12" );
-
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_propertyValueAxisGridVisibility_OBSOLETE, "ShowXGridLines", "2025.12" );
-
-    RIA_PDM_InitObsoleteField( &m_explicitTickIntervalsPropertyValueAxis_OBSOLETE, "ExplicitTickIntervals", false, "2025.12" );
-    RIA_PDM_InitObsoleteField( &m_propertyAxisMinAndMaxTicksOnly_OBSOLETE, "MinAndMaxTicksOnly", false, "2025.12" );
-    RIA_PDM_InitObsoleteField( &m_majorTickIntervalPropertyAxis_OBSOLETE, "MajorTickIntervals", 0.0, "2025.12" );
-    RIA_PDM_InitObsoleteField( &m_minorTickIntervalPropertyAxis_OBSOLETE, "MinorTickIntervals", 0.0, "2025.12" );
 
     CAF_PDM_InitFieldNoDefault( &m_axisFontSize, "AxisFontSize", "Axis Font Size" );
 
@@ -201,71 +183,15 @@ RimWellLogTrack::RimWellLogTrack()
     m_regionAnnotationSettings = new RimWellLogRegionAnnotationSettings();
     m_regionAnnotationSettings.uiCapability()->setUiTreeChildrenHidden( true );
 
-    // OBSOLETE region annotation fields
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_regionAnnotationType_OBSOLETE, "AnnotationType", "2025.12" );
-
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_regionAnnotationDisplay_OBSOLETE, "RegionDisplay", "2025.12" );
-
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_colorShadingLegend_OBSOLETE, "ColorShadingLegend", "2025.12" );
-
-    RIA_PDM_InitObsoleteField( &m_colorShadingTransparency_OBSOLETE, "ColorShadingTransparency", 50, "2025.12" );
-
-    RIA_PDM_InitObsoleteField( &m_showRegionLabels_OBSOLETE, "ShowFormationLabels", true, "2025.12" );
-
-    caf::FontTools::RelativeSizeEnum regionLabelFontSizeDefault = caf::FontTools::RelativeSize::Small;
-    RIA_PDM_InitObsoleteField( &m_regionLabelFontSize_OBSOLETE, "RegionLabelFontSize", regionLabelFontSizeDefault, "2025.12" );
-
     // Formation settings
     CAF_PDM_InitFieldNoDefault( &m_formationSettings, "FormationSettings", "" );
     m_formationSettings = new RimWellLogFormationSettings();
     m_formationSettings.uiCapability()->setUiTreeChildrenHidden( true );
 
-    // OBSOLETE formation fields
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_formationSource_OBSOLETE, "FormationSource", "2025.12" );
-
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_formationTrajectoryType_OBSOLETE, "FormationTrajectoryType", "2025.12" );
-
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_formationWellPathForSourceCase_OBSOLETE, "FormationWellPath", "2025.12" );
-
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_formationWellPathForSourceWellPath_OBSOLETE, "FormationWellPathForSourceWellPath", "2025.12" );
-
-    RIA_PDM_InitObsoleteField( &m_formationSimWellName_OBSOLETE, "FormationSimulationWellName", QString( "None" ), "2025.12" );
-
-    RIA_PDM_InitObsoleteField( &m_formationBranchIndex_OBSOLETE, "FormationBranchIndex", 0, "2025.12" );
-
-    RIA_PDM_InitObsoleteField( &m_formationBranchDetection_OBSOLETE, "FormationBranchDetection", true, "2025.12" );
-
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_formationCase_OBSOLETE, "FormationCase", "2025.12" );
-
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_formationLevel_OBSOLETE, "FormationLevel", "2025.12" );
-
-    RIA_PDM_InitObsoleteField( &m_showformationFluids_OBSOLETE, "ShowFormationFluids", false, "2025.12" );
-
     // Well path attribute settings
     CAF_PDM_InitFieldNoDefault( &m_wellPathAttributeSettings, "WellPathAttributeSettings", "" );
     m_wellPathAttributeSettings = new RimWellLogWellPathAttributeSettings();
     m_wellPathAttributeSettings.uiCapability()->setUiTreeChildrenHidden( true );
-
-    // OBSOLETE well path attribute fields
-    RIA_PDM_InitObsoleteField( &m_showWellPathAttributes_OBSOLETE, "ShowWellPathAttributes", false, "2025.12" );
-
-    RIA_PDM_InitObsoleteField( &m_wellPathAttributesInLegend_OBSOLETE, "WellPathAttributesInLegend", true, "2025.12" );
-
-    RIA_PDM_InitObsoleteField( &m_showWellPathCompletions_OBSOLETE, "ShowWellPathCompletions", true, "2025.12" );
-
-    RIA_PDM_InitObsoleteField( &m_wellPathCompletionsInLegend_OBSOLETE, "WellPathCompletionsInLegend", true, "2025.12" );
-
-    RIA_PDM_InitObsoleteField( &m_showWellPathComponentsBothSides_OBSOLETE, "ShowWellPathAttrBothSides", true, "2025.12" );
-
-    RIA_PDM_InitObsoleteField( &m_showWellPathComponentLabels_OBSOLETE, "ShowWellPathAttrLabels", false, "2025.12" );
-
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_wellPathComponentSource_OBSOLETE, "AttributesWellPathSource", "2025.12" );
-
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_wellPathAttributeCollection_OBSOLETE, "AttributesCollection", "2025.12" );
-
-    RIA_PDM_InitObsoleteField( &m_overburdenHeight_OBSOLETE, "OverburdenHeight", 0.0, "2025.12" );
-
-    RIA_PDM_InitObsoleteField( &m_underburdenHeight_OBSOLETE, "UnderburdenHeight", 0.0, "2025.12" );
 
     CAF_PDM_InitField( &m_autoCheckStateBasedOnCurveData, "AutoCheckStateBasedOnCurveData", false, "Hide Track if No Curve Data" );
 
@@ -2081,62 +2007,6 @@ void RimWellLogTrack::initAfterRead()
     {
         RimEclipseCase* eclipseCase = dynamic_cast<RimEclipseCase*>( m_formationSettings->formationCase() );
         m_resultDefinition->setEclipseCase( dynamic_cast<RimEclipseCase*>( eclipseCase ) );
-    }
-
-    // Migrate property axis settings from obsolete fields (pre-2025.12.0)
-    if ( RimProject::current()->isProjectFileVersionEqualOrOlderThan( "2025.12.0" ) )
-    {
-        m_propertyAxisSettings->setEnabled( m_isPropertyAxisEnabled_OBSOLETE() );
-        m_propertyAxisSettings->setVisibleRange( m_visiblePropertyValueRangeMin_OBSOLETE(), m_visiblePropertyValueRangeMax_OBSOLETE() );
-        m_propertyAxisSettings->setAutoScaleEnabled( m_isAutoScalePropertyValuesEnabled_OBSOLETE() );
-        m_propertyAxisSettings->setLogarithmicScaleEnabled( m_isPropertyLogarithmicScaleEnabled_OBSOLETE() );
-        m_propertyAxisSettings->setAxisInverted( m_invertPropertyValueAxis_OBSOLETE() );
-
-        auto gridVisibility = m_propertyValueAxisGridVisibility_OBSOLETE();
-        if ( gridVisibility == RimWellLogPlot::AXIS_GRID_MINOR )
-        {
-            gridVisibility = RimWellLogPlot::AXIS_GRID_MAJOR_AND_MINOR;
-        }
-        m_propertyAxisSettings->setGridVisibility( gridVisibility );
-
-        m_propertyAxisSettings->setMinAndMaxTicksOnly( m_propertyAxisMinAndMaxTicksOnly_OBSOLETE() );
-        m_propertyAxisSettings->setExplicitTickIntervals( m_explicitTickIntervalsPropertyValueAxis_OBSOLETE() );
-        if ( m_explicitTickIntervalsPropertyValueAxis_OBSOLETE() )
-        {
-            m_propertyAxisSettings->setTickIntervals( m_majorTickIntervalPropertyAxis_OBSOLETE(), m_minorTickIntervalPropertyAxis_OBSOLETE() );
-        }
-
-        // Migrate formation settings from obsolete fields
-        m_formationSettings->setFormationSource( m_formationSource_OBSOLETE() );
-        m_formationSettings->setFormationCase( m_formationCase_OBSOLETE() );
-        m_formationSettings->setTrajectoryType( m_formationTrajectoryType_OBSOLETE() );
-        m_formationSettings->setWellPathForSourceCase( m_formationWellPathForSourceCase_OBSOLETE() );
-        m_formationSettings->setWellPathForSourceWellPath( m_formationWellPathForSourceWellPath_OBSOLETE() );
-        m_formationSettings->setSimWellName( m_formationSimWellName_OBSOLETE() );
-        m_formationSettings->setBranchIndex( m_formationBranchIndex_OBSOLETE() );
-        m_formationSettings->setBranchDetection( m_formationBranchDetection_OBSOLETE() );
-        m_formationSettings->setFormationLevel( m_formationLevel_OBSOLETE() );
-        m_formationSettings->setShowFormationFluids( m_showformationFluids_OBSOLETE() );
-
-        // Migrate region annotation settings from obsolete fields
-        m_regionAnnotationSettings->setAnnotationType( m_regionAnnotationType_OBSOLETE() );
-        m_regionAnnotationSettings->setAnnotationDisplay( m_regionAnnotationDisplay_OBSOLETE() );
-        m_regionAnnotationSettings->setColorShadingLegend( m_colorShadingLegend_OBSOLETE() );
-        m_regionAnnotationSettings->setColorShadingTransparency( m_colorShadingTransparency_OBSOLETE() );
-        m_regionAnnotationSettings->setShowRegionLabels( m_showRegionLabels_OBSOLETE() );
-        m_regionAnnotationSettings->setRegionLabelFontSize( m_regionLabelFontSize_OBSOLETE() );
-
-        // Migrate well path attribute settings from obsolete fields
-        m_wellPathAttributeSettings->setShowWellPathAttributes( m_showWellPathAttributes_OBSOLETE() );
-        m_wellPathAttributeSettings->setShowWellPathCompletions( m_showWellPathCompletions_OBSOLETE() );
-        m_wellPathAttributeSettings->setShowBothSides( m_showWellPathComponentsBothSides_OBSOLETE() );
-        m_wellPathAttributeSettings->setShowComponentLabels( m_showWellPathComponentLabels_OBSOLETE() );
-        m_wellPathAttributeSettings->setShowAttributesInLegend( m_wellPathAttributesInLegend_OBSOLETE() );
-        m_wellPathAttributeSettings->setShowCompletionsInLegend( m_wellPathCompletionsInLegend_OBSOLETE() );
-        m_wellPathAttributeSettings->setWellPathComponentSource( m_wellPathComponentSource_OBSOLETE() );
-        m_wellPathAttributeSettings->setWellPathAttributeCollection( m_wellPathAttributeCollection_OBSOLETE() );
-        m_wellPathAttributeSettings->setOverburdenHeight( m_overburdenHeight_OBSOLETE() );
-        m_wellPathAttributeSettings->setUnderburdenHeight( m_underburdenHeight_OBSOLETE() );
     }
 
     for ( auto curve : m_curves )

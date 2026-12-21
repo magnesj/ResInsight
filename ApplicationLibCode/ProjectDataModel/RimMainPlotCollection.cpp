@@ -19,10 +19,8 @@
 
 #include "RimMainPlotCollection.h"
 
-#include "RiaObsoleteFieldMacros.h"
 #include "RiaPlotCollectionScheduler.h"
 #include "Summary/RiaSummaryDefines.h"
-#include "Summary/RiaSummaryPlotTools.h"
 
 #include "GroupNetwork/RimGroupNetworkPlotCollection.h"
 #include "Histogram/RimHistogramMultiPlotCollection.h"
@@ -44,12 +42,10 @@
 #include "RimStimPlanModelPlot.h"
 #include "RimStimPlanModelPlotCollection.h"
 #include "RimSummaryAddress.h"
-#include "RimSummaryCrossPlotCollection.h"
 #include "RimSummaryCurve.h"
 #include "RimSummaryDataSourceStepping.h"
 #include "RimSummaryMultiPlot.h"
 #include "RimSummaryMultiPlotCollection.h"
-#include "RimSummaryPlotCollection.h"
 #include "RimSummaryTableCollection.h"
 #include "RimViewWindow.h"
 #include "RimWellAllocationOverTimePlot.h"
@@ -90,8 +86,6 @@ RimMainPlotCollection::RimMainPlotCollection()
 
     CAF_PDM_InitFieldNoDefault( &m_correlationPlotCollection, "CorrelationPlotCollection", "Correlation Plots" );
 
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_summaryCrossPlotCollection_OBSOLETE, "SummaryCrossPlotCollection", "unknown" );
-
     CAF_PDM_InitFieldNoDefault( &m_summaryTableCollection, "SummaryTableCollection", "Summary Tables" );
 
     CAF_PDM_InitFieldNoDefault( &m_flowPlotCollection, "FlowPlotCollection", "Flow Diagnostics Plots" );
@@ -110,25 +104,21 @@ RimMainPlotCollection::RimMainPlotCollection()
 
     CAF_PDM_InitFieldNoDefault( &m_histogramMultiPlotCollection, "HistogramMultiPlotCollection", "" );
 
-    m_wellLogPlotCollection               = new RimWellLogPlotCollection();
-    m_rftPlotCollection                   = new RimRftPlotCollection();
-    m_pltPlotCollection                   = new RimPltPlotCollection();
-    m_summaryMultiPlotCollection          = new RimSummaryMultiPlotCollection();
-    m_summaryCrossPlotCollection_OBSOLETE = new RimSummaryCrossPlotCollection();
-    m_summaryTableCollection              = new RimSummaryTableCollection();
-    m_flowPlotCollection                  = new RimFlowPlotCollection();
-    m_gridCrossPlotCollection             = new RimGridCrossPlotCollection;
-    m_saturationPressurePlotCollection    = new RimSaturationPressurePlotCollection;
-    m_groupNetworkPlotCollection          = new RimGroupNetworkPlotCollection;
-    m_multiPlotCollection                 = new RimMultiPlotCollection;
-    m_analysisPlotCollection              = new RimAnalysisPlotCollection;
-    m_correlationPlotCollection           = new RimCorrelationPlotCollection;
-    m_stimPlanModelPlotCollection         = new RimStimPlanModelPlotCollection;
-    m_vfpPlotCollection                   = new RimVfpPlotCollection();
-    m_histogramMultiPlotCollection        = new RimHistogramMultiPlotCollection();
-
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_summaryPlotCollection_OBSOLETE, "SummaryPlotCollection", "unknown" );
-    m_summaryPlotCollection_OBSOLETE = new RimSummaryPlotCollection();
+    m_wellLogPlotCollection            = new RimWellLogPlotCollection();
+    m_rftPlotCollection                = new RimRftPlotCollection();
+    m_pltPlotCollection                = new RimPltPlotCollection();
+    m_summaryMultiPlotCollection       = new RimSummaryMultiPlotCollection();
+    m_summaryTableCollection           = new RimSummaryTableCollection();
+    m_flowPlotCollection               = new RimFlowPlotCollection();
+    m_gridCrossPlotCollection          = new RimGridCrossPlotCollection;
+    m_saturationPressurePlotCollection = new RimSaturationPressurePlotCollection;
+    m_groupNetworkPlotCollection       = new RimGroupNetworkPlotCollection;
+    m_multiPlotCollection              = new RimMultiPlotCollection;
+    m_analysisPlotCollection           = new RimAnalysisPlotCollection;
+    m_correlationPlotCollection        = new RimCorrelationPlotCollection;
+    m_stimPlanModelPlotCollection      = new RimStimPlanModelPlotCollection;
+    m_vfpPlotCollection                = new RimVfpPlotCollection();
+    m_histogramMultiPlotCollection     = new RimHistogramMultiPlotCollection();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -146,56 +136,6 @@ RimMainPlotCollection* RimMainPlotCollection::current()
     CAF_ASSERT( RimProject::current() );
 
     return RimProject::current()->mainPlotCollection();
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-void RimMainPlotCollection::initAfterRead()
-{
-    {
-        std::vector<RimSummaryPlot*> plotsToMove;
-        for ( auto singlePlot : m_summaryPlotCollection_OBSOLETE()->plots() )
-        {
-            plotsToMove.push_back( singlePlot );
-        }
-
-        for ( auto singlePlot : plotsToMove )
-        {
-            m_summaryPlotCollection_OBSOLETE()->removePlot( singlePlot );
-
-            RiaSummaryPlotTools::createAndAppendSingleSummaryMultiPlotNoAutoSettings( singlePlot );
-        }
-    }
-
-    // Move cross plots into summary plot collection
-    auto crossPlots = m_summaryCrossPlotCollection_OBSOLETE->plots();
-    for ( auto crossPlot : crossPlots )
-    {
-        m_summaryCrossPlotCollection_OBSOLETE->removePlot( crossPlot );
-
-        auto* summaryMultiPlot = new RimSummaryMultiPlot;
-        summaryMultiPlot->setMultiPlotTitle( QString( "Multi Plot %1" ).arg( m_summaryMultiPlotCollection->multiPlots().size() + 1 ) );
-        summaryMultiPlot->dockAsPlotWindow();
-        m_summaryMultiPlotCollection->addSummaryMultiPlot( summaryMultiPlot );
-
-        // We want to convert RimSummaryCrossPlot into a RimSummaryPlot. The cross plot is derived from RimSummaryPlot, but we need to
-        // create a new RimSummaryPlot to be able to store the PDM object as a RimSummaryPlot instead of RimSummaryCrossPlot
-        auto summaryPlot = new RimSummaryPlot;
-        summaryMultiPlot->addPlot( summaryPlot );
-
-        for ( auto curve : crossPlot->allCurves() )
-        {
-            crossPlot->removeCurve( curve );
-
-            if ( curve->summaryCaseX() != nullptr ) curve->setAxisTypeX( RiaDefines::HorizontalAxisType::SUMMARY_VECTOR );
-
-            summaryPlot->insertCurve( curve, std::numeric_limits<size_t>::max() );
-            summaryPlot->findOrAssignPlotAxisX( curve );
-        }
-
-        delete crossPlot;
-    }
 }
 
 //--------------------------------------------------------------------------------------------------

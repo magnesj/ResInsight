@@ -198,6 +198,7 @@ private:
     void configureCategoryMapper();
 
     friend class RimViewLinker;
+    friend class RimRegularLegendConfig_obsolete;
 
 private:
     cvf::ref<cvf::ScalarMapperDiscreteLinear>   m_linDiscreteScalarMapper;
@@ -235,7 +236,6 @@ private:
     caf::PdmField<RangeModeEnum>                       m_rangeMode;
     caf::PdmField<double>                              m_userDefinedMaxValue;
     caf::PdmField<double>                              m_userDefinedMinValue;
-    caf::PdmField<caf::AppEnum<ColorRangesType>>       m_colorRangeMode_OBSOLETE;
     caf::PdmField<caf::AppEnum<MappingType>>           m_mappingMode;
     caf::PdmField<caf::AppEnum<CategoryColorModeType>> m_categoryColorMode;
     caf::PdmField<bool>                                m_centerLegendAroundZero;

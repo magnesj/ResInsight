@@ -20,22 +20,12 @@
 
 #include "RiaColorTables.h"
 #include "RiaLogging.h"
-#include "RiaObsoleteFieldMacros.h"
 
 #include "RimAnnotationGroupCollection.h"
 #include "RimAnnotationInViewCollection.h"
-#include "RimAnnotationLineAppearance.h"
 #include "RimGridView.h"
-#include "RimPolylineTarget.h"
-#include "RimPolylinesFromFileAnnotation.h"
 #include "RimReachCircleAnnotation.h"
 #include "RimTextAnnotation.h"
-#include "RimTools.h"
-#include "RimUserDefinedPolylinesAnnotation.h"
-
-#include "Polygons/RimPolygon.h"
-#include "Polygons/RimPolygonCollection.h"
-#include "Polygons/RimPolygonFile.h"
 
 #include <QString>
 
@@ -52,15 +42,6 @@ RimAnnotationCollection::RimAnnotationCollection()
     m_reachCircleAnnotations = new RimAnnotationGroupCollection();
     m_reachCircleAnnotations->uiCapability()->setUiName( RimAnnotationGroupCollection::REACH_CIRCLE_ANNOTATION_UI_NAME );
     m_reachCircleAnnotations->uiCapability()->setUiIconFromResourceString( ":/ReachCircle16x16.png" );
-
-    // obsolete things
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_userDefinedPolylineAnnotations_OBSOLETE, "UserDefinedPolylineAnnotations", "unknown" );
-    m_userDefinedPolylineAnnotations_OBSOLETE = new RimAnnotationGroupCollection();
-    m_userDefinedPolylineAnnotations_OBSOLETE->uiCapability()->setUiTreeHidden( true );
-
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_polylineFromFileAnnotations_OBSOLETE, "PolylineFromFileAnnotations", "unknown" );
-    m_polylineFromFileAnnotations_OBSOLETE = new RimAnnotationGroupCollection();
-    m_polylineFromFileAnnotations_OBSOLETE->uiCapability()->setUiTreeHidden( true );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -68,52 +49,6 @@ RimAnnotationCollection::RimAnnotationCollection()
 //--------------------------------------------------------------------------------------------------
 RimAnnotationCollection::~RimAnnotationCollection()
 {
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-void RimAnnotationCollection::initAfterRead()
-{
-    auto polycoll = RimTools::polygonCollection();
-
-    for ( auto oldPolyObj : m_userDefinedPolylineAnnotations_OBSOLETE->annotations() )
-    {
-        auto oldPoly = dynamic_cast<RimUserDefinedPolylinesAnnotation*>( oldPolyObj );
-        if ( oldPoly == nullptr ) continue;
-
-        RimPolygon* newPoly = new RimPolygon();
-        newPoly->setName( oldPoly->uiName() );
-        newPoly->setIsClosed( oldPoly->closePolyline() );
-
-        std::vector<cvf::Vec3d> points;
-
-        for ( auto target : oldPoly->activeTargets() )
-        {
-            points.push_back( target->targetPointXYZ() );
-        }
-
-        newPoly->setPointsInDomainCoords( points );
-        newPoly->setColor( oldPoly->appearance()->color() );
-
-        polycoll->addUserDefinedPolygon( newPoly );
-    }
-
-    for ( auto oldPolyObj : m_polylineFromFileAnnotations_OBSOLETE->annotations() )
-    {
-        auto oldPoly = dynamic_cast<RimPolylinesFromFileAnnotation*>( oldPolyObj );
-        if ( oldPoly == nullptr ) continue;
-
-        RimPolygonFile* newPoly = new RimPolygonFile();
-        newPoly->setCollectionName( oldPoly->uiName() );
-
-        newPoly->setFileName( oldPoly->fileName() );
-
-        polycoll->addPolygonFile( newPoly );
-    }
-
-    m_userDefinedPolylineAnnotations_OBSOLETE.children().clear();
-    m_polylineFromFileAnnotations_OBSOLETE.children().clear();
 }
 
 //--------------------------------------------------------------------------------------------------

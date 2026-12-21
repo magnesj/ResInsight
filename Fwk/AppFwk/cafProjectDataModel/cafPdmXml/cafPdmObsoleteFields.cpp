@@ -264,8 +264,24 @@ std::vector<QString> PdmObsoleteFieldRegistry::validate( PdmObjectFactory* facto
                                   .arg( entry.holderName )
                                   .arg( entry.obsoleteIn ) );
         }
+    }
 
-        if ( std::find( factoryKeywords.begin(), factoryKeywords.end(), entry.ownerClassKeyword ) == factoryKeywords.end() )
+    // Abstract owner classes are not in the factory, but they are base classes of classes in the factory
+    std::set<QString> knownClassKeywords( factoryKeywords.begin(), factoryKeywords.end() );
+    for ( const QString& classKeyword : factoryKeywords )
+    {
+        std::unique_ptr<PdmObjectHandle> object( factory->create( classKeyword ) );
+        if ( !object || !object->xmlCapability() ) continue;
+
+        for ( const QString& keyword : object->xmlCapability()->classInheritanceStack() )
+        {
+            knownClassKeywords.insert( keyword );
+        }
+    }
+
+    for ( const Entry& entry : entries() )
+    {
+        if ( knownClassKeywords.count( entry.ownerClassKeyword ) == 0 )
         {
             errors.push_back( QString( "%1 : owner class %2 is not in the object factory" )
                                   .arg( entry.holderName )

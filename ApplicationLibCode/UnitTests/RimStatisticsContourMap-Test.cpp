@@ -800,33 +800,20 @@ public:
 //--------------------------------------------------------------------------------------------------
 TEST( RimStatisticsContourMapTest, ObsoleteFormationFilterWarnsOnLoad )
 {
-    auto sourceMap = std::make_unique<RimStatisticsContourMap>();
-    sourceMap->setName( "MyContourMap" );
-
-    auto* enableField     = dynamic_cast<caf::PdmField<bool>*>( sourceMap->findField( "EnableFormationFilter" ) );
-    auto* formationsField = dynamic_cast<caf::PdmField<std::vector<QString>>*>( sourceMap->findField( "Formations" ) );
-    ASSERT_TRUE( enableField != nullptr );
-    ASSERT_TRUE( formationsField != nullptr );
-
-    enableField->setValue( true );
-    formationsField->setValue( { "Zone1", "Zone2" } );
-
-    // The obsolete fields are marked non-writable so current projects never persist them again; force
-    // writing here to simulate an XML string produced by an older ResInsight version.
-    enableField->xmlCapability()->setIOWritable( true );
-    formationsField->xmlCapability()->setIOWritable( true );
-
-    QString xml = sourceMap->xmlCapability()->writeObjectToXmlString();
-
     auto* recordingLogger = new RecordingLogger();
     RiaLogging::appendLoggerInstance( std::unique_ptr<RiaLogger>( recordingLogger ) );
 
-    // Simulate the project having been saved by an older ResInsight version, so the version guard in
-    // initAfterRead() lets the obsolete-field warning through.
+    // Simulate the project having been saved by an older ResInsight version, so the version guard in the
+    // obsolete fields lets the warning through.
     auto* versionField = dynamic_cast<caf::PdmField<QString>*>( RimProject::current()->findField( "ProjectFileVersionString" ) );
     ASSERT_TRUE( versionField != nullptr );
     QString originalVersion = versionField->value();
     versionField->setValue( "2026.06.0" );
+
+    const QString xml = "<RimStatisticalContourMap>"
+                        "<EnableFormationFilter>True</EnableFormationFilter>"
+                        "<Formations>Zone1 Zone2 </Formations>"
+                        "</RimStatisticalContourMap>";
 
     auto readMap = std::make_unique<RimStatisticsContourMap>();
     readMap->xmlCapability()->readObjectFromXmlString( xml, caf::PdmDefaultObjectFactory::instance() );

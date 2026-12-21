@@ -114,5 +114,5 @@ private:
     caf::PdmField<QString>                             m_combineModeLabel;
     caf::PdmField<caf::AppEnum<CombineFilterModeType>> m_combineFilterMode;
 
-    caf::PdmChildArrayField<RimCellRangeFilter*> m_rangeFilters_OBSOLETE;
+    friend class RimCellFilterCollection_obsolete;
 };

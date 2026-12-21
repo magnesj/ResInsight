@@ -18,8 +18,6 @@
 
 #include "RimCellFilterCollection.h"
 
-#include "RiaObsoleteFieldMacros.h"
-
 #include "QuickAccess/RimQuickAccessCollection.h"
 #include "Rim3dView.h"
 #include "RimCase.h"
@@ -79,9 +77,6 @@ RimCellFilterCollection::RimCellFilterCollection()
 
     CAF_PDM_InitFieldNoDefault( &m_cellFilters, "CellFilters", "Filters" );
     caf::PdmFieldReorderCapability::addToField( &m_cellFilters );
-
-    // for backwards project file compatibility with old CellRangeFilterCollection
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_rangeFilters_OBSOLETE, "RangeFilters", "unknown" );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -183,19 +178,6 @@ std::vector<RimCellFilter*> RimCellFilterCollection::filters() const
 //--------------------------------------------------------------------------------------------------
 void RimCellFilterCollection::initAfterRead()
 {
-    std::list<RimCellRangeFilter*> filters;
-
-    // get any old range filters and put them in the new cell filter collection
-    for ( auto& filter : m_rangeFilters_OBSOLETE )
-    {
-        filters.push_back( filter );
-    }
-    for ( auto& filter : filters )
-    {
-        m_rangeFilters_OBSOLETE.removeChild( filter );
-        m_cellFilters.push_back( filter );
-    }
-
     // fallback to OR mode for older projects made without AND support
     if ( RimProject::current()->isProjectFileVersionEqualOrOlderThan( "2023.12.0" ) )
     {

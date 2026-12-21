@@ -158,5 +158,5 @@ private:
 
     std::shared_ptr<RicPolylineTargetsPickEventHandler> m_pickTargetsEventHandler;
 
-    caf::PdmChildArrayField<RimPolylineTarget*> m_targets_OBSOLETE;
+    friend class RimPolygonFilter_obsolete;
 };

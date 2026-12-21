@@ -18,6 +18,7 @@
 
 #pragma once
 
+#include "RimCompletionEnums.h"
 #include "RimWellEvent.h"
 
 #include "cafAppEnum.h"
@@ -28,6 +29,8 @@
 #include <QDateTime>
 #include <QString>
 
+#include <map>
+#include <optional>
 #include <set>
 #include <vector>
 
@@ -125,6 +128,12 @@ public:
     // Convert the pressure drop of WELLSPEC events in older project files to SEGMENTSPEC events
     void migrateLegacyWellSpecPressureDrop();
 
+    // Transient pressure drop of a WELLSPEC event read from an older project file. Consumed and cleared by
+    // migrateLegacyWellSpecPressureDrop().
+    void setLegacyWellSpecPressureDrop( const RimWellEventWellSpec*                         wellSpec,
+                                        std::optional<RimCompletionEnums::PressureDropType> pressureDrop,
+                                        std::optional<RimCompletionEnums::PressureDropType> baselinePressureDrop );
+
 protected:
     void defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering ) override;
     void defineUiTreeOrdering( caf::PdmUiTreeOrdering& uiTreeOrdering, QString uiConfigName = "" ) override;
@@ -154,6 +163,13 @@ private:
     caf::PdmField<QDateTime>                                          m_startDateFilter;
     caf::PdmField<bool>                                               m_filterByEndDate;
     caf::PdmField<QDateTime>                                          m_endDateFilter;
+
+    struct LegacyWellSpecPressureDrop
+    {
+        std::optional<RimCompletionEnums::PressureDropType> pressureDrop;
+        std::optional<RimCompletionEnums::PressureDropType> baselinePressureDrop;
+    };
+    std::map<const RimWellEventWellSpec*, LegacyWellSpecPressureDrop> m_legacyWellSpecPressureDrops;
 };
 
 namespace caf

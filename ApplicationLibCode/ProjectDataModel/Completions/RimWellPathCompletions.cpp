@@ -18,7 +18,6 @@
 
 #include "RimWellPathCompletions.h"
 
-#include "RiaObsoleteFieldMacros.h"
 #include "RiaStdStringTools.h"
 
 #include "RimFishbones.h"
@@ -27,7 +26,6 @@
 #include "RimMswSegmentCollection.h"
 #include "RimPerforationCollection.h"
 #include "RimPerforationInterval.h"
-#include "RimProject.h"
 #include "RimSegmentCollection.h"
 #include "RimSegmentInterval.h"
 #include "RimStimPlanModel.h"
@@ -79,18 +77,6 @@ RimWellPathCompletions::RimWellPathCompletions()
 
     CAF_PDM_InitScriptableFieldNoDefault( &m_segmentCollection, "Segments", "Segments" );
     m_segmentCollection = new RimSegmentCollection;
-
-    RIA_PDM_InitObsoleteField( &m_wellNameForExport_OBSOLETE, "WellNameForExport", QString(), "2020.10" );
-    RIA_PDM_InitObsoleteField( &m_wellGroupName_OBSOLETE, "WellGroupNameForExport", QString(), "2020.10" );
-    RIA_PDM_InitObsoleteField( &m_referenceDepth_OBSOLETE, "ReferenceDepthForExport", QString(), "2020.10" );
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_preferredFluidPhase_OBSOLETE, "WellTypeForExport", "2020.10" );
-    RIA_PDM_InitObsoleteField( &m_drainageRadiusForPI_OBSOLETE, "DrainageRadiusForPI", QString( "0.0" ), "2020.10" );
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_gasInflowEquation_OBSOLETE, "GasInflowEq", "2020.10" );
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_automaticWellShutIn_OBSOLETE, "AutoWellShutIn", "2020.10" );
-    RIA_PDM_InitObsoleteField( &m_allowWellCrossFlow_OBSOLETE, "AllowWellCrossFlow", true, "2020.10" );
-    RIA_PDM_InitObsoleteField( &m_wellBoreFluidPVTTable_OBSOLETE, "WellBoreFluidPVTTable", 0, "2020.10" );
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_hydrostaticDensity_OBSOLETE, "HydrostaticDensity", "2020.10" );
-    RIA_PDM_InitObsoleteField( &m_fluidInPlaceRegion_OBSOLETE, "FluidInPlaceRegion", 0, "2020.10" );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -339,34 +325,4 @@ void RimWellPathCompletions::defineUiTreeOrdering( caf::PdmUiTreeOrdering& uiTre
     {
         uiTreeOrdering.add( &m_mswSegmentCollection );
     }
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-void RimWellPathCompletions::initAfterRead()
-{
-    if ( RimProject::current()->isProjectFileVersionEqualOrOlderThan( "2020.10.1.2" ) )
-    {
-        std::vector<RimWellPath*> wellPathHierarchy = allAncestorsOrThisOfType<RimWellPath>();
-        RimWellPath*              topLevelWellPath  = wellPathHierarchy.back();
-        auto                      settings          = topLevelWellPath->completionSettings();
-
-        applyToSettings( settings );
-    };
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-void RimWellPathCompletions::applyToSettings( RimWellPathCompletionSettings* settings )
-{
-    settings->m_wellNameForExport     = m_wellNameForExport_OBSOLETE;
-    settings->m_preferredFluidPhase   = m_preferredFluidPhase_OBSOLETE;
-    settings->m_gasInflowEquation     = m_gasInflowEquation_OBSOLETE;
-    settings->m_automaticWellShutIn   = m_automaticWellShutIn_OBSOLETE;
-    settings->m_allowWellCrossFlow    = m_allowWellCrossFlow_OBSOLETE;
-    settings->m_wellBoreFluidPVTTable = m_wellBoreFluidPVTTable_OBSOLETE;
-    settings->m_hydrostaticDensity    = m_hydrostaticDensity_OBSOLETE;
-    settings->m_fluidInPlaceRegion    = m_fluidInPlaceRegion_OBSOLETE;
 }

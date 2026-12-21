@@ -20,7 +20,6 @@
 
 #include "RiaColorTables.h"
 #include "RiaEclipseUnitTools.h"
-#include "RiaObsoleteFieldMacros.h"
 
 #include "Well/RigFishbonesGeometry.h"
 #include "Well/RigWellPath.h"
@@ -96,7 +95,6 @@ RimFishbones::RimFishbones()
     CAF_PDM_InitScriptableField( &m_icdOrificeDiameter, "IcdOrificeDiameter", 7.0, "ICD Orifice Diameter [mm]" );
     CAF_PDM_InitScriptableField( &m_icdFlowCoefficient, "IcdFlowCoefficient", 1.5, "ICD Flow Coefficient" );
 
-    initialiseObsoleteFields();
     CAF_PDM_InitFieldNoDefault( &m_valveLocations, "ValveLocations", "Valve Locations" );
     m_valveLocations = new RimMultipleValveLocations();
     m_valveLocations->findField( "RangeValveCount" )->uiCapability()->setUiName( "Number of Subs" );
@@ -660,8 +658,6 @@ void RimFishbones::defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& u
 //--------------------------------------------------------------------------------------------------
 void RimFishbones::initAfterRead()
 {
-    initValveLocationFromLegacyData();
-
     if ( m_valveLocations->valveLocations().size() != m_installationRotationAngles().size() )
     {
         computeRotationAngles();
@@ -732,53 +728,4 @@ void RimFishbones::computeSubLateralIndices()
     }
 
     m_subLateralIndices = subLateralCandidates;
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-void RimFishbones::initialiseObsoleteFields()
-{
-    RIA_PDM_InitObsoleteField( &m_subsLocationMode_OBSOLETE,
-                               "SubsLocationMode",
-                               caf::AppEnum<RimFishbonesDefines::LocationType_OBSOLETE>(
-                                   RimFishbonesDefines::LocationType_OBSOLETE::FB_SUB_UNDEFINED ),
-                               "unknown" );
-
-    RIA_PDM_InitObsoleteField( &m_rangeStart_OBSOLETE, "RangeStart", std::numeric_limits<double>::infinity(), "unknown" );
-
-    RIA_PDM_InitObsoleteField( &m_rangeEnd_OBSOLETE, "RangeEnd", std::numeric_limits<double>::infinity(), "unknown" );
-
-    RIA_PDM_InitObsoleteField( &m_rangeSubSpacing_OBSOLETE, "RangeSubSpacing", std::numeric_limits<double>::infinity(), "unknown" );
-
-    RIA_PDM_InitObsoleteField( &m_rangeSubCount_OBSOLETE, "RangeSubCount", -1, "unknown" );
-
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_locationOfSubs_OBSOLETE, "LocationOfSubs", "unknown" );
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-void RimFishbones::initValveLocationFromLegacyData()
-{
-    RimMultipleValveLocations::LocationType locationType = RimMultipleValveLocations::VALVE_UNDEFINED;
-    if ( m_subsLocationMode_OBSOLETE() == RimFishbonesDefines::LocationType_OBSOLETE::FB_SUB_COUNT_END )
-    {
-        locationType = RimMultipleValveLocations::VALVE_COUNT;
-    }
-    else if ( m_subsLocationMode_OBSOLETE() == RimFishbonesDefines::LocationType_OBSOLETE::FB_SUB_SPACING_END )
-    {
-        locationType = RimMultipleValveLocations::VALVE_SPACING;
-    }
-    else if ( m_subsLocationMode_OBSOLETE() == RimFishbonesDefines::LocationType_OBSOLETE::FB_SUB_USER_DEFINED )
-    {
-        locationType = RimMultipleValveLocations::VALVE_CUSTOM;
-    }
-
-    m_valveLocations->initFields( locationType,
-                                  m_rangeStart_OBSOLETE(),
-                                  m_rangeEnd_OBSOLETE(),
-                                  m_rangeSubSpacing_OBSOLETE(),
-                                  m_rangeSubCount_OBSOLETE(),
-                                  m_locationOfSubs_OBSOLETE() );
 }

@@ -97,7 +97,6 @@ public:
     void posNegClosestToZero( double& pos, double& neg );
 
 protected:
-    void initAfterRead() override;
     void fieldChangedByUi( const caf::PdmFieldHandle* changedField, const QVariant& oldValue, const QVariant& newValue ) override;
     QList<caf::PdmOptionItemInfo> calculateValueOptions( const caf::PdmFieldHandle* fieldNeedingOptions ) override;
     void                          defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering ) override;
@@ -128,6 +127,5 @@ private:
     caf::PdmField<std::vector<QString>>         m_selectedKeywords;
     caf::PdmField<bool>                         m_showTextValuesIfItemIsUnchecked;
 
-    // Obsolete fields
-    caf::PdmChildField<RimEclipseCellColors*> m_singleVarEdgeResultColors_OBSOLETE;
+    friend class RimCellEdgeColors_obsolete;
 };

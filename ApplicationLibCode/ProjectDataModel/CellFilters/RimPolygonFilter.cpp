@@ -18,7 +18,6 @@
 
 #include "RimPolygonFilter.h"
 
-#include "RiaObsoleteFieldMacros.h"
 #include "RiaOpenMPTools.h"
 
 #include "RigCellGeometryTools.h"
@@ -126,10 +125,6 @@ RimPolygonFilter::RimPolygonFilter()
     CAF_PDM_InitField( &m_enableKFilter, "EnableKFilter", false, "Enable K Range Filter" );
     CAF_PDM_InitFieldNoDefault( &m_kFilterStr, "KRangeFilter", "K Range Filter", "", "Example: 2,4-6,10-20:2", "" );
 
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_targets_OBSOLETE, "Targets", "unknown" );
-    m_targets_OBSOLETE.uiCapability()->setUiTreeChildrenHidden( true );
-    m_targets_OBSOLETE.uiCapability()->setUiTreeHidden( true );
-
     m_propagateToSubGrids = false;
 
     updateIconState();
@@ -205,18 +200,6 @@ QString RimPolygonFilter::fullName() const
 void RimPolygonFilter::initAfterRead()
 {
     RimCellFilter::initAfterRead();
-
-    // Move existing polygons to global polygon
-    if ( !m_targets_OBSOLETE.empty() )
-    {
-        std::vector<cvf::Vec3d> points;
-        for ( const auto& target : m_targets_OBSOLETE )
-        {
-            points.push_back( target->targetPointXYZ() );
-        }
-
-        m_internalPolygon->setPointsInDomainCoords( points );
-    }
 
     configurePolygonEditor();
 }

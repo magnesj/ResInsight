@@ -109,19 +109,15 @@ public:
 
     RimMswCompletionParameters* mswCompletionParameters() const;
 
-    // WELSEGS settings stored here by older project files, now owned by the segment collection
-    PressureDropEnum   obsoletePressureDrop() const;
-    LengthAndDepthEnum obsoleteLengthAndDepth() const;
-
 protected:
     void defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering ) override;
-    void initAfterRead() override;
 
 private:
     QString formatStringForExport( const QString& text, const QString& defaultText = "" ) const;
 
 private:
-    friend class RimWellPathCompletions;
+    friend class RimWellPathCompletions_obsolete;
+    friend class RimWellPathCompletionSettings_obsolete;
 
     caf::PdmField<QString> m_wellNameForExport;
     caf::PdmField<QString> m_groupName;
@@ -137,10 +133,4 @@ private:
     caf::PdmField<int>                     m_fluidInPlaceRegion;
 
     caf::PdmChildField<RimMswCompletionParameters*> m_mswParameters;
-
-    // OBSOLETE fields - kept for backward compatibility when reading old files
-    caf::PdmField<PressureDropEnum>   m_pressureDrop_OBSOLETE;
-    caf::PdmField<LengthAndDepthEnum> m_lengthAndDepth_OBSOLETE;
-    caf::PdmField<QString>            m_referenceDepth_OBSOLETE;
-    caf::PdmField<QString>            m_drainageRadiusForPI_OBSOLETE;
 };

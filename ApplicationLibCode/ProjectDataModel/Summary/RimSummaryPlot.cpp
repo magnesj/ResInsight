@@ -23,7 +23,6 @@
 #include "RiaCurveMerger.h"
 #include "RiaDefines.h"
 #include "RiaLogging.h"
-#include "RiaObsoleteFieldMacros.h"
 #include "RiaPlotDefines.h"
 #include "RiaPreferences.h"
 #include "RiaPreferencesSummary.h"
@@ -276,19 +275,6 @@ RimSummaryPlot::RimSummaryPlot()
     m_fallbackPlotName.xmlCapability()->disableIO();
 
     setPlotInfoLabel( "Filters Active" );
-
-    // Obsolete axis fields
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_leftYAxisProperties_OBSOLETE, "LeftYAxisProperties", "2021.10" );
-    m_leftYAxisProperties_OBSOLETE = new RimPlotAxisProperties;
-
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_rightYAxisProperties_OBSOLETE, "RightYAxisProperties", "2021.10" );
-    m_rightYAxisProperties_OBSOLETE = new RimPlotAxisProperties;
-
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_bottomAxisProperties_OBSOLETE, "BottomAxisProperties", "2021.10" );
-    m_bottomAxisProperties_OBSOLETE = new RimPlotAxisProperties;
-
-    RIA_PDM_InitObsoleteFieldNoDefault( &m_timeAxisProperties_OBSOLETE, "TimeAxisProperties", "2021.10" );
-    m_timeAxisProperties_OBSOLETE = new RimSummaryTimeAxisProperties;
 
     ensureRequiredAxisObjectsForCurves();
 }
@@ -3356,33 +3342,6 @@ void RimSummaryPlot::deleteViewWidget()
 void RimSummaryPlot::initAfterRead()
 {
     RimViewWindow::initAfterRead();
-
-    if ( RimProject::current()->isProjectFileVersionEqualOrOlderThan( "2021.10.2" ) )
-    {
-        auto copyAxis = [this]( RiuPlotAxis axis, auto sourceObject )
-        {
-            auto axisProperties = axisPropertiesForPlotAxis( axis );
-            if ( axisProperties )
-            {
-                QString data = sourceObject->writeObjectToXmlString();
-
-                // This operation will overwrite the plot axis side, default is left
-                axisProperties->readObjectFromXmlString( data, caf::PdmDefaultObjectFactory::instance() );
-
-                auto plotAxisProperties = dynamic_cast<RimPlotAxisProperties*>( axisProperties );
-                if ( plotAxisProperties )
-                {
-                    // Reset the plot axis for the axis property
-                    plotAxisProperties->setNameAndAxis( axisProperties->objectName(), axisProperties->axisTitleText(), axis.axis(), 0 );
-                }
-            }
-        };
-
-        copyAxis( RiuPlotAxis::defaultLeft(), m_leftYAxisProperties_OBSOLETE.v() );
-        copyAxis( RiuPlotAxis::defaultRight(), m_rightYAxisProperties_OBSOLETE.v() );
-        copyAxis( RiuPlotAxis::defaultBottomForSummaryVectors(), m_bottomAxisProperties_OBSOLETE.v() );
-        copyAxis( RiuPlotAxis::defaultBottom(), m_timeAxisProperties_OBSOLETE.v() );
-    }
 
     for ( const auto& axisProperties : m_axisPropertiesArray )
     {

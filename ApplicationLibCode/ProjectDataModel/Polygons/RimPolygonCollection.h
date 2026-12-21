@@ -95,12 +95,9 @@ private:
     void connectSignalsRecursively();
     void connectSignalsForContainer( RimPolygonContainer* container );
 
-private:
-    // Legacy field. Polygon files are now stored polymorphically inside m_subCollections
-    // (inherited from RimPolygonContainer). Kept declared so old projects load; migrated
-    // into m_subCollections in initAfterRead.
-    caf::PdmChildArrayField<RimPolygonFile*> m_polygonFiles_OBSOLETE;
-
 protected:
     void initAfterRead() override;
+
+private:
+    friend class RimPolygonCollection_obsolete;
 };
