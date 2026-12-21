@@ -18,6 +18,7 @@
 
 #include "gtest/gtest.h"
 
+#include "RimCellEdgeColors.h"
 #include "RimGridCalculation.h"
 #include "RimObsoleteFieldsTestTools.h"
 
@@ -52,4 +53,18 @@ TEST( RimObsoleteFieldsEclipseTest, GridCalculationWithoutAllDestinationCaseKeep
         readLegacyObject<RimGridCalculation>( "<RimGridCalculation><AllDestinationCase>False</AllDestinationCase></RimGridCalculation>" );
 
     EXPECT_FALSE( calculation->xmlCapability()->writeObjectToXmlString().contains( "ALL_CASES" ) );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+TEST( RimObsoleteFieldsEclipseTest, CellEdgeResultNamesAreNormalizedWhenMigrated )
+{
+    auto edgeColors =
+        readLegacyObject<RimCellEdgeColors>( "<CellEdgeResultSlot><SingleVarEdgeResult><ResultSlot><ResultVariable>Formation "
+                                             "Allen</ResultVariable></ResultSlot></SingleVarEdgeResult></CellEdgeResultSlot>" );
+
+    const QString xml = edgeColors->xmlCapability()->writeObjectToXmlString();
+    EXPECT_TRUE( xml.contains( "<SelectedProperties>Formation Allan" ) ) << xml.toStdString();
+    EXPECT_FALSE( xml.contains( "SingleVarEdgeResult" ) );
 }

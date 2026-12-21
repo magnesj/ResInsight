@@ -52,9 +52,8 @@ void RimOilField_obsolete::restructure( RimOilField& owner )
     }
 
     // genericViewCollection replaced the Eclipse view collection in project files newer than version 2026.09.0.
-    // The read context is not available here, so the version of the current project is used.
     RimEclipseViewCollection* obsoleteViewCollection = m_eclipseViewCollection();
-    if ( obsoleteViewCollection && RimObsoleteTools::isFileVersionEqualOrOlderThan( caf::PdmReadContext(), "2026.09.0" ) )
+    if ( obsoleteViewCollection && RimObsoleteTools::isFileVersionEqualOrOlderThan( owner, "2026.09.0" ) )
     {
         for ( RimEclipseView* view : obsoleteViewCollection->views() )
         {

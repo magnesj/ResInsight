@@ -72,6 +72,7 @@ protected:
 
     friend class RimEclipseFaultColors;
     friend class RimCellEdgeColors;
+    friend class RimCellEdgeColors_obsolete;
     void initAfterRead() override;
 
     void defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering ) override;

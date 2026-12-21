@@ -167,6 +167,7 @@ RimSummaryEnsemble* RimSummaryCase::ensemble() const
 void RimSummaryCase::copyFrom( const RimSummaryCase& rhs )
 {
     m_displayName           = rhs.m_displayName;
+    m_displayNameOption     = rhs.m_displayNameOption;
     m_summaryHeaderFilename = rhs.m_summaryHeaderFilename;
     m_isObservedData        = rhs.m_isObservedData;
 

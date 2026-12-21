@@ -98,7 +98,7 @@ protected:
         if ( !child ) return;
 
         from.removeChild( child );
-        to.setValue( child );
+        to.setChildObject( child );
     }
 
     template <typename T>
@@ -136,7 +136,7 @@ protected:
         if ( !child ) return;
 
         auto* copy = dynamic_cast<T*>( xmlObj( child )->copyByXmlSerialization( PdmDefaultObjectFactory::instance() ) );
-        if ( copy ) to.setValue( copy );
+        if ( copy ) to.setChildObject( copy );
     }
 
 private:

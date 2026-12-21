@@ -106,7 +106,7 @@ void RimCompletionTemplateCollection::setDefaultUnitSystemBasedOnLoadedCases()
 void RimCompletionTemplateCollection::setFractureTemplateCollection( RimFractureTemplateCollection* fractureTemplateCollection )
 {
     CAF_ASSERT( !m_fractureTemplates->fractureTemplates().empty() );
-    m_fractureTemplates = fractureTemplateCollection;
+    m_fractureTemplates.setChildObject( fractureTemplateCollection );
 }
 
 //--------------------------------------------------------------------------------------------------

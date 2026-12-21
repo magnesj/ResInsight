@@ -42,6 +42,9 @@ void RimCellEdgeColors_obsolete::propagate( RimCellEdgeColors& owner, const caf:
     RimEclipseCellColors* singleVarEdgeResult = m_singleVarEdgeResultColors();
     if ( !singleVarEdgeResult ) return;
 
+    // The held child is not visited by the recursive initialization, but it converts old result names
+    singleVarEdgeResult->initAfterRead();
+
     if ( singleVarEdgeResult->resultVariableUiName() != RiaResultNames::undefinedResultName() )
     {
         owner.m_selectedKeywords.v().push_back( singleVarEdgeResult->resultVariableUiName() );

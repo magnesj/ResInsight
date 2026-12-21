@@ -38,5 +38,23 @@ bool RimObsoleteTools::isFileVersionEqualOrOlderThan( const caf::PdmReadContext&
         fileVersion = project->projectFileVersionString();
     }
 
+    // An empty or non-numeric version is unknown, and is considered to be current
+    if ( fileVersion.isEmpty() || !fileVersion.at( 0 ).isDigit() ) return false;
+
     return !RiaProjectFileTools::isCandidateVersionNewerThanOther( fileVersion, version );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool RimObsoleteTools::isFileVersionEqualOrOlderThan( const caf::PdmObjectHandle& owner, const QString& version )
+{
+    caf::PdmReadContext context;
+
+    if ( auto* project = owner.firstAncestorOrThisOfType<RimProject>() )
+    {
+        context.fileVersion = project->projectFileVersionString();
+    }
+
+    return isFileVersionEqualOrOlderThan( context, version );
 }

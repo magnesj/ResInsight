@@ -123,10 +123,15 @@ void RimMainPlotCollection_obsolete::propagate( RimMainPlotCollection& owner, co
     {
         if ( !summaryPlot ) continue;
 
-        for ( auto curve : summaryPlot->allCurves() )
+        // Detach all curves first, as the axis assignment of each curve depends on the curves already in the plot
+        const auto curves = summaryPlot->allCurves();
+        for ( auto curve : curves )
         {
             summaryPlot->removeCurve( curve );
+        }
 
+        for ( auto curve : curves )
+        {
             if ( curve->summaryCaseX() != nullptr ) curve->setAxisTypeX( RiaDefines::HorizontalAxisType::SUMMARY_VECTOR );
 
             summaryPlot->insertCurve( curve, std::numeric_limits<size_t>::max() );

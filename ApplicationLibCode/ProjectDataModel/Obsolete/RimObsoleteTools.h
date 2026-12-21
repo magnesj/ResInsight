@@ -18,6 +18,7 @@
 
 #pragma once
 
+#include "cafPdmObjectHandle.h"
 #include "cafPdmObsoleteStorage.h"
 
 #include <QString>
@@ -28,4 +29,8 @@ namespace RimObsoleteTools
 // file is given by the read context. If the root of the object tree is not a project (a copy or a template), the
 // version of the current project is used. A file with an unknown version is considered to be current.
 bool isFileVersionEqualOrOlderThan( const caf::PdmReadContext& context, const QString& version );
+
+// Same as above for restructure(), where there is no read context. The version of the project that contains the object is
+// used. If the object is not in a project, the version of the current project is used.
+bool isFileVersionEqualOrOlderThan( const caf::PdmObjectHandle& owner, const QString& version );
 } // namespace RimObsoleteTools
