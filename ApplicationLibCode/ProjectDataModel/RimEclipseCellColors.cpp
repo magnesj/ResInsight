@@ -20,6 +20,7 @@
 
 #include "RimEclipseCellColors.h"
 
+#include "RiaObsoleteFieldMacros.h"
 #include "RiaResultNames.h"
 
 #include "RicfCommandObject.h"

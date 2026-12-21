@@ -23,6 +23,7 @@
 #include "RiaColorTables.h"
 #include "RiaFieldHandleTools.h"
 #include "RiaLogging.h"
+#include "RiaObsoleteFieldMacros.h"
 #include "RiaSimWellBranchTools.h"
 #include "RiaWellNameComparer.h"
 

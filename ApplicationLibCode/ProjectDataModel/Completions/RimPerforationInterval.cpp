@@ -21,6 +21,7 @@
 
 #include "RiaColorTables.h"
 #include "RiaEclipseUnitTools.h"
+#include "RiaObsoleteFieldMacros.h"
 #include "RiaQDateTimeTools.h"
 
 #include "RigCaseCellResultsData.h"

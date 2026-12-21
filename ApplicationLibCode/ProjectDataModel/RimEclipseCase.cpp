@@ -26,6 +26,7 @@
 #include "RiaExperimentalFeatures.h"
 #include "RiaFieldHandleTools.h"
 #include "RiaLogging.h"
+#include "RiaObsoleteFieldMacros.h"
 #include "RiaPreferencesGrid.h"
 #include "RiaPreferencesSystem.h"
 #include "RiaQDateTimeTools.h"

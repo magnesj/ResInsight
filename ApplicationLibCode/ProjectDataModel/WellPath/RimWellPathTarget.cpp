@@ -18,6 +18,7 @@
 
 #include "RimWellPathTarget.h"
 
+#include "RiaObsoleteFieldMacros.h"
 #include "RiaOffshoreSphericalCoords.h"
 
 #include "Well/RigWellPath.h"

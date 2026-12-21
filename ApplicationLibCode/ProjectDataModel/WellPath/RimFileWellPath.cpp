@@ -1,5 +1,7 @@
 #include "RimFileWellPath.h"
 
+#include "RiaObsoleteFieldMacros.h"
+
 #include "RicfCommandObject.h"
 
 #include "RifWellPathImporter.h"

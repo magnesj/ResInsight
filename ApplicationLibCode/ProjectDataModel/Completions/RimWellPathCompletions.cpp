@@ -18,6 +18,7 @@
 
 #include "RimWellPathCompletions.h"
 
+#include "RiaObsoleteFieldMacros.h"
 #include "RiaStdStringTools.h"
 
 #include "RimFishbones.h"

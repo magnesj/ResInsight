@@ -20,6 +20,7 @@
 
 #include "RiaDateStringParser.h"
 #include "RiaLogging.h"
+#include "RiaObsoleteFieldMacros.h"
 #include "RiaPlotDefines.h"
 #include "RiaQDateTimeTools.h"
 #include "RiaWellNameComparer.h"

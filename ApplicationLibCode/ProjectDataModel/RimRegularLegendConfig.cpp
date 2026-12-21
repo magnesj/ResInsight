@@ -23,6 +23,7 @@
 #include "RiaApplication.h"
 #include "RiaColorTables.h"
 #include "RiaNumericalTools.h"
+#include "RiaObsoleteFieldMacros.h"
 #include "RiaPreferences.h"
 #include "RiaResultNames.h"
 

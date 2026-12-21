@@ -20,6 +20,7 @@
 
 #include "RiaColorTables.h"
 #include "RiaEclipseUnitTools.h"
+#include "RiaObsoleteFieldMacros.h"
 
 #include "Well/RigFishbonesGeometry.h"
 #include "Well/RigWellPath.h"

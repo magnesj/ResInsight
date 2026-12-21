@@ -21,6 +21,7 @@
 #include "RiaDefines.h"
 #include "RiaGuiApplication.h"
 #include "RiaLogging.h"
+#include "RiaObsoleteFieldMacros.h"
 #include "RiaPorosityModel.h"
 #include "RiaQStringFormatter.h"
 #include "RiaRegressionTestRunner.h"

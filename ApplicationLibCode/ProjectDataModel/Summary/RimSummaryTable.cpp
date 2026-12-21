@@ -19,6 +19,7 @@
 #include "RimSummaryTable.h"
 
 #include "RiaHashTools.h"
+#include "RiaObsoleteFieldMacros.h"
 #include "RiaPreferences.h"
 #include "RiaQDateTimeTools.h"
 #include "RiaStdStringTools.h"

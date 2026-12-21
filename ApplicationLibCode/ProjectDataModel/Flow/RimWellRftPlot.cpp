@@ -20,6 +20,7 @@
 
 #include "RiaColorTables.h"
 #include "RiaColorTools.h"
+#include "RiaObsoleteFieldMacros.h"
 #include "RiaPlotDefines.h"
 #include "RiaQDateTimeTools.h"
 #include "RiaSimWellBranchTools.h"

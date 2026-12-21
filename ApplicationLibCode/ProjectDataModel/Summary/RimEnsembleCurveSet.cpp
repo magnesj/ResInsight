@@ -22,6 +22,7 @@
 #include "RiaGuiApplication.h"
 #include "RiaHashTools.h"
 #include "RiaLogging.h"
+#include "RiaObsoleteFieldMacros.h"
 #include "RiaPreferences.h"
 #include "RiaQDateTimeTools.h"
 #include "RiaResultNames.h"

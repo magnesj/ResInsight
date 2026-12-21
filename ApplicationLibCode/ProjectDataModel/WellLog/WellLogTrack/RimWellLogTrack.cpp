@@ -23,6 +23,7 @@
 #include "RiaExtractionTools.h"
 #include "RiaGuiApplication.h"
 #include "RiaLogging.h"
+#include "RiaObsoleteFieldMacros.h"
 #include "RiaPlotDefines.h"
 #include "RiaPreferences.h"
 #include "RiaResultNames.h"

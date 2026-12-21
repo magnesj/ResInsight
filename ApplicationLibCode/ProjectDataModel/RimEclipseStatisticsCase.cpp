@@ -20,6 +20,7 @@
 
 #include "RimEclipseStatisticsCase.h"
 
+#include "RiaObsoleteFieldMacros.h"
 #include "RiaOptionItemFactory.h"
 #include "RiaResultNames.h"
 

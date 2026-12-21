@@ -18,6 +18,8 @@
 
 #include "RimWellRftEnsembleCurveSet.h"
 
+#include "RiaObsoleteFieldMacros.h"
+
 #include "RifReaderEnsembleStatisticsRft.h"
 
 #include "Appearance/RimCurveSetAppearance.h"

@@ -18,6 +18,8 @@
 
 #include "RimCellFilterCollection.h"
 
+#include "RiaObsoleteFieldMacros.h"
+
 #include "QuickAccess/RimQuickAccessCollection.h"
 #include "Rim3dView.h"
 #include "RimCase.h"

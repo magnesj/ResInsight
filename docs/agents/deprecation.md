@@ -64,7 +64,8 @@ CAF_PDM_InitObsoleteField( &m_name_OBSOLETE, "Name", 0.0, "2026.11" );
 CAF_PDM_InitObsoleteFieldNoDefault( &m_items_OBSOLETE, "Items", "2026.11" );
 ```
 
-The last argument is the main release ("YYYY.MM") where the field became obsolete. The macros make the field
+The last argument is the main release ("YYYY.MM") where the field became obsolete. The macros are defined in
+`RiaObsoleteFieldMacros.h`, which must be included in the source file. They make the field
 read-only (never written to project files) and hidden in the UI. Obsolete fields are kept for 24 months for
 project file compatibility. `scripts/check_deprecations.py` fails for fields older than that, and for fields not
 following the naming convention. The version `"unknown"` is accepted with a warning for fields where the release

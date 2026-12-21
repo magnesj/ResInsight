@@ -19,6 +19,7 @@
 #include "RimFractureTemplateCollection.h"
 
 #include "RiaLogging.h"
+#include "RiaObsoleteFieldMacros.h"
 
 #include "RigStatisticsMath.h"
 

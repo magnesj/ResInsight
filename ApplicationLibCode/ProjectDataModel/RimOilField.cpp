@@ -20,6 +20,8 @@
 
 #include "RimOilField.h"
 
+#include "RiaObsoleteFieldMacros.h"
+
 #include "ContourMap/RimEclipseContourMapViewCollection.h"
 #include "Formations/RimFormationNamesCollection.h"
 #include "Formations/RimWellFormationsCollection.h"

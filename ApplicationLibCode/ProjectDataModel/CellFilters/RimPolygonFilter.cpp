@@ -18,6 +18,7 @@
 
 #include "RimPolygonFilter.h"
 
+#include "RiaObsoleteFieldMacros.h"
 #include "RiaOpenMPTools.h"
 
 #include "RigCellGeometryTools.h"

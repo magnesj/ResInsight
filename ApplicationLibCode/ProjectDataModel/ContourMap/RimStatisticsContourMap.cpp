@@ -19,6 +19,7 @@
 #include "RimStatisticsContourMap.h"
 
 #include "RiaLogging.h"
+#include "RiaObsoleteFieldMacros.h"
 #include "RiaPreferencesGrid.h"
 #include "RiaQStringFormatter.h"
 #include "RigStatisticsTools.h"

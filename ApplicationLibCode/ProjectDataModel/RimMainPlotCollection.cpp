@@ -19,6 +19,7 @@
 
 #include "RimMainPlotCollection.h"
 
+#include "RiaObsoleteFieldMacros.h"
 #include "RiaPlotCollectionScheduler.h"
 #include "Summary/RiaSummaryDefines.h"
 #include "Summary/RiaSummaryPlotTools.h"

@@ -18,6 +18,8 @@
 
 #include "RimStimPlanModelTemplateCollection.h"
 
+#include "RiaObsoleteFieldMacros.h"
+
 #include "RimCase.h"
 #include "RimEclipseCase.h"
 #include "RimEclipseView.h"

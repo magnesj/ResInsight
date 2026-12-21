@@ -21,6 +21,7 @@
 #include "RiaColorTools.h"
 #include "RiaCurveDataTools.h"
 #include "RiaGuiApplication.h"
+#include "RiaObsoleteFieldMacros.h"
 #include "RiaPreferences.h"
 
 #include "RimNameConfig.h"
