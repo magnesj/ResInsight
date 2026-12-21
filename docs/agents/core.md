@@ -198,6 +198,7 @@ command file interface is a thin forwarding layer kept for backward compatibilit
 
 `RicfCommandObject` subclasses are the command-file syntax (`--commandFile`) and the handlers for the
 legacy `Commands.proto` gRPC service. Their keywords, fields and `Commands.proto` **must not change**.
+Both the command file interface and `Commands.proto` are deprecated, see [deprecation.md](deprecation.md).
 
 A Ricf `execute()` should only:
 1. Resolve ids to objects with the helpers in `RicfCommandForwarding.h`

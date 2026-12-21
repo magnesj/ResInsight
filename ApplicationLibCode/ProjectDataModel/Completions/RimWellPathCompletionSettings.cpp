@@ -18,6 +18,7 @@
 
 #include "RimWellPathCompletionSettings.h"
 
+#include "RiaObsoleteFieldMacros.h"
 #include "RiaStdStringTools.h"
 #include "RiaWellNameComparer.h"
 
@@ -125,15 +126,11 @@ RimWellPathCompletionSettings::RimWellPathCompletionSettings()
     m_mswParameters.uiCapability()->setUiTreeChildrenHidden( true );
     m_mswParameters.xmlCapability()->setIOWritable( false );
 
-    CAF_PDM_InitField( &m_referenceDepth_OBSOLETE, "ReferenceDepthForExport", QString(), "Reference Depth for BHP" );
-    CAF_PDM_InitField( &m_drainageRadiusForPI_OBSOLETE, "DrainageRadiusForPI", QString( "0.0" ), "Drainage Radius for PI" );
-    m_referenceDepth_OBSOLETE.xmlCapability()->disableIO();
-    m_drainageRadiusForPI_OBSOLETE.xmlCapability()->disableIO();
+    RIA_PDM_InitObsoleteField( &m_referenceDepth_OBSOLETE, "ReferenceDepthForExport", QString(), "unknown" );
+    RIA_PDM_InitObsoleteField( &m_drainageRadiusForPI_OBSOLETE, "DrainageRadiusForPI", QString( "0.0" ), "unknown" );
 
-    CAF_PDM_InitFieldNoDefault( &m_pressureDrop_OBSOLETE, "PressureDrop", "Pressure Drop" );
-    CAF_PDM_InitFieldNoDefault( &m_lengthAndDepth_OBSOLETE, "LengthAndDepth", "Length and Depth" );
-    m_pressureDrop_OBSOLETE.xmlCapability()->setIOWritable( false );
-    m_lengthAndDepth_OBSOLETE.xmlCapability()->setIOWritable( false );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_pressureDrop_OBSOLETE, "PressureDrop", "unknown" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_lengthAndDepth_OBSOLETE, "LengthAndDepth", "unknown" );
 }
 
 //--------------------------------------------------------------------------------------------------

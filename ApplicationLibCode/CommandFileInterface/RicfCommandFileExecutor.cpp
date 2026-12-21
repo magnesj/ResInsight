@@ -18,6 +18,7 @@
 
 #include "RicfCommandFileExecutor.h"
 
+#include "RiaDeprecation.h"
 #include "RiaLogging.h"
 #include "RiaQStringFormatter.h"
 
@@ -64,6 +65,9 @@ RicfCommandFileExecutor::~RicfCommandFileExecutor()
 //--------------------------------------------------------------------------------------------------
 void RicfCommandFileExecutor::executeCommands( QTextStream& stream )
 {
+    // DEPRECATED(command-file-interface)
+    RiaDeprecation::warn( "command-file-interface" );
+
     caf::PdmScriptIOMessages        messages;
     std::vector<RicfCommandObject*> executableCommands;
     {

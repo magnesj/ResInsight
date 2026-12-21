@@ -4,4 +4,7 @@
         <file>keyword-description/keywords_6x.json</file>
         <file>keyword-description/keywords_network.json</file>
     </qresource>
+    <qresource prefix="/deprecations">
+        <file alias="deprecations.toml">../../../GrpcInterface/Python/rips/deprecations.toml</file>
+    </qresource>
 </RCC>

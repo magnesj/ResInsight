@@ -32,6 +32,7 @@ from .retry_policy import ExponentialBackoffRetryPolicy
 from .grpc_retry_interceptor import RetryOnRpcErrorClientInterceptor
 from .generated.generated_classes import CommandRouter
 from .exception import RipsError
+from .deprecation import warn_from_server_metadata
 
 from typing import Callable, List, Optional, Tuple
 from pathlib import Path
@@ -273,7 +274,11 @@ class Instance:
         )
 
     def __execute_command(self, **command_params):
-        return self.commands.Execute(Commands_pb2.CommandParams(**command_params))
+        response, call = self.commands.Execute.with_call(
+            Commands_pb2.CommandParams(**command_params)
+        )
+        warn_from_server_metadata(call.trailing_metadata())
+        return response
 
     def __check_version(self) -> Tuple[bool, bool]:
         try:

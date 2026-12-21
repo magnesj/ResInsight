@@ -19,7 +19,7 @@
 
 #include "RicfSetMainWindowSize.h"
 
-#include "RiaLogging.h"
+#include "RiaDeprecation.h"
 
 #include "cafPdmFieldScriptingCapability.h"
 
@@ -39,7 +39,8 @@ RicfSetMainWindowSize::RicfSetMainWindowSize()
 //--------------------------------------------------------------------------------------------------
 caf::PdmScriptResponse RicfSetMainWindowSize::execute()
 {
-    RiaLogging::warning( "Method set_main_window_size has been obsoleted. Set image sizes directly in the snapshot methods." );
+    // DEPRECATED(set-window-size-commands)
+    RiaDeprecation::warn( "set-window-size-commands" );
     return caf::PdmScriptResponse( caf::PdmScriptResponse::COMMAND_WARNING,
                                    "Obsolete command. Set image sizes directly in the snapshot methods." );
 }

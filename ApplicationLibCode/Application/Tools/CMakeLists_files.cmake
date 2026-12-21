@@ -1,6 +1,7 @@
 set(SOURCE_GROUP_SOURCE_FILES
     ${CMAKE_CURRENT_LIST_DIR}/RiaArgumentParser.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiaDateStringParser.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RiaDeprecation.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiaColorTables.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiaColorTools.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiaEclipseUnitTools.cpp

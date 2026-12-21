@@ -24,6 +24,7 @@
 #include "RiaArgumentParser.h"
 #include "RiaBaseDefs.h"
 #include "RiaDefines.h"
+#include "RiaDeprecation.h"
 #include "RiaFileLogger.h"
 #include "RiaFilePathTools.h"
 #include "RiaFontCache.h"
@@ -210,6 +211,9 @@ RiaGuiApplication::RiaGuiApplication( int& argc, char** argv )
     m_recentFileActionProvider = std::make_unique<RiuRecentFileActionProvider>();
 
     connect( this, SIGNAL( lastWindowClosed() ), SLOT( onLastWindowClosed() ) );
+
+    RiaDeprecation::setInteractiveNotifier( []( const QString& title, const QString& message )
+                                            { QMessageBox::warning( activeMainWindow(), title, message ); } );
 }
 
 //--------------------------------------------------------------------------------------------------

@@ -2,3 +2,4 @@ include *.txt
 include *.md
 include LICENSE
 recursive-include rips *.py
+include rips/deprecations.toml

@@ -18,7 +18,7 @@
 
 #include "RicfSetPlotWindowSize.h"
 
-#include "RiaLogging.h"
+#include "RiaDeprecation.h"
 
 #include "cafPdmFieldScriptingCapability.h"
 
@@ -38,7 +38,8 @@ RicfSetPlotWindowSize::RicfSetPlotWindowSize()
 //--------------------------------------------------------------------------------------------------
 caf::PdmScriptResponse RicfSetPlotWindowSize::execute()
 {
-    RiaLogging::warning( "Method set_plot_window_size has been obsoleted. Set image sizes directly in the snapshot methods." );
+    // DEPRECATED(set-window-size-commands)
+    RiaDeprecation::warn( "set-window-size-commands" );
     return caf::PdmScriptResponse( caf::PdmScriptResponse::COMMAND_WARNING,
                                    "Obsolete command. Set image sizes directly in the snapshot methods." );
 }
