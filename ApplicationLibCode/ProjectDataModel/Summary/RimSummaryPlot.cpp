@@ -278,16 +278,16 @@ RimSummaryPlot::RimSummaryPlot()
     setPlotInfoLabel( "Filters Active" );
 
     // Obsolete axis fields
-    CAF_PDM_InitObsoleteFieldNoDefault( &m_leftYAxisProperties_OBSOLETE, "LeftYAxisProperties", "2021.10" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_leftYAxisProperties_OBSOLETE, "LeftYAxisProperties", "2021.10" );
     m_leftYAxisProperties_OBSOLETE = new RimPlotAxisProperties;
 
-    CAF_PDM_InitObsoleteFieldNoDefault( &m_rightYAxisProperties_OBSOLETE, "RightYAxisProperties", "2021.10" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_rightYAxisProperties_OBSOLETE, "RightYAxisProperties", "2021.10" );
     m_rightYAxisProperties_OBSOLETE = new RimPlotAxisProperties;
 
-    CAF_PDM_InitObsoleteFieldNoDefault( &m_bottomAxisProperties_OBSOLETE, "BottomAxisProperties", "2021.10" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_bottomAxisProperties_OBSOLETE, "BottomAxisProperties", "2021.10" );
     m_bottomAxisProperties_OBSOLETE = new RimPlotAxisProperties;
 
-    CAF_PDM_InitObsoleteFieldNoDefault( &m_timeAxisProperties_OBSOLETE, "TimeAxisProperties", "2021.10" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_timeAxisProperties_OBSOLETE, "TimeAxisProperties", "2021.10" );
     m_timeAxisProperties_OBSOLETE = new RimSummaryTimeAxisProperties;
 
     ensureRequiredAxisObjectsForCurves();

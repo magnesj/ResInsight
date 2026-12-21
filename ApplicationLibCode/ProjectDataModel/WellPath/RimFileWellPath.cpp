@@ -46,7 +46,7 @@ RimFileWellPath::RimFileWellPath()
 
     // Read-only legacy field used to migrate SSIHUB-cached well paths saved before commit
     // bdb46d9df407878f0016ea2c150f44cc07fef698 removed the cache mechanism. See initAfterRead.
-    CAF_PDM_InitObsoleteFieldNoDefault( &m_filePathInCache_OBSOLETE, "WellPathFilePathInCache", "unknown" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_filePathInCache_OBSOLETE, "WellPathFilePathInCache", "unknown" );
 
     CAF_PDM_InitField( &m_wellPathIndexInFile, "WellPathNumberInFile", -1, "Well Number in File" );
     m_wellPathIndexInFile.uiCapability()->setUiReadOnly( true );

@@ -126,11 +126,11 @@ RimWellPathCompletionSettings::RimWellPathCompletionSettings()
     m_mswParameters.uiCapability()->setUiTreeChildrenHidden( true );
     m_mswParameters.xmlCapability()->setIOWritable( false );
 
-    CAF_PDM_InitObsoleteField( &m_referenceDepth_OBSOLETE, "ReferenceDepthForExport", QString(), "unknown" );
-    CAF_PDM_InitObsoleteField( &m_drainageRadiusForPI_OBSOLETE, "DrainageRadiusForPI", QString( "0.0" ), "unknown" );
+    RIA_PDM_InitObsoleteField( &m_referenceDepth_OBSOLETE, "ReferenceDepthForExport", QString(), "unknown" );
+    RIA_PDM_InitObsoleteField( &m_drainageRadiusForPI_OBSOLETE, "DrainageRadiusForPI", QString( "0.0" ), "unknown" );
 
-    CAF_PDM_InitObsoleteFieldNoDefault( &m_pressureDrop_OBSOLETE, "PressureDrop", "unknown" );
-    CAF_PDM_InitObsoleteFieldNoDefault( &m_lengthAndDepth_OBSOLETE, "LengthAndDepth", "unknown" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_pressureDrop_OBSOLETE, "PressureDrop", "unknown" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_lengthAndDepth_OBSOLETE, "LengthAndDepth", "unknown" );
 }
 
 //--------------------------------------------------------------------------------------------------

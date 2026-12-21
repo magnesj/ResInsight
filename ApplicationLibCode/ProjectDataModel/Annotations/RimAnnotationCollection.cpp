@@ -54,11 +54,11 @@ RimAnnotationCollection::RimAnnotationCollection()
     m_reachCircleAnnotations->uiCapability()->setUiIconFromResourceString( ":/ReachCircle16x16.png" );
 
     // obsolete things
-    CAF_PDM_InitObsoleteFieldNoDefault( &m_userDefinedPolylineAnnotations_OBSOLETE, "UserDefinedPolylineAnnotations", "unknown" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_userDefinedPolylineAnnotations_OBSOLETE, "UserDefinedPolylineAnnotations", "unknown" );
     m_userDefinedPolylineAnnotations_OBSOLETE = new RimAnnotationGroupCollection();
     m_userDefinedPolylineAnnotations_OBSOLETE->uiCapability()->setUiTreeHidden( true );
 
-    CAF_PDM_InitObsoleteFieldNoDefault( &m_polylineFromFileAnnotations_OBSOLETE, "PolylineFromFileAnnotations", "unknown" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_polylineFromFileAnnotations_OBSOLETE, "PolylineFromFileAnnotations", "unknown" );
     m_polylineFromFileAnnotations_OBSOLETE = new RimAnnotationGroupCollection();
     m_polylineFromFileAnnotations_OBSOLETE->uiCapability()->setUiTreeHidden( true );
 }

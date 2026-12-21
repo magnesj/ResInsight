@@ -80,17 +80,17 @@ RimWellPathCompletions::RimWellPathCompletions()
     CAF_PDM_InitScriptableFieldNoDefault( &m_segmentCollection, "Segments", "Segments" );
     m_segmentCollection = new RimSegmentCollection;
 
-    CAF_PDM_InitObsoleteField( &m_wellNameForExport_OBSOLETE, "WellNameForExport", QString(), "2020.10" );
-    CAF_PDM_InitObsoleteField( &m_wellGroupName_OBSOLETE, "WellGroupNameForExport", QString(), "2020.10" );
-    CAF_PDM_InitObsoleteField( &m_referenceDepth_OBSOLETE, "ReferenceDepthForExport", QString(), "2020.10" );
-    CAF_PDM_InitObsoleteFieldNoDefault( &m_preferredFluidPhase_OBSOLETE, "WellTypeForExport", "2020.10" );
-    CAF_PDM_InitObsoleteField( &m_drainageRadiusForPI_OBSOLETE, "DrainageRadiusForPI", QString( "0.0" ), "2020.10" );
-    CAF_PDM_InitObsoleteFieldNoDefault( &m_gasInflowEquation_OBSOLETE, "GasInflowEq", "2020.10" );
-    CAF_PDM_InitObsoleteFieldNoDefault( &m_automaticWellShutIn_OBSOLETE, "AutoWellShutIn", "2020.10" );
-    CAF_PDM_InitObsoleteField( &m_allowWellCrossFlow_OBSOLETE, "AllowWellCrossFlow", true, "2020.10" );
-    CAF_PDM_InitObsoleteField( &m_wellBoreFluidPVTTable_OBSOLETE, "WellBoreFluidPVTTable", 0, "2020.10" );
-    CAF_PDM_InitObsoleteFieldNoDefault( &m_hydrostaticDensity_OBSOLETE, "HydrostaticDensity", "2020.10" );
-    CAF_PDM_InitObsoleteField( &m_fluidInPlaceRegion_OBSOLETE, "FluidInPlaceRegion", 0, "2020.10" );
+    RIA_PDM_InitObsoleteField( &m_wellNameForExport_OBSOLETE, "WellNameForExport", QString(), "2020.10" );
+    RIA_PDM_InitObsoleteField( &m_wellGroupName_OBSOLETE, "WellGroupNameForExport", QString(), "2020.10" );
+    RIA_PDM_InitObsoleteField( &m_referenceDepth_OBSOLETE, "ReferenceDepthForExport", QString(), "2020.10" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_preferredFluidPhase_OBSOLETE, "WellTypeForExport", "2020.10" );
+    RIA_PDM_InitObsoleteField( &m_drainageRadiusForPI_OBSOLETE, "DrainageRadiusForPI", QString( "0.0" ), "2020.10" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_gasInflowEquation_OBSOLETE, "GasInflowEq", "2020.10" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_automaticWellShutIn_OBSOLETE, "AutoWellShutIn", "2020.10" );
+    RIA_PDM_InitObsoleteField( &m_allowWellCrossFlow_OBSOLETE, "AllowWellCrossFlow", true, "2020.10" );
+    RIA_PDM_InitObsoleteField( &m_wellBoreFluidPVTTable_OBSOLETE, "WellBoreFluidPVTTable", 0, "2020.10" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_hydrostaticDensity_OBSOLETE, "HydrostaticDensity", "2020.10" );
+    RIA_PDM_InitObsoleteField( &m_fluidInPlaceRegion_OBSOLETE, "FluidInPlaceRegion", 0, "2020.10" );
 }
 
 //--------------------------------------------------------------------------------------------------

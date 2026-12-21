@@ -156,7 +156,7 @@ RimRegularLegendConfig::RimRegularLegendConfig()
                        caf::AppEnum<caf::NumberFormatType>( caf::NumberFormatType::FIXED ),
                        "Number format" );
 
-    CAF_PDM_InitObsoleteField( &m_colorRangeMode_OBSOLETE, "ColorRangeMode", ColorRangeEnum( ColorRangesType::UNDEFINED ), "unknown" );
+    RIA_PDM_InitObsoleteField( &m_colorRangeMode_OBSOLETE, "ColorRangeMode", ColorRangeEnum( ColorRangesType::UNDEFINED ), "unknown" );
 
     CAF_PDM_InitFieldNoDefault( &m_colorLegend, "ColorLegend", "Colors" );
     m_colorLegend = mapToColorLegend( ColorRangeEnum( ColorRangesType::NORMAL ) );

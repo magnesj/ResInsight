@@ -179,12 +179,12 @@ public:
     {
         CAF_PDM_InitObject( "ObsoleteFieldTestObject" );
 
-        CAF_PDM_InitObsoleteField( &m_field_OBSOLETE, "Field", 1.0, "2026.11" );
-        CAF_PDM_InitObsoleteFieldNoDefault( &m_fieldNoDefault_OBSOLETE, "FieldNoDefault", "2026.11" );
-        CAF_PDM_InitObsoleteScriptableField( &m_scriptable_OBSOLETE, "Scriptable", 1.0, "2026.11" );
-        CAF_PDM_InitObsoleteScriptableFieldNoDefault( &m_scriptableNoDefault_OBSOLETE, "ScriptableNoDefault", "2026.11" );
-        CAF_PDM_InitObsoleteScriptableFieldWithScriptKeyword( &m_withKeyword_OBSOLETE, "withKeyword", "WithKeyword", 1.0, "2026.11" );
-        CAF_PDM_InitObsoleteScriptableFieldWithScriptKeywordNoDefault( &m_withKeywordNoDefault_OBSOLETE,
+        RIA_PDM_InitObsoleteField( &m_field_OBSOLETE, "Field", 1.0, "2026.11" );
+        RIA_PDM_InitObsoleteFieldNoDefault( &m_fieldNoDefault_OBSOLETE, "FieldNoDefault", "2026.11" );
+        RIA_PDM_InitObsoleteScriptableField( &m_scriptable_OBSOLETE, "Scriptable", 1.0, "2026.11" );
+        RIA_PDM_InitObsoleteScriptableFieldNoDefault( &m_scriptableNoDefault_OBSOLETE, "ScriptableNoDefault", "2026.11" );
+        RIA_PDM_InitObsoleteScriptableFieldWithScriptKeyword( &m_withKeyword_OBSOLETE, "withKeyword", "WithKeyword", 1.0, "2026.11" );
+        RIA_PDM_InitObsoleteScriptableFieldWithScriptKeywordNoDefault( &m_withKeywordNoDefault_OBSOLETE,
                                                                        "withKeywordNoDefault",
                                                                        "WithKeywordNoDefault",
                                                                        "2026.11" );

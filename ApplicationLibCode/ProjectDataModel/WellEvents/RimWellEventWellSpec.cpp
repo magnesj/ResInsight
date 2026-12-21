@@ -59,8 +59,8 @@ RimWellEventWellSpec::RimWellEventWellSpec()
                        caf::AppEnum<RimWellPathCompletionSettings::WellType>( RimWellPathCompletionSettings::OIL ),
                        "Baseline Preferred Fluid Phase" );
 
-    CAF_PDM_InitObsoleteField( &m_pressureDrop_OBSOLETE, "PressureDrop", QString(), "unknown" );
-    CAF_PDM_InitObsoleteField( &m_baselinePressureDrop_OBSOLETE, "BaselinePressureDrop", QString(), "unknown" );
+    RIA_PDM_InitObsoleteField( &m_pressureDrop_OBSOLETE, "PressureDrop", QString(), "unknown" );
+    RIA_PDM_InitObsoleteField( &m_baselinePressureDrop_OBSOLETE, "BaselinePressureDrop", QString(), "unknown" );
 
     setDeletable( true );
 }

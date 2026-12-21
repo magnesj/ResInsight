@@ -82,7 +82,7 @@ RimStimPlanFractureTemplate::RimStimPlanFractureTemplate()
     m_propertiesTable.uiCapability()->setAttribute( caf::PdmUiTextEditor::Keys::WRAP_MODE, static_cast<int>( caf::PdmUiTextEditor::NoWrap ) );
     m_propertiesTable.uiCapability()->setAttribute( caf::PdmUiTextEditor::Keys::TEXT_MODE, static_cast<int>( caf::PdmUiTextEditor::HTML ) );
 
-    CAF_PDM_InitObsoleteField( &m_showStimPlanMesh_OBSOLETE, "ShowStimPlanMesh", true, "unknown" );
+    RIA_PDM_InitObsoleteField( &m_showStimPlanMesh_OBSOLETE, "ShowStimPlanMesh", true, "unknown" );
 
     m_readError = false;
 

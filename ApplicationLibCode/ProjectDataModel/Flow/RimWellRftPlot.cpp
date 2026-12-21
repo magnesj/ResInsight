@@ -115,7 +115,7 @@ RimWellRftPlot::RimWellRftPlot()
                        "" );
     CAF_PDM_InitField( &m_showErrorInObservedData, "ShowErrorObserved", true, "Show Observed Data Error" );
 
-    CAF_PDM_InitObsoleteFieldNoDefault( &m_wellLogPlot_OBSOLETE, "WellLog", "unknown" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_wellLogPlot_OBSOLETE, "WellLog", "unknown" );
 
     m_depthType = RiaDefines::DepthType::TRUE_VERTICAL_DEPTH;
 

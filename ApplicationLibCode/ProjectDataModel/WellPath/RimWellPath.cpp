@@ -157,7 +157,7 @@ RimWellPath::RimWellPath()
 
     CAF_PDM_InitFieldNoDefault( &m_wellFormationsFile, "WellFormationsFile", "Well Formations File" );
 
-    CAF_PDM_InitObsoleteFieldNoDefault( &m_wellPathFormationFilePath_OBSOLETE, "WellPathFormationFilePath", "2026.09" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_wellPathFormationFilePath_OBSOLETE, "WellPathFormationFilePath", "2026.09" );
 
     CAF_PDM_InitFieldNoDefault( &m_wellPathAttributes, "WellPathAttributes", "Casing Design Rubbish" );
     m_wellPathAttributes = new RimWellPathAttributeCollection;

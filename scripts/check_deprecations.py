@@ -50,7 +50,7 @@ CPP_REFERENCE = re.compile(r"RiaDeprecation::warn(?:Interactive)?\(\s*\"([^\"]+)
 MARKER_REFERENCE = re.compile(r"DEPRECATED\(([a-z0-9-]+)\)")
 PY_HELPERS = {"warn_deprecated", "deprecated"}
 OBSOLETE_FIELD_START = re.compile(
-    r"CAF_PDM_InitObsolete(?:Scriptable)?Field(?:WithScriptKeyword)?(?:NoDefault)?\("
+    r"RIA_PDM_InitObsolete(?:Scriptable)?Field(?:WithScriptKeyword)?(?:NoDefault)?\("
 )
 OBSOLETE_NAME = re.compile(r"^(m_)?[A-Za-z]\w*_OBSOLETE$")
 OBSOLETE_NAME_LEGACY = re.compile(r"\b(?:m_OBSOLETE_\w+|obsoleteField_\w+)\b")
@@ -323,7 +323,7 @@ def check_obsolete_fields(
     for match in OBSOLETE_PLAIN_INIT.finditer(text):
         report.warnings.append(
             f"{rel}:{line_of(text, match.start())}: '{match.group(1)}' should be declared with "
-            "the matching CAF_PDM_InitObsolete... macro (see RiaObsoleteFieldMacros.h)"
+            "the matching RIA_PDM_InitObsolete... macro (see RiaObsoleteFieldMacros.h)"
         )
 
 

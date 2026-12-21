@@ -51,7 +51,7 @@ RimAsciiDataCurve::RimAsciiDataCurve()
     CAF_PDM_InitFieldNoDefault( &m_values, "Values", "Values" );
     m_values.uiCapability()->setUiEditorTypeName( caf::PdmUiListEditor::uiEditorTypeName() );
 
-    CAF_PDM_InitObsoleteFieldNoDefault( &m_title_OBSOLETE, "Title", "unknown" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_title_OBSOLETE, "Title", "unknown" );
 
     setSymbolSkipDistance( 10.0f );
     setLineThickness( 2 );

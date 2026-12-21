@@ -112,7 +112,7 @@ RimEclipseCase::RimEclipseCase()
 {
     CAF_PDM_InitScriptableObjectWithNameAndComment( "EclipseCase", ":/Case48x48.png", "", "", "Reservoir", "Abstract base class for Eclipse Cases" );
 
-    CAF_PDM_InitObsoleteFieldNoDefault( &m_reservoirViews_OBSOLETE, "ReservoirViews", "unknown" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_reservoirViews_OBSOLETE, "ReservoirViews", "unknown" );
 
     CAF_PDM_InitFieldNoDefault( &m_matrixModelResults, "MatrixModelResults", "" );
     CAF_PDM_InitFieldNoDefault( &m_fractureModelResults, "FractureModelResults", "" );
@@ -126,7 +126,7 @@ RimEclipseCase::RimEclipseCase()
     // https://github.com/OPM/ResInsight/issues/7308
     m_filesContainingFaults.xmlCapability()->disableIO();
 
-    CAF_PDM_InitObsoleteFieldNoDefault( &m_contourMapCollection_OBSOLETE, "ContourMaps", "unknown" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_contourMapCollection_OBSOLETE, "ContourMaps", "unknown" );
     m_contourMapCollection_OBSOLETE = new RimEclipseContourMapViewCollection;
 
     CAF_PDM_InitFieldNoDefault( &m_inputPropertyCollection, "InputPropertyCollection", "" );
@@ -151,7 +151,7 @@ RimEclipseCase::RimEclipseCase()
 
     // Obsolete: well target mappings used to be stored directly on the case. They are migrated into
     // the Data Analytics collection in initAfterRead().
-    CAF_PDM_InitObsoleteFieldNoDefault( &m_wellTargetMappings_OBSOLETE, "WellTargetMappings", "unknown" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_wellTargetMappings_OBSOLETE, "WellTargetMappings", "unknown" );
 
     CAF_PDM_InitFieldNoDefault( &m_resultAliasList, "ResultAliasNames", "Result Name Aliases" );
     m_resultAliasList.uiCapability()->setUiEditorTypeName( caf::PdmUiTableViewEditor::uiEditorTypeName() );

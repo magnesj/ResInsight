@@ -53,7 +53,7 @@ RimFractureTemplateCollection::RimFractureTemplateCollection()
 
     CAF_PDM_InitFieldNoDefault( &m_items, "FractureDefinitions", "" );
 
-    CAF_PDM_InitObsoleteField( &m_nextValidFractureTemplateId_OBSOLETE, "NextValidFractureTemplateId", 0, "unknown" );
+    RIA_PDM_InitObsoleteField( &m_nextValidFractureTemplateId_OBSOLETE, "NextValidFractureTemplateId", 0, "unknown" );
 }
 
 //--------------------------------------------------------------------------------------------------

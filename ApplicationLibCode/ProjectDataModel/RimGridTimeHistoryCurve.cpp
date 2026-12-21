@@ -82,7 +82,7 @@ RimGridTimeHistoryCurve::RimGridTimeHistoryCurve()
 
     CAF_PDM_InitField( &m_plotAxis, "PlotAxis", caf::AppEnum<RiaDefines::PlotAxis>( RiaDefines::PlotAxis::PLOT_AXIS_LEFT ), "Axis" );
 
-    CAF_PDM_InitObsoleteFieldNoDefault( &m_geometrySelectionItem_OBSOLETE, "GeometrySelectionItem", "unknown" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_geometrySelectionItem_OBSOLETE, "GeometrySelectionItem", "unknown" );
     m_geometrySelectionItem_OBSOLETE.uiCapability()->setUiTreeChildrenHidden( true );
 
     setDeletable( true );

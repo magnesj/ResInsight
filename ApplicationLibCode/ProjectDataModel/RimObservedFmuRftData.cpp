@@ -39,7 +39,7 @@ RimObservedFmuRftData::RimObservedFmuRftData()
     CAF_PDM_InitFieldNoDefault( &m_directoryPath, "ObservedFolder", "Directory" );
     m_directoryPath.uiCapability()->setUiReadOnly( true );
 
-    CAF_PDM_InitObsoleteFieldNoDefault( &m_directoryPath_OBSOLETE, "Directory", "unknown" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_directoryPath_OBSOLETE, "Directory", "unknown" );
 
     CAF_PDM_InitFieldNoDefault( &m_contentTable, "ContentTable", "Content" );
     RimCsvPreviewTools::initPreviewField( m_contentTable );

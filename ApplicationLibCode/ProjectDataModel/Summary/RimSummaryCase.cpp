@@ -56,7 +56,7 @@ RimSummaryCase::RimSummaryCase()
     CAF_PDM_InitScriptableField( &m_includeInAutoReload, "IncludeInAutoReload", false, "Include in Automatic Case Reloads" );
     caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_includeInAutoReload );
 
-    CAF_PDM_InitObsoleteScriptableField( &m_useAutoShortName_OBSOLETE, "AutoShortyName", false, "unknown" );
+    RIA_PDM_InitObsoleteScriptableField( &m_useAutoShortName_OBSOLETE, "AutoShortyName", false, "unknown" );
 
     CAF_PDM_InitScriptableFieldNoDefault( &m_summaryHeaderFilename, "SummaryHeaderFilename", "Summary Header File" );
     m_summaryHeaderFilename.uiCapability()->setUiReadOnly( true );

@@ -55,7 +55,7 @@ RimPolygonCollection::RimPolygonCollection()
     CAF_PDM_InitScriptableFieldNoDefault( &m_subCollections, "SubCollections", "Subcollections" );
     CAF_PDM_InitScriptableFieldNoDefault( &m_items, "Polygons", "Polygons" );
 
-    CAF_PDM_InitObsoleteFieldNoDefault( &m_polygonFiles_OBSOLETE, "PolygonFiles", "unknown" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_polygonFiles_OBSOLETE, "PolygonFiles", "unknown" );
 
     setDeletable( true );
 }

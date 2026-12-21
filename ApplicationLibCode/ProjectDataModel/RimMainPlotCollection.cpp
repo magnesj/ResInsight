@@ -90,7 +90,7 @@ RimMainPlotCollection::RimMainPlotCollection()
 
     CAF_PDM_InitFieldNoDefault( &m_correlationPlotCollection, "CorrelationPlotCollection", "Correlation Plots" );
 
-    CAF_PDM_InitObsoleteFieldNoDefault( &m_summaryCrossPlotCollection_OBSOLETE, "SummaryCrossPlotCollection", "unknown" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_summaryCrossPlotCollection_OBSOLETE, "SummaryCrossPlotCollection", "unknown" );
 
     CAF_PDM_InitFieldNoDefault( &m_summaryTableCollection, "SummaryTableCollection", "Summary Tables" );
 
@@ -127,7 +127,7 @@ RimMainPlotCollection::RimMainPlotCollection()
     m_vfpPlotCollection                   = new RimVfpPlotCollection();
     m_histogramMultiPlotCollection        = new RimHistogramMultiPlotCollection();
 
-    CAF_PDM_InitObsoleteFieldNoDefault( &m_summaryPlotCollection_OBSOLETE, "SummaryPlotCollection", "unknown" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_summaryPlotCollection_OBSOLETE, "SummaryPlotCollection", "unknown" );
     m_summaryPlotCollection_OBSOLETE = new RimSummaryPlotCollection();
 }
 

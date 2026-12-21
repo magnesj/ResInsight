@@ -43,7 +43,7 @@ RimStimPlanModelTemplateCollection::RimStimPlanModelTemplateCollection()
 
     CAF_PDM_InitScriptableFieldNoDefault( &m_items, "StimPlanModelTemplates", "StimPlan Model Templates" );
 
-    CAF_PDM_InitObsoleteField( &m_nextValidId_OBSOLETE, "NextValidId", 0, "unknown" );
+    RIA_PDM_InitObsoleteField( &m_nextValidId_OBSOLETE, "NextValidId", 0, "unknown" );
 }
 
 //--------------------------------------------------------------------------------------------------

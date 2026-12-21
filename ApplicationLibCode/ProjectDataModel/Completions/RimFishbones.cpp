@@ -739,21 +739,21 @@ void RimFishbones::computeSubLateralIndices()
 //--------------------------------------------------------------------------------------------------
 void RimFishbones::initialiseObsoleteFields()
 {
-    CAF_PDM_InitObsoleteField( &m_subsLocationMode_OBSOLETE,
+    RIA_PDM_InitObsoleteField( &m_subsLocationMode_OBSOLETE,
                                "SubsLocationMode",
                                caf::AppEnum<RimFishbonesDefines::LocationType_OBSOLETE>(
                                    RimFishbonesDefines::LocationType_OBSOLETE::FB_SUB_UNDEFINED ),
                                "unknown" );
 
-    CAF_PDM_InitObsoleteField( &m_rangeStart_OBSOLETE, "RangeStart", std::numeric_limits<double>::infinity(), "unknown" );
+    RIA_PDM_InitObsoleteField( &m_rangeStart_OBSOLETE, "RangeStart", std::numeric_limits<double>::infinity(), "unknown" );
 
-    CAF_PDM_InitObsoleteField( &m_rangeEnd_OBSOLETE, "RangeEnd", std::numeric_limits<double>::infinity(), "unknown" );
+    RIA_PDM_InitObsoleteField( &m_rangeEnd_OBSOLETE, "RangeEnd", std::numeric_limits<double>::infinity(), "unknown" );
 
-    CAF_PDM_InitObsoleteField( &m_rangeSubSpacing_OBSOLETE, "RangeSubSpacing", std::numeric_limits<double>::infinity(), "unknown" );
+    RIA_PDM_InitObsoleteField( &m_rangeSubSpacing_OBSOLETE, "RangeSubSpacing", std::numeric_limits<double>::infinity(), "unknown" );
 
-    CAF_PDM_InitObsoleteField( &m_rangeSubCount_OBSOLETE, "RangeSubCount", -1, "unknown" );
+    RIA_PDM_InitObsoleteField( &m_rangeSubCount_OBSOLETE, "RangeSubCount", -1, "unknown" );
 
-    CAF_PDM_InitObsoleteFieldNoDefault( &m_locationOfSubs_OBSOLETE, "LocationOfSubs", "unknown" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_locationOfSubs_OBSOLETE, "LocationOfSubs", "unknown" );
 }
 
 //--------------------------------------------------------------------------------------------------

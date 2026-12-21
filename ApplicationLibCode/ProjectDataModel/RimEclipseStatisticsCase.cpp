@@ -130,7 +130,7 @@ RimEclipseStatisticsCase::RimEclipseStatisticsCase()
 
     CAF_PDM_InitScriptableFieldNoDefault( &m_wellDataSourceCase, "WellDataSourceCasePtr", "Well Data Source Case" );
 
-    CAF_PDM_InitObsoleteFieldNoDefault( &m_wellDataSourceCase_OBSOLETE, "WellDataSourceCase", "unknown" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_wellDataSourceCase_OBSOLETE, "WellDataSourceCase", "unknown" );
 
     CAF_PDM_InitScriptableField( &m_useZeroAsInactiveCellValue, "UseZeroAsInactiveCellValue", false, "Use Zero as Inactive Cell Value" );
     CAF_PDM_InitScriptableField( &m_onlyCreateSelectedTimeSteps,

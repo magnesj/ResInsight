@@ -60,12 +60,12 @@ RimWellRftEnsembleCurveSet::RimWellRftEnsembleCurveSet()
 
     CAF_PDM_InitField( &m_includeIncompleteCurves, "IncludeIncompleteCurves", false, "Include Incomplete Curves" );
 
-    CAF_PDM_InitObsoleteField( &m_ensembleColorMode_OBSOLETE,
+    RIA_PDM_InitObsoleteField( &m_ensembleColorMode_OBSOLETE,
                                "ColorMode",
                                RimEnsembleCurveSetColorManager::ColorModeEnum( RimEnsembleCurveSetColorManager::ColorMode::SINGLE_COLOR ),
                                "2025.04" );
 
-    CAF_PDM_InitObsoleteField( &m_ensembleParameter_OBSOLETE, "EnsembleParameter", QString( "" ), "2025.04" );
+    RIA_PDM_InitObsoleteField( &m_ensembleParameter_OBSOLETE, "EnsembleParameter", QString( "" ), "2025.04" );
 }
 
 //--------------------------------------------------------------------------------------------------

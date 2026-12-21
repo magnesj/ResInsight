@@ -30,43 +30,43 @@
 /// There is one obsolete variant of each CAF_PDM_InitField macro. The scriptable variants keep the scripting
 /// capability, so existing scripts that set the field keep working until the field is removed.
 
-#define CAF_PDM_MarkFieldObsolete( field, obsoleteIn )                                                     \
+#define RIA_PDM_MarkFieldObsolete( field, obsoleteIn )                                                     \
     static_assert( sizeof( "" obsoleteIn ) > 1, "obsoleteIn must be a non-empty version string literal" ); \
     ( field )->xmlCapability()->setIOWritable( false );                                                    \
     ( field )->uiCapability()->setUiHidden( true );
 
-#define CAF_PDM_InitObsoleteField( field, keyword, default, obsoleteIn ) \
+#define RIA_PDM_InitObsoleteField( field, keyword, default, obsoleteIn ) \
     {                                                                    \
         CAF_PDM_InitField( field, keyword, default, "" );                \
-        CAF_PDM_MarkFieldObsolete( field, obsoleteIn );                  \
+        RIA_PDM_MarkFieldObsolete( field, obsoleteIn );                  \
     }
 
-#define CAF_PDM_InitObsoleteFieldNoDefault( field, keyword, obsoleteIn ) \
+#define RIA_PDM_InitObsoleteFieldNoDefault( field, keyword, obsoleteIn ) \
     {                                                                    \
         CAF_PDM_InitFieldNoDefault( field, keyword, "" );                \
-        CAF_PDM_MarkFieldObsolete( field, obsoleteIn );                  \
+        RIA_PDM_MarkFieldObsolete( field, obsoleteIn );                  \
     }
 
-#define CAF_PDM_InitObsoleteScriptableField( field, keyword, default, obsoleteIn ) \
+#define RIA_PDM_InitObsoleteScriptableField( field, keyword, default, obsoleteIn ) \
     {                                                                              \
         CAF_PDM_InitScriptableField( field, keyword, default, "" );                \
-        CAF_PDM_MarkFieldObsolete( field, obsoleteIn );                            \
+        RIA_PDM_MarkFieldObsolete( field, obsoleteIn );                            \
     }
 
-#define CAF_PDM_InitObsoleteScriptableFieldNoDefault( field, keyword, obsoleteIn ) \
+#define RIA_PDM_InitObsoleteScriptableFieldNoDefault( field, keyword, obsoleteIn ) \
     {                                                                              \
         CAF_PDM_InitScriptableFieldNoDefault( field, keyword, "" );                \
-        CAF_PDM_MarkFieldObsolete( field, obsoleteIn );                            \
+        RIA_PDM_MarkFieldObsolete( field, obsoleteIn );                            \
     }
 
-#define CAF_PDM_InitObsoleteScriptableFieldWithScriptKeyword( field, keyword, scriptKeyword, default, obsoleteIn ) \
+#define RIA_PDM_InitObsoleteScriptableFieldWithScriptKeyword( field, keyword, scriptKeyword, default, obsoleteIn ) \
     {                                                                                                              \
         CAF_PDM_InitScriptableFieldWithScriptKeyword( field, keyword, scriptKeyword, default, "" );                \
-        CAF_PDM_MarkFieldObsolete( field, obsoleteIn );                                                            \
+        RIA_PDM_MarkFieldObsolete( field, obsoleteIn );                                                            \
     }
 
-#define CAF_PDM_InitObsoleteScriptableFieldWithScriptKeywordNoDefault( field, keyword, scriptKeyword, obsoleteIn ) \
+#define RIA_PDM_InitObsoleteScriptableFieldWithScriptKeywordNoDefault( field, keyword, scriptKeyword, obsoleteIn ) \
     {                                                                                                              \
         CAF_PDM_InitScriptableFieldWithScriptKeywordNoDefault( field, keyword, scriptKeyword, "" );                \
-        CAF_PDM_MarkFieldObsolete( field, obsoleteIn );                                                            \
+        RIA_PDM_MarkFieldObsolete( field, obsoleteIn );                                                            \
     }

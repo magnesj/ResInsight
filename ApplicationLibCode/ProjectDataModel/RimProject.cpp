@@ -196,10 +196,10 @@ RimProject::RimProject()
     m_dialogData.uiCapability()->setUiTreeChildrenHidden( true );
 
     // Obsolete fields. The content is moved to OilFields and friends
-    CAF_PDM_InitObsoleteFieldNoDefault( &cases_OBSOLETE, "Reservoirs", "unknown" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &cases_OBSOLETE, "Reservoirs", "unknown" );
     cases_OBSOLETE.uiCapability()->setUiTreeHidden( true );
 
-    CAF_PDM_InitObsoleteFieldNoDefault( &caseGroups_OBSOLETE, "CaseGroups", "unknown" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &caseGroups_OBSOLETE, "CaseGroups", "unknown" );
     caseGroups_OBSOLETE.uiCapability()->setUiTreeHidden( true );
 
     // Initialization

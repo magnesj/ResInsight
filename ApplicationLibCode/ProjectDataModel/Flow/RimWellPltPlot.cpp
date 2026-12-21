@@ -107,7 +107,7 @@ RimWellPltPlot::RimWellPltPlot()
 {
     CAF_PDM_InitObject( "Well Allocation Plot", ":/WellFlowPlot16x16.png" );
 
-    CAF_PDM_InitObsoleteFieldNoDefault( &m_wellLogPlot_OBSOLETE, "WellLog", "unknown" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_wellLogPlot_OBSOLETE, "WellLog", "unknown" );
 
     CAF_PDM_InitFieldNoDefault( &m_wellPathName, "WellName", "Well Name" );
 

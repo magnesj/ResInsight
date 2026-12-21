@@ -85,7 +85,7 @@ RimCellEdgeColors::RimCellEdgeColors()
 
     m_legendConfig = new RimRegularLegendConfig();
 
-    CAF_PDM_InitObsoleteFieldNoDefault( &m_singleVarEdgeResultColors_OBSOLETE, "SingleVarEdgeResult", "unknown" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_singleVarEdgeResultColors_OBSOLETE, "SingleVarEdgeResult", "unknown" );
     m_singleVarEdgeResultColors_OBSOLETE = new RimEclipseCellColors();
 
     m_ignoredResultScalar = cvf::UNDEFINED_DOUBLE;

@@ -70,7 +70,7 @@ RimOilField::RimOilField()
     CAF_PDM_InitFieldNoDefault( &ensembleWellLogsCollection, "EnsembleWellLogsCollection", "Ensemble Well Logs" );
     CAF_PDM_InitFieldNoDefault( &polygonCollection, "PolygonCollection", "Polygons" );
 
-    CAF_PDM_InitObsoleteFieldNoDefault( &m_fractureTemplateCollection_OBSOLETE, "FractureDefinitionCollection", "unknown" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_fractureTemplateCollection_OBSOLETE, "FractureDefinitionCollection", "unknown" );
 
     CAF_PDM_InitFieldNoDefault( &measurement, "Measurement", "Measurement" );
     measurement = new RimMeasurement();
@@ -89,7 +89,7 @@ RimOilField::RimOilField()
     genericViewCollection = new RimGenericViewCollection();
 
     // Obsolete field kept for reading old project files, migrated in initAfterRead()
-    CAF_PDM_InitObsoleteFieldNoDefault( &m_eclipseViewCollection_OBSOLETE, "EclipseViewCollection", "2026.09" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_eclipseViewCollection_OBSOLETE, "EclipseViewCollection", "2026.09" );
 
     CAF_PDM_InitFieldNoDefault( &eclipseContourMapCollection, "ContourMaps", "2d Contour Maps" );
     eclipseContourMapCollection = new RimEclipseContourMapViewCollection;

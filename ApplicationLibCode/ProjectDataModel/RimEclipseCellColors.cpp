@@ -55,7 +55,7 @@ RimEclipseCellColors::RimEclipseCellColors()
 {
     CAF_PDM_InitScriptableObjectWithNameAndComment( "Cell Result", ":/CellResult.png", "", "", "CellColors", "Eclipse Cell Colors class" );
 
-    CAF_PDM_InitObsoleteFieldNoDefault( &m_legendConfig_OBSOLETE, "LegendDefinition", "unknown" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_legendConfig_OBSOLETE, "LegendDefinition", "unknown" );
 
     CAF_PDM_InitFieldNoDefault( &m_legendConfigData, "ResultVarLegendDefinitionList", "" );
 

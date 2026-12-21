@@ -41,7 +41,7 @@ RicfScaleFractureTemplate::RicfScaleFractureTemplate()
     CAF_PDM_InitScriptableField( &m_dFactorScaleFactor, "dFactor", 1.0, "DFactorScaleFactor" );
     CAF_PDM_InitScriptableField( &m_conductivityScaleFactor, "conductivity", 1.0, "ConductivityScaleFactor" );
 
-    CAF_PDM_InitObsoleteScriptableField( &m_widthScaleFactor_OBSOLETE, "width", 1.0, "unknown" );
+    RIA_PDM_InitObsoleteScriptableField( &m_widthScaleFactor_OBSOLETE, "width", 1.0, "unknown" );
 }
 
 //--------------------------------------------------------------------------------------------------
