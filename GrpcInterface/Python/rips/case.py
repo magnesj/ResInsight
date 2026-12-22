@@ -165,7 +165,7 @@ def grids(self) -> list[Grid]:
         List of :class:`rips.grid.Grid`
     """
     grid_list = []
-    for i in range(0, self.__grid_count()):
+    for i in range(self.__grid_count()):
         grid_list.append(Grid(i, self, self.channel()))
     return grid_list
 

@@ -56,12 +56,12 @@ TFACE
 
     i = 1
     num_rows, num_props = point_cloud.shape
-    for row in range(0, num_rows):
+    for row in range(num_rows):
         x = point_cloud[row, 0]
         y = point_cloud[row, 1]
         z = point_cloud[row, 2]
         txt = f"PVRTX {i} {x:.3f} {y:.3f} {z:.3f} "
-        for property_index in range(0, num_props):
+        for property_index in range(num_props):
             txt += f"{point_cloud[row, property_index]:.3f} "
         txt += "\n"
         text_file.write(txt)

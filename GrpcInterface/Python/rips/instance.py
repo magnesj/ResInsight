@@ -218,7 +218,7 @@ class Instance:
                 parameters.append("--console")
 
             # Stringify all parameters
-            for i in range(0, len(parameters)):
+            for i in range(len(parameters)):
                 parameters[i] = str(parameters[i])
 
             process = subprocess.Popen(parameters)
@@ -365,7 +365,7 @@ class Instance:
 
         retry_policy = ExponentialBackoffRetryPolicy()
         if self.launched:
-            for num_tries in range(0, retry_policy.num_retries()):
+            for num_tries in range(retry_policy.num_retries()):
                 connection_ok, version_ok = self.__check_version()
                 if connection_ok:
                     break
