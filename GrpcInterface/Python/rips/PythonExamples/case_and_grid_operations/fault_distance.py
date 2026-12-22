@@ -3,12 +3,13 @@
 ###################################################################################
 
 import rips
+import sys
 
 resinsight = rips.Instance.find()
 
 cases = resinsight.project.cases()
 if len(cases) == 0:
-    exit(1)
+    sys.exit(1)
 
 case = cases[0]
 print("Using case: " + case.name)

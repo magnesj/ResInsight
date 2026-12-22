@@ -2,6 +2,7 @@ import os
 
 # Load ResInsight Processing Server Client Library
 import rips
+import sys
 
 # Connect to ResInsight instance
 resInsight = rips.Instance.find()
@@ -15,7 +16,7 @@ well_paths = resInsight.project.well_paths()
 # Ensure there's at least one well path
 if len(well_paths) < 1:
     print("No well paths in project")
-    exit(1)
+    sys.exit(1)
 
 # Create a set of WbsParameters
 params = rips.WbsParameters()

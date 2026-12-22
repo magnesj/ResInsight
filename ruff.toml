@@ -22,4 +22,5 @@ extend-select = [
     "PERF402", # manual-list-copy
     "S110", # try-except-pass
     "BLE001", # blind-except
+    "PLR1722", # sys-exit-alias
 ]
