@@ -33,7 +33,7 @@ from .grpc_retry_interceptor import RetryOnRpcErrorClientInterceptor
 from .generated.generated_classes import CommandRouter
 from .exception import RipsError
 
-from typing import Callable
+from collections.abc import Callable
 from pathlib import Path
 
 logger = logging.getLogger(__name__)

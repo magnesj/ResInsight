@@ -13,7 +13,8 @@ from .resinsight_classes import (
     SurfaceInterface,
     TriangulatedSurface,
 )
-from typing import Any, Callable, Sequence, TypeVar
+from typing import Any, TypeVar
+from collections.abc import Callable, Sequence
 
 SurfaceT = TypeVar("SurfaceT", bound=SurfaceInterface)
 ValueT = TypeVar("ValueT")

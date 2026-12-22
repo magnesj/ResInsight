@@ -16,7 +16,8 @@ import Commands_pb2_grpc
 
 from .exception import RipsError
 
-from typing import Any, Callable, TypeVar, Union
+from typing import Any, TypeVar, Union
+from collections.abc import Callable
 from typing_extensions import ParamSpec
 
 # TypeVar for generic return types in PdmObjectBase methods

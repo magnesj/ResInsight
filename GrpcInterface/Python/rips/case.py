@@ -38,7 +38,8 @@ result
 import grpc
 import uuid
 import warnings
-from typing import Any, Iterable, Iterator
+from typing import Any
+from collections.abc import Iterable, Iterator
 
 import Case_pb2
 import Case_pb2_grpc

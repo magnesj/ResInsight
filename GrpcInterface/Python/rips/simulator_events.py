@@ -205,7 +205,8 @@ import difflib
 import os
 import re
 from dataclasses import dataclass, field, replace
-from typing import Any, Callable
+from typing import Any
+from collections.abc import Callable
 
 from .exception import RipsError
 
