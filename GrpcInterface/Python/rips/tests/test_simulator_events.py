@@ -2118,7 +2118,7 @@ class TestApplying:
         assert any("FILTER" in w for w in report.warnings)
 
     def test_unknown_well_warns_and_skips(self):
-        timeline, report = self._apply(SAMPLE, names=("55_33-A-1",))
+        _timeline, report = self._apply(SAMPLE, names=("55_33-A-1",))
         # Second well is unknown -> its single perforation is skipped.
         assert report.events_skipped == 1
         assert any("55_33-A-2" in w for w in report.warnings)

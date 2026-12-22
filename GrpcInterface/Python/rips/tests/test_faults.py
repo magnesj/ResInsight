@@ -17,7 +17,7 @@ def test_faultDistance(rips_instance, initialize_test):
     point_y = 5204.76
     point_z = 4137.21
 
-    faultname, distance, facename = case.distance_to_closest_fault(
+    _faultname, distance, facename = case.distance_to_closest_fault(
         point_x, point_y, point_z
     )
 

@@ -2493,7 +2493,7 @@ class TestKeywordEvents:
 
     def test_add_well_keyword_event_wconhist(self, project_with_case_and_well):
         """Test adding a WCONHIST keyword event."""
-        project, case, timeline = project_with_case_and_well
+        project, _case, timeline = project_with_case_and_well
         well_path = project.well_paths()[0]
 
         # Create a WCONHIST event
@@ -2516,7 +2516,7 @@ class TestKeywordEvents:
 
     def test_add_well_keyword_event_weltarg(self, project_with_case_and_well):
         """Test adding a WELTARG keyword event."""
-        project, case, timeline = project_with_case_and_well
+        project, _case, timeline = project_with_case_and_well
         well_path = project.well_paths()[0]
 
         # Create a WELTARG event
@@ -2535,7 +2535,7 @@ class TestKeywordEvents:
 
     def test_add_well_keyword_event_wrftplt(self, project_with_case_and_well):
         """Test adding a WRFTPLT keyword event."""
-        project, case, timeline = project_with_case_and_well
+        project, _case, timeline = project_with_case_and_well
         well_path = project.well_paths()[0]
 
         # Create a WRFTPLT event
@@ -2555,7 +2555,7 @@ class TestKeywordEvents:
 
     def test_keyword_event_type_inference(self, project_with_case_and_well):
         """Test that add_well_keyword_event correctly infers types from Python values."""
-        project, case, timeline = project_with_case_and_well
+        project, _case, timeline = project_with_case_and_well
         well_path = project.well_paths()[0]
 
         # Create event with mixed types: str, int, float, bool
@@ -2721,7 +2721,7 @@ class TestKeywordEvents:
 
     def test_invalid_keyword_data_unsupported_type(self, project_with_case_and_well):
         """Test error handling for unsupported data types in keyword events."""
-        project, case, timeline = project_with_case_and_well
+        project, _case, timeline = project_with_case_and_well
         well_path = project.well_paths()[0]
 
         # Try to create a keyword event with an unsupported type (list)
@@ -2951,7 +2951,7 @@ class TestScheduleKeywordEvents:
 
     def test_add_keyword_event_rptrst(self, project_with_case_and_well):
         """Test adding a RPTRST schedule keyword event (not tied to a well)."""
-        project, case, timeline = project_with_case_and_well
+        _project, _case, timeline = project_with_case_and_well
 
         # Create a RPTRST event (report restart settings)
         event = timeline.add_keyword_event(
@@ -2967,7 +2967,7 @@ class TestScheduleKeywordEvents:
 
     def test_add_keyword_event_gruptree(self, project_with_case_and_well):
         """Test adding a GRUPTREE schedule keyword event."""
-        project, case, timeline = project_with_case_and_well
+        _project, _case, timeline = project_with_case_and_well
 
         # Create a GRUPTREE event (group tree definition)
         event = timeline.add_keyword_event(
@@ -2983,7 +2983,7 @@ class TestScheduleKeywordEvents:
 
     def test_add_keyword_event_rptsched(self, project_with_case_and_well):
         """Test adding a RPTSCHED schedule keyword event."""
-        project, case, timeline = project_with_case_and_well
+        _project, _case, timeline = project_with_case_and_well
 
         # Create a RPTSCHED event (report schedule settings)
         event = timeline.add_keyword_event(
@@ -3198,7 +3198,7 @@ class TestScheduleKeywordEvents:
 
     def test_keyword_event_type_inference(self, project_with_case_and_well):
         """Test that add_keyword_event correctly infers types from Python values."""
-        project, case, timeline = project_with_case_and_well
+        _project, _case, timeline = project_with_case_and_well
 
         # Create event with mixed types: str, int, float, bool
         event = timeline.add_keyword_event(
@@ -3304,7 +3304,7 @@ class TestScheduleGenerationWithoutCase:
         assert "WARNING" not in schedule
 
     def test_perforation_without_case_is_skipped_with_warning(self, project_with_well):
-        project, well_path, timeline = project_with_well
+        _project, well_path, timeline = project_with_well
 
         timeline.add_perf_event(
             event_date="2024-01-01",
