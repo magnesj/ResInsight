@@ -33,4 +33,5 @@ extend-select = [
     "PLR0124", # comparison-with-itself
     "SIM114", # if-with-same-arms
     "RUF012", # mutable-class-default
+    "PLW1510", # subprocess-run-without-check
 ]

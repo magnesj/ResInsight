@@ -1293,6 +1293,7 @@ class TestDurations:
             capture_output=True,
             text=True,
             timeout=10,
+            check=False,
         )
         assert result.returncode == 1, result.stderr
         assert "3 error(s) found" in result.stdout
