@@ -36,4 +36,5 @@ extend-select = [
     "PLW1510", # subprocess-run-without-check
     "RUF007", # zip-instead-of-pairwise
     "B017", # assert-raises-exception
+    "RUF100", # unused-noqa
 ]

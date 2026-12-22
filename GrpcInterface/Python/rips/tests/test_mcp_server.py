@@ -15,15 +15,15 @@ import pytest
 
 pytest.importorskip("mcp")
 
-import anyio  # noqa: E402
-from mcp import Client, StdioServerParameters  # noqa: E402
+import anyio
+from mcp import Client, StdioServerParameters
 
 sys.path.insert(1, os.path.join(sys.path[0], "../../"))
 
-import dataroot  # noqa: E402
-import rips  # noqa: E402
-from rips.mcp_server.__main__ import _Connection  # noqa: E402
-from rips.mcp_server.server import create_server  # noqa: E402
+import dataroot
+import rips
+from rips.mcp_server.__main__ import _Connection
+from rips.mcp_server.server import create_server
 
 GRID_CASE = "/TEST10K_FLT_LGR_NNC/TEST10K_FLT_LGR_NNC.EGRID"
 SUMMARY_CASE = "/flow_diagnostics_test/SIMPLE_SUMMARY2.SMSPEC"

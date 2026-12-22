@@ -22,9 +22,9 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-import rips  # noqa: E402
-import dataroot  # noqa: E402
-from rips.simulator_events import (  # noqa: E402
+import rips
+import dataroot
+from rips.simulator_events import (
     Duration,
     ApplyReport,
     SimulatorEventsParseError,

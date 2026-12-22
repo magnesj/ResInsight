@@ -21,18 +21,18 @@ from .contour_map import (  # noqa: E402
 )
 from .well_log_plot import WellLogPlot as WellLogPlot  # noqa: E402
 from .well_path import WellPath as WellPath  # noqa: E402
-from . import well_log as well_log  # noqa: F401, E402
-from . import well_path_collection as well_path_collection  # noqa: F401, E402
+from . import well_log as well_log  # noqa: E402
+from . import well_path_collection as well_path_collection  # noqa: E402
 from .simulation_well import SimulationWell as SimulationWell  # noqa: E402
 from .exception import RipsError as RipsError  # noqa: E402
 from .testmodels import test_models_path as test_models_path  # noqa: E402
 from .surface import RegularSurface as RegularSurface  # noqa: E402
 from .surface import TriangulatedSurface as TriangulatedSurface  # noqa: E402
-from . import well_events as well_events  # noqa: F401, E402
-from . import category_mapping as category_mapping  # noqa: F401, E402
-from . import summary_ensemble as summary_ensemble  # noqa: F401, E402
-from . import nested_collection as nested_collection  # noqa: F401, E402
-from . import formation_filter as formation_filter  # noqa: F401, E402
+from . import well_events as well_events  # noqa: E402
+from . import category_mapping as category_mapping  # noqa: E402
+from . import summary_ensemble as summary_ensemble  # noqa: E402
+from . import nested_collection as nested_collection  # noqa: E402
+from . import formation_filter as formation_filter  # noqa: E402
 
 __all__: list[str] = []
 for key in class_dict():  # noqa: F405
