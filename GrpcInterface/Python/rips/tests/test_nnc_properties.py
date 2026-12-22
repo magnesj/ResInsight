@@ -2,7 +2,7 @@ import sys
 import os
 import pytest
 
-import rips.generated.NNCProperties_pb2 as NNCProperties_pb2
+from rips.generated import NNCProperties_pb2
 
 sys.path.insert(1, os.path.join(sys.path[0], "../../"))
 import rips

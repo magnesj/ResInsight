@@ -29,4 +29,5 @@ extend-select = [
     "SIM102", # collapsible-if
     "B006", # mutable-argument-default
     "FURB167", # regex-flag-alias
+    "PLR0402", # manual-from-import
 ]
