@@ -10,4 +10,5 @@ extend-select = [
     "UP035", # deprecated-import
     "UP037", # quoted-annotation
     "UP032", # str-format
+    "UP031", # printf-string-formatting
 ]

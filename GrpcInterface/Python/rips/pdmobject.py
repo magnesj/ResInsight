@@ -50,7 +50,7 @@ def _rips_error_from_rpc_error(exc: grpc.RpcError) -> RipsError:
     """Translate a gRPC failure into a RipsError, adding context for the
     failure modes whose raw gRPC text says nothing useful."""
     details = exc.details() or ""
-    message = "%s" % details
+    message = details
 
     if "Channel closed" in details or exc.code() == grpc.StatusCode.UNAVAILABLE:
         # The connection to ResInsight went away mid-call. This is either a

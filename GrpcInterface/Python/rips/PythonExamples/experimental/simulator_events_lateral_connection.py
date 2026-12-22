@@ -104,7 +104,7 @@ def main() -> None:
     )
 
     print(
-        "1. Creating wells MAIN (branch 1) and LAT (branch 2, tie-in MD %g)" % TIE_IN_MD
+        f"1. Creating wells MAIN (branch 1) and LAT (branch 2, tie-in MD {TIE_IN_MD:g})"
     )
     main_well, lateral_well = create_wells(project)
 
@@ -153,8 +153,7 @@ def main() -> None:
             f"\n   Branch 2 is connected to a segment at MD {length:g} on branch {branch}"
         )
     print(
-        "   Expected: the well heel at MD %g, and nodes at 3600 and 3610 without 3500 and 3605"
-        % TIE_IN_MD
+        f"   Expected: the well heel at MD {TIE_IN_MD:g}, and nodes at 3600 and 3610 without 3500 and 3605"
     )
 
 

@@ -136,7 +136,7 @@ for well in wells:
             txt += str(line.kh) + "  "
             txt += fieldValueOrDefaultText(line, "skin_factor") + "  "
             txt += fieldValueOrDefaultText(line, "d_factor") + "  "
-            txt += "'%s'" % line.direction
+            txt += f"'{line.direction}'"
             txt += " /"
 
             if (line.HasField("completion_number")) and (line.completion_number > 0):
@@ -180,7 +180,7 @@ for well in wells:
             txt += str(line.kh) + "  "
             txt += fieldValueOrDefaultText(line, "skin_factor") + "  "
             txt += fieldValueOrDefaultText(line, "d_factor") + "  "
-            txt += "'%s'" % line.direction
+            txt += f"'{line.direction}'"
             txt += " /"
 
             print(txt)
