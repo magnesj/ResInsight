@@ -7,6 +7,7 @@ import pytest
 sys.path.insert(1, os.path.join(sys.path[0], "../../"))
 
 import dataroot
+import rips
 
 
 def _open_case(rips_instance):
@@ -95,7 +96,7 @@ def test_filtered_cells_null_filter_rejected(rips_instance, initialize_test):
     """Calling the internal method with a null filter is rejected by C++."""
     case = _open_case(rips_instance)
 
-    with pytest.raises(Exception):
+    with pytest.raises(rips.RipsError):
         case.filtered_cells_internal(
             filter=None, mask_key="ignored", time_step=0, grid_index=0
         )

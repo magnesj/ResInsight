@@ -35,4 +35,5 @@ extend-select = [
     "RUF012", # mutable-class-default
     "PLW1510", # subprocess-run-without-check
     "RUF007", # zip-instead-of-pairwise
+    "B017", # assert-raises-exception
 ]
