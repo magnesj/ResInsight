@@ -11,4 +11,5 @@ extend-select = [
     "UP037", # quoted-annotation
     "UP032", # str-format
     "UP031", # printf-string-formatting
+    "UP017", # datetime-timezone-utc
 ]
