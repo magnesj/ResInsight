@@ -61,16 +61,16 @@ TFACE
         x = point_cloud[row, 0]
         y = point_cloud[row, 1]
         z = point_cloud[row, 2]
-        txt = "PVRTX {} {:.3f} {:.3f} {:.3f} ".format(i, x, y, z)
+        txt = f"PVRTX {i} {x:.3f} {y:.3f} {z:.3f} "
         for property_index in range(0, num_props):
-            txt += "{:.3f} ".format(point_cloud[row, property_index])
+            txt += f"{point_cloud[row, property_index]:.3f} "
         txt += "\n"
         text_file.write(txt)
         i += 1
 
     mysurface = surf.faces.reshape(-1, 4)
     for p in mysurface:
-        txt = "TRGL {} {} {}\n".format(p[1] + 1, p[2] + 1, p[3] + 1)
+        txt = f"TRGL {p[1] + 1} {p[2] + 1} {p[3] + 1}\n"
         text_file.write(txt)
 
     text_file.write("END")
@@ -95,20 +95,14 @@ for fracture in fractures:
     fracture_name = fracture.user_description
 
     # Create the output directory
-    output_directory = (
-        Path(home_dir) / "thermal_fracture_surfaces" / "{}".format(fracture_name)
-    )
+    output_directory = Path(home_dir) / "thermal_fracture_surfaces" / f"{fracture_name}"
 
     output_directory.mkdir(parents=True, exist_ok=True)
     print("Creating result directory: ", output_directory.as_posix())
 
     time_steps = fracture.time_steps().values
     for time_step_index, time_step in enumerate(time_steps):
-        print(
-            "Generating surface for time step #{}: {}".format(
-                time_step_index, time_step
-            )
-        )
+        print(f"Generating surface for time step #{time_step_index}: {time_step}")
         temp_file_path = Path(temp_folder) / "output.xyz"
         fracture.export_to_file(
             file_path=temp_file_path.as_posix(), time_step=time_step_index
@@ -120,14 +114,10 @@ for fracture in fractures:
         )
 
         # Export surface ts file from the surface data
-        output_file_path = output_directory / "time_step_{:03d}.ts".format(
-            time_step_index
-        )
+        output_file_path = output_directory / f"time_step_{time_step_index:03d}.ts"
         export_surface_as_ts_file(
             surface, point_cloud, properties, output_file_path.as_posix()
         )
         print(
-            "Wrote surface for time step #{} to {}".format(
-                time_step, output_file_path.as_posix()
-            )
+            f"Wrote surface for time step #{time_step} to {output_file_path.as_posix()}"
         )

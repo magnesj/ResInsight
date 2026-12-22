@@ -546,7 +546,7 @@ def _actnum_value(value: object) -> int:
     except TypeError:
         number = float(value)  # type: ignore[arg-type]
         if not number.is_integer():
-            raise RipsError("Invalid ACTNUM value {}".format(value))
+            raise RipsError(f"Invalid ACTNUM value {value}")
         return int(number)
 
 
@@ -620,9 +620,7 @@ def set_key_values(self, key, values, dtype="float32"):
     reply = self.__key_value_store_stub.SetValue(request_iterator)
     if reply.accepted_value_count < len(values):
         raise RipsError(
-            "ResInsight accepted {} of {} values for key {}".format(
-                reply.accepted_value_count, len(values), key
-            )
+            f"ResInsight accepted {reply.accepted_value_count} of {len(values)} values for key {key}"
         )
 
 

@@ -95,10 +95,10 @@ def _triangle_index(value: Any) -> int:
     except TypeError:
         number = float(value)
         if not number.is_integer():
-            raise RipsError("Invalid triangle index {}".format(value))
+            raise RipsError(f"Invalid triangle index {value}")
         index = int(number)
     if index < 0:
-        raise RipsError("Invalid triangle index {}".format(value))
+        raise RipsError(f"Invalid triangle index {value}")
     return index
 
 
@@ -175,8 +175,8 @@ def get_geometry(
 
     if len(vertex_values) % 3 != 0 or len(indices) % 3 != 0:
         raise RipsError(
-            "Invalid geometry: {} vertex values and {} triangle indices, "
-            "both must be a multiple of three".format(len(vertex_values), len(indices))
+            f"Invalid geometry: {len(vertex_values)} vertex values and {len(indices)} triangle indices, "
+            "both must be a multiple of three"
         )
 
     vertices = [
@@ -256,7 +256,7 @@ def _check_surface_type(surface_type: type[SurfaceT]) -> None:
     ):
         raise RipsError(
             "surface_type must be a surface class such as rips.SurfaceInterface, "
-            "rips.Surface or rips.RegularSurface, got {}".format(surface_type)
+            f"rips.Surface or rips.RegularSurface, got {surface_type}"
         )
 
 

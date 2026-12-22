@@ -44,7 +44,7 @@ for c in cases:
     origin_x = bbox.min_x
     origin_y = bbox.min_y
 
-    name = "{} surface".format(c.name)
+    name = f"{c.name} surface"
 
     nx = 200
     ny = 100
