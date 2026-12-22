@@ -28,4 +28,5 @@ extend-select = [
     "TRY002", # raise-vanilla-class
     "SIM102", # collapsible-if
     "B006", # mutable-argument-default
+    "FURB167", # regex-flag-alias
 ]

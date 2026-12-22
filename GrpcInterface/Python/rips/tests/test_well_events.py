@@ -401,7 +401,11 @@ class TestScheduleGeneration:
         )
 
         assert (
-            len(re.findall(r"^\s*'OP5'\s+'", schedule_text.split("COMPORD")[0], re.M))
+            len(
+                re.findall(
+                    r"^\s*'OP5'\s+'", schedule_text.split("COMPORD")[0], re.MULTILINE
+                )
+            )
             == 1
         )
         assert schedule_text.count("'OP5' 'INPUT'") == 1
@@ -479,7 +483,7 @@ class TestScheduleGeneration:
         )
         combined = self._compdat_transmissibilities(shared, "OP5")
         compdat = shared.split("COMPDAT")[1].split("\n/")[0]
-        assert len(re.findall(r"^\s*'OP5'", compdat, re.M)) == len(single)
+        assert len(re.findall(r"^\s*'OP5'", compdat, re.MULTILINE)) == len(single)
         assert combined.keys() == single.keys()
         for cell, trans in single.items():
             assert combined[cell] == pytest.approx(2.0 * trans, rel=1e-6)
