@@ -1,5 +1,6 @@
 import sys
 import os
+import math
 
 import pytest
 
@@ -62,7 +63,7 @@ def test_filtered_cells_property_filter_pins_ordering(rips_instance, initialize_
 
     permx = case.grid_property("STATIC_NATIVE", "PERMX", 0)
 
-    finite = [v for v in permx if v == v]  # NaN-safe
+    finite = [v for v in permx if not math.isnan(v)]
     assert finite, "PERMX has no finite values in this case"
     lower = sorted(finite)[len(finite) // 4]
     upper = sorted(finite)[(3 * len(finite)) // 4]

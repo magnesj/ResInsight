@@ -30,4 +30,5 @@ extend-select = [
     "B006", # mutable-argument-default
     "FURB167", # regex-flag-alias
     "PLR0402", # manual-from-import
+    "PLR0124", # comparison-with-itself
 ]
