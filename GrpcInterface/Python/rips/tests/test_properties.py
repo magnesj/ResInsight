@@ -254,7 +254,7 @@ def test_exportPropertyInView(rips_instance, initialize_test):
         view = case.views()[0]
         with pytest.warns(DeprecationWarning):
             view.export_property()
-        expected_file_name = case.name + "-" + str("3D_View") + "-" + "T0" + "-SOIL"
+        expected_file_name = case.name + "-" + "3D_View" + "-" + "T0" + "-SOIL"
         full_path = tmpdirname + "/" + expected_file_name
         assert os.path.exists(full_path)
 

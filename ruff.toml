@@ -12,4 +12,5 @@ extend-select = [
     "UP032", # str-format
     "UP031", # printf-string-formatting
     "UP017", # datetime-timezone-utc
+    "UP018", # unnecessary-literal-constructor
 ]
