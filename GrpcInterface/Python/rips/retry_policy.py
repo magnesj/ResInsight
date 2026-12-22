@@ -18,14 +18,12 @@ class RetryPolicy(abc.ABC):
         """
         Generate a error message for user on time out.
         """
-        pass
 
     @abc.abstractmethod
     def num_retries(self) -> int:
         """
         Max number retries.
         """
-        pass
 
 
 class FixedRetryPolicy(RetryPolicy):

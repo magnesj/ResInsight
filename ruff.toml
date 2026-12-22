@@ -18,4 +18,5 @@ extend-select = [
     "RUF059", # unused-unpacked-variable
     "RUF015", # unnecessary-iterable-allocation-for-first-element
     "PIE808", # unnecessary-range-start
+    "PIE790", # unnecessary-placeholder
 ]
