@@ -312,17 +312,17 @@ class Duration:
     months: int = 0
     delta: datetime.timedelta = datetime.timedelta(0)
 
-    def __add__(self, other: "Duration") -> "Duration":
+    def __add__(self, other: Duration) -> Duration:
         if not isinstance(other, Duration):
             return NotImplemented
         return Duration(self.months + other.months, self.delta + other.delta)
 
-    def __sub__(self, other: "Duration") -> "Duration":
+    def __sub__(self, other: Duration) -> Duration:
         if not isinstance(other, Duration):
             return NotImplemented
         return Duration(self.months - other.months, self.delta - other.delta)
 
-    def __neg__(self) -> "Duration":
+    def __neg__(self) -> Duration:
         return Duration(-self.months, -self.delta)
 
     def __bool__(self) -> bool:
@@ -388,7 +388,7 @@ class FilterNode:
     """An ``AND``/``OR`` (any number of children) or ``NOT`` (one child) node."""
 
     op: str
-    children: tuple["FilterNode" | FilterTerm, ...]
+    children: tuple[FilterNode | FilterTerm, ...]
     # Expanded node count, kept so named references cannot blow up unnoticed.
     size: int = 1
     depth: int = 1
@@ -810,7 +810,7 @@ _ATTR_RE = re.compile(r'(?P<key>[A-Za-z_]\w*)\s*=\s*(?:"(?P<qval>[^"]*)"|(?P<val
 
 
 def parse_simulator_events_file(
-    path: str | "os.PathLike[str]",
+    path: str | os.PathLike[str],
     *,
     source: str | None = None,
 ) -> SimulatorEventsDocument:
@@ -823,7 +823,7 @@ def parse_simulator_events_file(
         return parse_simulator_events(handle.read(), source=source)
 
 
-def _source_labels(paths: list[str | "os.PathLike[str]"]) -> list[str]:
+def _source_labels(paths: list[str | os.PathLike[str]]) -> list[str]:
     """Return file names as labels, falling back to full paths when ambiguous."""
     names = [os.path.basename(os.fspath(path)) for path in paths]
     if len(set(names)) == len(names):
@@ -832,7 +832,7 @@ def _source_labels(paths: list[str | "os.PathLike[str]"]) -> list[str]:
 
 
 def parse_simulator_events_files(
-    paths: list[str | "os.PathLike[str]"],
+    paths: list[str | os.PathLike[str]],
 ) -> SimulatorEventsDocument:
     """Parse several SIMEVENTS files and merge them into one document.
 
@@ -2309,7 +2309,7 @@ def _apply_event_comment(event: SimulatorEvent, timeline_event: Any) -> None:
 
 
 def apply_simulator_events_file(
-    path: str | "os.PathLike[str]",
+    path: str | os.PathLike[str],
     timeline: Any,
     project: Any,
     *,
@@ -2324,7 +2324,7 @@ def apply_simulator_events_file(
 
 
 def apply_simulator_events_files(
-    paths: list[str | "os.PathLike[str]"],
+    paths: list[str | os.PathLike[str]],
     timeline: Any,
     project: Any,
     *,

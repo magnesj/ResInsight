@@ -294,7 +294,7 @@ class Instance:
         port: int = 50051,
         launched: bool = False,
         enable_heartbeat: bool = True,
-        process: "subprocess.Popen[bytes]" | None = None,
+        process: subprocess.Popen[bytes] | None = None,
     ) -> None:
         """Attempts to connect to ResInsight at a specific port on localhost
 
@@ -418,7 +418,7 @@ class Instance:
         interval_sec: float = 5.0,
         deadline_sec: float = 5.0,
         failure_threshold: int = 3,
-        on_failure: Callable[["RipsError"], None] | None = None,
+        on_failure: Callable[[RipsError], None] | None = None,
         busy_warning_sec: float = 60.0,
     ) -> None:
         """Start a background thread that periodically pings ResInsight.

@@ -8,4 +8,5 @@ extend-select = [
     "UP045", # non-pep604-annotation-optional
     "UP007", # non-pep604-annotation-union
     "UP035", # deprecated-import
+    "UP037", # quoted-annotation
 ]
