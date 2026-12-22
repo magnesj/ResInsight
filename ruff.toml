@@ -16,4 +16,5 @@ extend-select = [
     "UP009", # utf8-encoding-declaration
     "UP028", # yield-in-for-loop
     "RUF059", # unused-unpacked-variable
+    "RUF015", # unnecessary-iterable-allocation-for-first-element
 ]

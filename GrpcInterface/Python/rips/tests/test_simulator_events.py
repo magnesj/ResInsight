@@ -4066,11 +4066,11 @@ class TestSimulatorEventsIntegration:
             eclipse_case=case, export_msw_for_wells=[well]
         )
         header = schedule.split("WELSEGS\n", 1)[1].split("/", 1)[0]
-        header_values = [
+        header_values = next(
             line.split()
             for line in header.splitlines()
             if line.strip() and not line.strip().startswith("--")
-        ][0]
+        )
         top_length = float(header_values[2])
         assert top_length == pytest.approx(1200.0)
 
