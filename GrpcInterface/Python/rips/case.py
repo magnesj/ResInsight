@@ -688,8 +688,7 @@ def active_cell_property_async(
         time_step=time_step,
         porosity_model=porosity_model_enum,
     )
-    for chunk in self.__properties_stub.GetActiveCellProperty(request):
-        yield chunk
+    yield from self.__properties_stub.GetActiveCellProperty(request)
 
 
 @add_method(Case)
@@ -751,8 +750,7 @@ def selected_cell_property_async(
         time_step=time_step,
         porosity_model=porosity_model_enum,
     )
-    for chunk in self.__properties_stub.GetSelectedCellProperty(request):
-        yield chunk
+    yield from self.__properties_stub.GetSelectedCellProperty(request)
 
 
 @add_method(Case)
@@ -817,8 +815,7 @@ def grid_property_async(
         grid_index=grid_index,
         porosity_model=porosity_model_enum,
     )
-    for chunk in self.__properties_stub.GetGridProperty(request):
-        yield chunk
+    yield from self.__properties_stub.GetGridProperty(request)
 
 
 @add_method(Case)

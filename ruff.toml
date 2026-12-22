@@ -14,4 +14,5 @@ extend-select = [
     "UP017", # datetime-timezone-utc
     "UP018", # unnecessary-literal-constructor
     "UP009", # utf8-encoding-declaration
+    "UP028", # yield-in-for-loop
 ]

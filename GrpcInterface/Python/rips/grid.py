@@ -54,8 +54,7 @@ class Grid:
         chunks = self.__stub.GetCellCenters(
             Grid_pb2.GridRequest(case_request=case_request, grid_index=self.index)
         )
-        for chunk in chunks:
-            yield chunk
+        yield from chunks
 
     def cell_centers(self) -> list[Definitions_pb2.Vec3d]:
         """The cell center for all cells in given grid
@@ -81,8 +80,7 @@ class Grid:
             Grid_pb2.GridRequest(case_request=case_request, grid_index=self.index)
         )
 
-        for chunk in chunks:
-            yield chunk
+        yield from chunks
 
     def cell_corners(self):
         """The cell corners for all cells in given grid

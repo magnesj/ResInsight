@@ -685,8 +685,7 @@ def key_values_async(
     request = KeyValueStore_pb2.KeyValueStoreOutputRequest(
         name=key, element_type=element_type
     )
-    for chunk in self.__key_value_store_stub.GetValue(request):
-        yield chunk
+    yield from self.__key_value_store_stub.GetValue(request)
 
 
 @add_method(Project)

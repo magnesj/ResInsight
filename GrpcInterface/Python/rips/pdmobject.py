@@ -545,8 +545,7 @@ class PdmObjectBase:
         request = PdmObject_pb2.PdmObjectGetterRequest(
             object=self._pb2_object, method=method_name
         )
-        for chunk in self._pdm_object_stub.CallPdmObjectGetter(request):
-            yield chunk
+        yield from self._pdm_object_stub.CallPdmObjectGetter(request)
 
     def _call_get_method(self, method_name: str):
         all_values = []
