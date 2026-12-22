@@ -456,7 +456,7 @@ class PdmObjectBase:
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.NOT_FOUND:
                 return []  # Valid empty result
-            raise e
+            raise
 
     def children(
         self, child_field: str, class_definition: type[PdmObjectT]
@@ -476,7 +476,7 @@ class PdmObjectBase:
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.NOT_FOUND:
                 return []
-            raise e
+            raise
 
     def add_new_object(
         self, class_definition: type[PdmObjectT], child_field: str = ""
@@ -513,7 +513,7 @@ class PdmObjectBase:
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.NOT_FOUND:
                 return None
-            raise e
+            raise
 
     def ancestor(self, class_definition: type[PdmObjectT]) -> PdmObjectT | None:
         """Find the first ancestor that matches the provided class_keyword
@@ -539,7 +539,7 @@ class PdmObjectBase:
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.NOT_FOUND:
                 return None
-            raise e
+            raise
 
     def _call_get_method_async(self, method_name: str):
         request = PdmObject_pb2.PdmObjectGetterRequest(
