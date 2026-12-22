@@ -825,23 +825,22 @@ def test_completion_data_cross_validation(rips_instance, initialize_test):
         assert compdat.well_name == "CrossValidationWell", "Well name should match"
 
         # Check diameter matches
-        if compdat.HasField("diameter"):
-            if abs(compdat.diameter - diameter) < 0.001:
-                found_matching_entry = True
+        if compdat.HasField("diameter") and abs(compdat.diameter - diameter) < 0.001:
+            found_matching_entry = True
 
-                # Also check skin factor for this entry
-                if compdat.HasField("skin_factor"):
-                    assert abs(compdat.skin_factor - skin_factor) < 0.001, (
-                        "Skin factor should match"
-                    )
+            # Also check skin factor for this entry
+            if compdat.HasField("skin_factor"):
+                assert abs(compdat.skin_factor - skin_factor) < 0.001, (
+                    "Skin factor should match"
+                )
 
-                # Check MD range
-                if compdat.HasField("start_md") and compdat.HasField("end_md"):
-                    assert start_md <= compdat.start_md <= end_md + 5, (
-                        "Start MD should be in range"
-                    )
-                    assert start_md <= compdat.end_md <= end_md + 5, (
-                        "End MD should be in range"
-                    )
+            # Check MD range
+            if compdat.HasField("start_md") and compdat.HasField("end_md"):
+                assert start_md <= compdat.start_md <= end_md + 5, (
+                    "Start MD should be in range"
+                )
+                assert start_md <= compdat.end_md <= end_md + 5, (
+                    "End MD should be in range"
+                )
 
     assert found_matching_entry, f"Should find COMPDAT entry with diameter {diameter}"

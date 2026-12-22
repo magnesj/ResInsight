@@ -26,4 +26,5 @@ extend-select = [
     "TRY201", # verbose-raise
     "SIM115", # open-file-without-context-manager
     "TRY002", # raise-vanilla-class
+    "SIM102", # collapsible-if
 ]
