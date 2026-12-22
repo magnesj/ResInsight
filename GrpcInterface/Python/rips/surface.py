@@ -13,7 +13,7 @@ from .resinsight_classes import (
     SurfaceInterface,
     TriangulatedSurface,
 )
-from typing import Any, Callable, Optional, Sequence, TypeVar, Union
+from typing import Any, Callable, Sequence, TypeVar, Union
 
 SurfaceT = TypeVar("SurfaceT", bound=SurfaceInterface)
 ValueT = TypeVar("ValueT")
@@ -330,8 +330,8 @@ def surface_by_name(
     self: Project,
     name: str,
     surface_type: type[SurfaceT] = SurfaceInterface,  # type: ignore[assignment]
-    folder: Optional[SurfaceCollection] = None,
-) -> Optional[SurfaceT]:
+    folder: SurfaceCollection | None = None,
+) -> SurfaceT | None:
     """Get a surface by name
 
     Names are only unique within one folder. Without a folder the first match is

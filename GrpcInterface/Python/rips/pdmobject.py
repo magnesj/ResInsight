@@ -16,7 +16,7 @@ import Commands_pb2_grpc
 
 from .exception import RipsError
 
-from typing import Any, Callable, TypeVar, Union, Optional
+from typing import Any, Callable, TypeVar, Union
 from typing_extensions import ParamSpec
 
 # TypeVar for generic return types in PdmObjectBase methods
@@ -131,8 +131,8 @@ class PdmObjectBase:
 
     def __init__(
         self,
-        pb2_object: Optional[PdmObject_pb2.PdmObject],
-        channel: Optional[grpc.Channel],
+        pb2_object: PdmObject_pb2.PdmObject | None,
+        channel: grpc.Channel | None,
     ) -> None:
         self.__warnings = []
         self.__chunk_size = 8160
@@ -479,7 +479,7 @@ class PdmObjectBase:
 
     def add_new_object(
         self, class_definition: type[PdmObjectT], child_field: str = ""
-    ) -> Optional[PdmObjectT]:
+    ) -> PdmObjectT | None:
         """Create and add an object to the specified child field
         Arguments:
             class_definition[class]: Class definition of the object to create
@@ -514,7 +514,7 @@ class PdmObjectBase:
                 return None
             raise e
 
-    def ancestor(self, class_definition: type[PdmObjectT]) -> Optional[PdmObjectT]:
+    def ancestor(self, class_definition: type[PdmObjectT]) -> PdmObjectT | None:
         """Find the first ancestor that matches the provided class_keyword
         Arguments:
             class_definition[class]: A class definition matching the type of class wanted
@@ -670,7 +670,7 @@ class PdmObjectBase:
 
     def _call_pdm_method_return_optional_value(
         self, method_name: str, class_definition: type[PdmObjectT], **kwargs: Any
-    ) -> Optional[PdmObjectT]:
+    ) -> PdmObjectT | None:
         pb2_params = PdmObject_pb2.PdmObject(class_keyword=method_name)
         for key, value in kwargs.items():
             pb2_params.parameters[snake_to_camel(key)] = self.__convert_to_grpc_value(

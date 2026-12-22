@@ -1,5 +1,4 @@
 import uuid
-from typing import Optional
 
 from .exception import RipsError
 from .pdmobject import add_method
@@ -7,7 +6,7 @@ from .project import Project
 from .resinsight_classes import WellLog
 
 
-def _try_read_key(project: Project, key: str) -> Optional[list[float]]:
+def _try_read_key(project: Project, key: str) -> list[float] | None:
     try:
         return project.key_values(key, dtype="float64")
     except RipsError:

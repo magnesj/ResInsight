@@ -15,8 +15,6 @@ from .case import Case
 from .view import View
 from .pdmobject import add_method
 
-from typing import Optional
-
 
 @add_method(SimulationWell)
 def __custom_init__(
@@ -95,7 +93,7 @@ def accumulated_perforation_length(self: SimulationWell, timestep: int) -> float
 
 
 @add_method(SimulationWell)
-def case(self: SimulationWell) -> Optional[Case]:
+def case(self: SimulationWell) -> Case | None:
     view = self.ancestor(View)
     if view:
         return view.case()

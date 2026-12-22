@@ -6,7 +6,7 @@ in a timeline-based event system. Events can be perforation events, valve events
 segment changes, well state changes, and production/injection control changes.
 """
 
-from typing import Any, Optional
+from typing import Any
 from datetime import date, datetime
 
 from .pdmobject import add_method
@@ -331,7 +331,7 @@ def add_insert_date_event(
 @add_method(WellEventTimeline)
 def generate_schedule_text(
     self: WellEventTimeline,
-    eclipse_case: Optional[EclipseCase] = None,
+    eclipse_case: EclipseCase | None = None,
     export_msw_for_wells: list[WellPath] = [],
     first_date_as_comment: bool = True,
     align_columns: bool = False,
@@ -422,7 +422,7 @@ def generate_schedule_text(
     return ""
 
 
-def _format_query_date(query_date: Optional[str | date | datetime]) -> str:
+def _format_query_date(query_date: str | date | datetime | None) -> str:
     """Convert an optional query bound to an ISO string. None gives an empty
     string (no limit). A datetime keeps its time of day."""
     if query_date is None:
@@ -435,10 +435,10 @@ def _format_query_date(query_date: Optional[str | date | datetime]) -> str:
 @add_method(WellEventTimeline)
 def event_dates(
     self: WellEventTimeline,
-    start_date: Optional[str | date | datetime] = None,
-    end_date: Optional[str | date | datetime] = None,
-    wells: Optional[list[WellPath]] = None,
-    event_types: Optional[list[str]] = None,
+    start_date: str | date | datetime | None = None,
+    end_date: str | date | datetime | None = None,
+    wells: list[WellPath] | None = None,
+    event_types: list[str] | None = None,
 ) -> list[datetime]:
     """Return the sorted, unique dates of the timeline events matching all filters.
 
@@ -480,11 +480,11 @@ def event_dates(
 @add_method(WellEventTimeline)
 def earliest_event_date(
     self: WellEventTimeline,
-    start_date: Optional[str | date | datetime] = None,
-    end_date: Optional[str | date | datetime] = None,
-    wells: Optional[list[WellPath]] = None,
-    event_types: Optional[list[str]] = None,
-) -> Optional[datetime]:
+    start_date: str | date | datetime | None = None,
+    end_date: str | date | datetime | None = None,
+    wells: list[WellPath] | None = None,
+    event_types: list[str] | None = None,
+) -> datetime | None:
     """Return the earliest date of the timeline events matching all filters,
     or None when no event matches. See event_dates() for the arguments."""
     dates = event_dates(self, start_date, end_date, wells, event_types)
@@ -494,11 +494,11 @@ def earliest_event_date(
 @add_method(WellEventTimeline)
 def latest_event_date(
     self: WellEventTimeline,
-    start_date: Optional[str | date | datetime] = None,
-    end_date: Optional[str | date | datetime] = None,
-    wells: Optional[list[WellPath]] = None,
-    event_types: Optional[list[str]] = None,
-) -> Optional[datetime]:
+    start_date: str | date | datetime | None = None,
+    end_date: str | date | datetime | None = None,
+    wells: list[WellPath] | None = None,
+    event_types: list[str] | None = None,
+) -> datetime | None:
     """Return the latest date of the timeline events matching all filters, or
     None when no event matches. See event_dates() for the arguments."""
     dates = event_dates(self, start_date, end_date, wells, event_types)
@@ -508,9 +508,9 @@ def latest_event_date(
 @add_method(WellEventTimeline)
 def wells_with_events(
     self: WellEventTimeline,
-    start_date: Optional[str | date | datetime] = None,
-    end_date: Optional[str | date | datetime] = None,
-    event_types: Optional[list[str]] = None,
+    start_date: str | date | datetime | None = None,
+    end_date: str | date | datetime | None = None,
+    event_types: list[str] | None = None,
 ) -> list[WellPath]:
     """Return the well paths with timeline events matching all filters, sorted
     by name. See event_dates() for the arguments.

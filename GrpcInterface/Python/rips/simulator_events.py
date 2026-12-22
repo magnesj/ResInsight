@@ -205,7 +205,7 @@ import difflib
 import os
 import re
 from dataclasses import dataclass, field, replace
-from typing import Any, Callable, Optional, Union
+from typing import Any, Callable, Union
 
 from .exception import RipsError
 
@@ -227,7 +227,7 @@ class SourceLoc:
 
     line: int
     text: str
-    source: Optional[str] = None
+    source: str | None = None
 
 
 def _loc_label(loc: SourceLoc) -> str:
@@ -249,7 +249,7 @@ class ParseIssue:
     """A single fatal problem found while parsing."""
 
     message: str
-    loc: Optional[SourceLoc]
+    loc: SourceLoc | None
 
 
 class SimulatorEventsParseError(Exception):
@@ -261,9 +261,9 @@ class SimulatorEventsParseError(Exception):
 
     def __init__(
         self,
-        message: Optional[str] = None,
-        loc: Optional[SourceLoc] = None,
-        errors: Optional[list[ParseIssue]] = None,
+        message: str | None = None,
+        loc: SourceLoc | None = None,
+        errors: list[ParseIssue] | None = None,
     ) -> None:
         if errors is not None:
             self.errors = list(errors)
@@ -294,7 +294,7 @@ class FilterTerm:
     """
 
     result_name: str
-    result_type: Optional[str]
+    result_type: str | None
     op: str
     value: float
 
@@ -422,7 +422,7 @@ class EventFilter:
     ``name`` is the FILTER declaration name, or None for an inline expression.
     """
 
-    name: Optional[str]
+    name: str | None
     expr: FilterExpr
 
 
@@ -455,7 +455,7 @@ class WellSpecState:
 
     group: str
     crossflow: bool
-    refdepth: Optional[float]
+    refdepth: float | None
     phase: str
 
 
@@ -478,15 +478,15 @@ class SimulatorEvent:
     event_date: datetime.datetime
     attributes: dict[str, AttrValue]
     loc: SourceLoc
-    filter: Optional[EventFilter] = None
-    well_spec: Optional[WellSpecState] = None
-    segment_spec: Optional[SegmentSpecState] = None
-    raw_text: Optional[str] = None
-    raw_placement: Optional[str] = None
-    raw_anchor: Optional[str] = None
+    filter: EventFilter | None = None
+    well_spec: WellSpecState | None = None
+    segment_spec: SegmentSpecState | None = None
+    raw_text: str | None = None
+    raw_placement: str | None = None
+    raw_anchor: str | None = None
     raw_priority: int = 0
     scope: str = "SCHEDULE"
-    scope_name: Optional[str] = None
+    scope_name: str | None = None
 
 
 @dataclass
@@ -512,8 +512,8 @@ class _ReportSpec:
     """One INSERT_DATE event, expanded after all event dates are known."""
 
     event: SimulatorEvent
-    every: Optional[Duration]
-    end: Optional[datetime.datetime]
+    every: Duration | None
+    end: datetime.datetime | None
 
     @property
     def start(self) -> datetime.datetime:
@@ -536,7 +536,7 @@ class SimulatorEventsDocument:
     schedule_events: list[SimulatorEvent] = field(default_factory=list)
     insert_date_events: list[SimulatorEvent] = field(default_factory=list)
     warnings: list[ParseWarning] = field(default_factory=list)
-    source: Optional[str] = None
+    source: str | None = None
 
     @property
     def insert_dates(self) -> list[datetime.datetime]:
@@ -545,11 +545,11 @@ class SimulatorEventsDocument:
 
     def events(
         self,
-        start_date: Optional[datetime.datetime] = None,
-        end_date: Optional[datetime.datetime] = None,
-        wells: Optional[list[str]] = None,
-        groups: Optional[list[str]] = None,
-        event_types: Optional[list[str]] = None,
+        start_date: datetime.datetime | None = None,
+        end_date: datetime.datetime | None = None,
+        wells: list[str] | None = None,
+        groups: list[str] | None = None,
+        event_types: list[str] | None = None,
     ) -> list[SimulatorEvent]:
         """Return events for the selected owners, filtered by date and type.
 
@@ -607,14 +607,14 @@ class SimulatorEventsDocument:
         """
         return sorted({event.event_date for event in self.events(**filters)})
 
-    def earliest_event_date(self, **filters: Any) -> Optional[datetime.datetime]:
+    def earliest_event_date(self, **filters: Any) -> datetime.datetime | None:
         """Return the earliest date of the events matching ``filters``, or
         ``None`` when no event matches. Accepts the arguments of :meth:`events`.
         """
         dates = self.event_dates(**filters)
         return dates[0] if dates else None
 
-    def latest_event_date(self, **filters: Any) -> Optional[datetime.datetime]:
+    def latest_event_date(self, **filters: Any) -> datetime.datetime | None:
         """Return the latest date of the events matching ``filters``, or
         ``None`` when no event matches. Accepts the arguments of :meth:`events`.
         """
@@ -623,9 +623,9 @@ class SimulatorEventsDocument:
 
     def wells_with_events(
         self,
-        start_date: Optional[datetime.datetime] = None,
-        end_date: Optional[datetime.datetime] = None,
-        event_types: Optional[list[str]] = None,
+        start_date: datetime.datetime | None = None,
+        end_date: datetime.datetime | None = None,
+        event_types: list[str] | None = None,
     ) -> list[str]:
         """Return the sorted names of the wells with events matching the filters.
 
@@ -656,9 +656,9 @@ class SimulatorEventsDocument:
 
     def groups_with_events(
         self,
-        start_date: Optional[datetime.datetime] = None,
-        end_date: Optional[datetime.datetime] = None,
-        event_types: Optional[list[str]] = None,
+        start_date: datetime.datetime | None = None,
+        end_date: datetime.datetime | None = None,
+        event_types: list[str] | None = None,
     ) -> list[str]:
         """Return the sorted names of the groups with events matching the
         filters. See :meth:`events` for the filter semantics.
@@ -795,7 +795,7 @@ _DURATION_COMPONENT_RE = re.compile(r"(?P<number>\d+(?:\.\d+)?)(?P<unit>[A-Za-z]
 _TIME_OF_DAY_RE = re.compile(r"\d{2}:\d{2}:\d{2}(?:\.\d+)?")
 # Duration units in the order they must appear, with their length in seconds
 # (None for the calendar-relative month).
-_DURATION_UNITS: tuple[tuple[str, Optional[int]], ...] = (
+_DURATION_UNITS: tuple[tuple[str, int | None], ...] = (
     ("mon", None),
     ("d", 86400),
     ("h", 3600),
@@ -811,7 +811,7 @@ _ATTR_RE = re.compile(r'(?P<key>[A-Za-z_]\w*)\s*=\s*(?:"(?P<qval>[^"]*)"|(?P<val
 def parse_simulator_events_file(
     path: Union[str, "os.PathLike[str]"],
     *,
-    source: Optional[str] = None,
+    source: str | None = None,
 ) -> SimulatorEventsDocument:
     """Parse a SIMEVENTS file from disk into an :class:`SimulatorEventsDocument`.
 
@@ -933,7 +933,7 @@ def merge_simulator_events_documents(
 
 
 def parse_simulator_events(
-    text: str, *, source: Optional[str] = None
+    text: str, *, source: str | None = None
 ) -> SimulatorEventsDocument:
     """Parse SIMEVENTS 1.3 text into an :class:`SimulatorEventsDocument`.
 
@@ -944,7 +944,7 @@ def parse_simulator_events(
         SimulatorEventsParseError: carrying every error found in the file. A missing or
             unsupported ``SIMEVENTS`` header aborts immediately.
     """
-    version: Optional[str] = None
+    version: str | None = None
     unit_holder = ["METRIC"]  # mutable so _parse_line can update it
     variables: dict[str, SimulatorEventValue] = {}
     wells: list[WellBlock] = []
@@ -955,7 +955,7 @@ def parse_simulator_events(
     errors: list[ParseIssue] = []
     # Event lines append to the current sink: a WellBlock's event list or the
     # document-level schedule_events list.
-    current_events: Optional[list[SimulatorEvent]] = None
+    current_events: list[SimulatorEvent] | None = None
 
     source_lines = text.splitlines()
     line_index = 0
@@ -1402,9 +1402,9 @@ def _parse_line(
     schedule_events: list[SimulatorEvent],
     report_specs: list[_ReportSpec],
     warnings: list[ParseWarning],
-    current_events: Optional[list[SimulatorEvent]],
+    current_events: list[SimulatorEvent] | None,
     unit_holder: list[str],
-) -> Optional[list[SimulatorEvent]]:
+) -> list[SimulatorEvent] | None:
     """Dispatch one non-header line; returns the current event sink."""
     first = line.split(None, 1)[0]
 
@@ -1602,7 +1602,7 @@ def _insert_date_spec(
             loc,
         )
 
-    every: Optional[Duration] = None
+    every: Duration | None = None
     if "EVERY" in event.attributes:
         raw = event.attributes["EVERY"].raw
         match = _DURATION_EXPR_RE.match(raw)
@@ -1620,7 +1620,7 @@ def _insert_date_spec(
                 f"INSERT_DATE EVERY must be a positive duration, got {raw!r}", loc
             )
 
-    end: Optional[datetime.datetime] = None
+    end: datetime.datetime | None = None
     if "UNTIL" in event.attributes:
         if every is None:
             raise SimulatorEventsParseError("INSERT_DATE UNTIL requires EVERY", loc)
@@ -1860,7 +1860,7 @@ def _parse_filter_expr(
     tokens = [t for t in tokens if t]
     pos = 0
 
-    def peek() -> Optional[str]:
+    def peek() -> str | None:
         return tokens[pos] if pos < len(tokens) else None
 
     def advance() -> str:
@@ -1955,7 +1955,7 @@ def _parse_filter_term(chunk: str, loc: SourceLoc) -> FilterTerm:
         raise SimulatorEventsParseError(_malformed_filter_term_message(chunk), loc)
 
     qual = match.group("qual")
-    result_type: Optional[str] = None
+    result_type: str | None = None
     if qual is not None:
         result_type = _RESULT_TYPE_ALIASES.get(qual.upper())
         if result_type is None:
@@ -2057,7 +2057,7 @@ def _parse_raw_text_event(
             loc,
         )
 
-    anchor: Optional[str] = None
+    anchor: str | None = None
     if "ANCHOR" in event.attributes:
         anchor_value = event.attributes["ANCHOR"].value
         if not isinstance(anchor_value, str) or not anchor_value.strip():
@@ -2114,7 +2114,7 @@ def _parse_event_line(
     attr_str = parts[1] if len(parts) > 1 else ""
     attributes = _parse_attributes(attr_str, loc)
 
-    event_filter: Optional[EventFilter] = None
+    event_filter: EventFilter | None = None
     if event_type.upper() == "PERFORATION" and "FILTER" in attributes:
         event_filter = _resolve_event_filter(attributes["FILTER"], variables, loc)
 
@@ -2700,7 +2700,7 @@ class _FilterContext:
 
     case: Any
     resolved_types: dict[FilterTerm, str] = field(default_factory=dict)
-    combined_by_key: dict[tuple[Optional[str], Any], Any] = field(default_factory=dict)
+    combined_by_key: dict[tuple[str | None, Any], Any] = field(default_factory=dict)
     properties_by_type: dict[str, list[str]] = field(default_factory=dict)
 
     def available(self, result_type: str) -> list[str]:
@@ -2717,7 +2717,7 @@ class _FilterContext:
 
 def _prepare_filter_context(
     document: SimulatorEventsDocument, project: Any, case: Any
-) -> Optional[_FilterContext]:
+) -> _FilterContext | None:
     """Build a filter context when the document uses filters; else None.
 
     Resolves every filter term's result type up front so a missing result
@@ -2772,7 +2772,7 @@ def _prepare_filter_context(
     return ctx
 
 
-def _resolve_result_type(ctx: _FilterContext, term: FilterTerm) -> Optional[str]:
+def _resolve_result_type(ctx: _FilterContext, term: FilterTerm) -> str | None:
     """Return the result type holding this term's result, or None if missing."""
     search_order = (
         (term.result_type,)
@@ -2852,7 +2852,7 @@ def _materialize_filter(ctx: _FilterContext, event_filter: EventFilter) -> Any:
     return combined
 
 
-def _suspected_typo(event_type: str) -> Optional[str]:
+def _suspected_typo(event_type: str) -> str | None:
     """Return the built-in event type this one looks like a misspelling of."""
     if event_type == "TUBING":
         return "SEGMENT"
@@ -2864,7 +2864,7 @@ def _apply_member_event(
     event: SimulatorEvent,
     timeline: Any,
     report: ApplyReport,
-    group_name: Optional[str],
+    group_name: str | None,
 ) -> None:
     """Expand a GROUP MEMBER event into one GRUPTREE event per member."""
     if group_name is None:
@@ -2915,7 +2915,7 @@ def _apply_schedule_event(
     event: SimulatorEvent,
     timeline: Any,
     report: ApplyReport,
-    group_name: Optional[str] = None,
+    group_name: str | None = None,
 ) -> None:
     """Apply one GROUP- or SCHEDULE-block event as an Eclipse keyword."""
     event_type = event.event_type.upper()
@@ -3044,7 +3044,7 @@ def _apply_perforation(
     well_path: Any,
     timeline: Any,
     report: ApplyReport,
-    ctx: Optional[_FilterContext] = None,
+    ctx: _FilterContext | None = None,
 ) -> None:
     if not _check_completion_attrs(
         event, "PERFORATION", _PERF_KNOWN, _PERF_REQUIRED, report, ignored=set()
@@ -3084,7 +3084,7 @@ def _apply_segment(
     well_path: Any,
     timeline: Any,
     report: ApplyReport,
-    ctx: Optional[_FilterContext] = None,
+    ctx: _FilterContext | None = None,
 ) -> None:
     if not _check_completion_attrs(
         event, "SEGMENT", _SEGMENT_KNOWN, _SEGMENT_REQUIRED, report
@@ -3156,7 +3156,7 @@ def _apply_valve(
     well_path: Any,
     timeline: Any,
     report: ApplyReport,
-    ctx: Optional[_FilterContext] = None,
+    ctx: _FilterContext | None = None,
 ) -> None:
     if not _check_completion_attrs(
         event, "VALVE", _VALVE_KNOWN, _VALVE_REQUIRED, report
@@ -3190,7 +3190,7 @@ def _apply_state(
     well_path: Any,
     timeline: Any,
     report: ApplyReport,
-    ctx: Optional[_FilterContext] = None,
+    ctx: _FilterContext | None = None,
 ) -> None:
     if not _check_completion_attrs(
         event, "STATE", _STATE_KNOWN, _STATE_REQUIRED, report
@@ -3211,7 +3211,7 @@ def _apply_wellspec(
     well_path: Any,
     timeline: Any,
     report: ApplyReport,
-    ctx: Optional[_FilterContext] = None,
+    ctx: _FilterContext | None = None,
 ) -> None:
     if event.well_spec is None:
         return
@@ -3234,7 +3234,7 @@ def _apply_segmentspec(
     well_path: Any,
     timeline: Any,
     report: ApplyReport,
-    ctx: Optional[_FilterContext] = None,
+    ctx: _FilterContext | None = None,
 ) -> None:
     if event.segment_spec is None:
         return
@@ -3299,7 +3299,7 @@ def _apply_wconhist(
     well_path: Any,
     timeline: Any,
     report: ApplyReport,
-    ctx: Optional[_FilterContext] = None,
+    ctx: _FilterContext | None = None,
 ) -> None:
     _apply_keyword(event, well_path, timeline, report, "WCONHIST", _WCONHIST_FIELD_MAP)
 
@@ -3309,7 +3309,7 @@ def _apply_weltarg(
     well_path: Any,
     timeline: Any,
     report: ApplyReport,
-    ctx: Optional[_FilterContext] = None,
+    ctx: _FilterContext | None = None,
 ) -> None:
     _apply_keyword(event, well_path, timeline, report, "WELTARG", _WELTARG_FIELD_MAP)
 
@@ -3327,13 +3327,13 @@ def _apply_generic_well_keyword(
     well_path: Any,
     timeline: Any,
     report: ApplyReport,
-    ctx: Optional[_FilterContext] = None,
+    ctx: _FilterContext | None = None,
 ) -> None:
     _apply_keyword(event, well_path, timeline, report, event.event_type.upper(), {})
 
 
 _EventDispatch = Callable[
-    [SimulatorEvent, Any, Any, ApplyReport, Optional[_FilterContext]], None
+    [SimulatorEvent, Any, Any, ApplyReport, _FilterContext | None], None
 ]
 
 # Built-in event types. Any other event type inside a WELL block is passed
@@ -3408,7 +3408,7 @@ def _apply_to_running_instance(document: SimulatorEventsDocument) -> int:
     return 1 if report.errors else 0
 
 
-def _cli(argv: Optional[list[str]] = None) -> int:
+def _cli(argv: list[str] | None = None) -> int:
     import argparse
 
     arg_parser = argparse.ArgumentParser(

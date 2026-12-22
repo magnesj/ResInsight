@@ -37,8 +37,6 @@ from .resinsight_classes import (
     WellPath,
 )
 
-from typing import Optional
-
 
 @add_method(Project)
 def __custom_init__(self, pb2_object, channel: grpc.Channel) -> None:
@@ -112,7 +110,7 @@ def cases(self: Project) -> list[Reservoir]:
 
 
 @add_method(Project)
-def case(self: Project, case_id: int) -> Optional[Reservoir]:
+def case(self: Project, case_id: int) -> Reservoir | None:
     """Get a specific grid case from the provided case Id
 
     Arguments:
@@ -160,7 +158,7 @@ def summary_cases(self):
 
 
 @add_method(Project)
-def color_legend_collection(self: Project) -> Optional[ColorLegendCollection]:
+def color_legend_collection(self: Project) -> ColorLegendCollection | None:
     """Get the project's color legend collection
 
     Returns:

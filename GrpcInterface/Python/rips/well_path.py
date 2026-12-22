@@ -10,8 +10,6 @@ from .pdmobject import add_method
 from .project import Project
 from .resinsight_classes import Reservoir, WellPath
 
-from typing import Optional
-
 
 @add_method(WellPath)
 def __custom_init__(
@@ -24,7 +22,7 @@ def __custom_init__(
 def trajectory_properties(
     self: WellPath,
     resampling_interval: float,
-    case: Optional[Reservoir] = None,
+    case: Reservoir | None = None,
 ) -> dict[str, list[float]]:
     """Extracts properties from a well path trajectory.
 
@@ -93,8 +91,8 @@ def add_well_log(
     name: str,
     measured_depth: list[float],
     channel_data: dict[str, list[float]],
-    tvd_msl: Optional[list[float]] = None,
-    tvd_rkb: Optional[list[float]] = None,
+    tvd_msl: list[float] | None = None,
+    tvd_rkb: list[float] | None = None,
 ) -> object:
     """Add imported well log data to well path.
 

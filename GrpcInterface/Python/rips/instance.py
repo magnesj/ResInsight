@@ -33,7 +33,7 @@ from .grpc_retry_interceptor import RetryOnRpcErrorClientInterceptor
 from .generated.generated_classes import CommandRouter
 from .exception import RipsError
 
-from typing import Callable, Optional
+from typing import Callable
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
@@ -82,10 +82,10 @@ class Instance:
             Set when creating an instance and updated when opening/closing projects.
     """
 
-    _last_version_check_error: Optional[grpc.RpcError]
+    _last_version_check_error: grpc.RpcError | None
     _connection_lost: bool
-    _heartbeat_thread: Optional[threading.Thread]
-    _heartbeat_stop: Optional[threading.Event]
+    _heartbeat_thread: threading.Thread | None
+    _heartbeat_stop: threading.Event | None
 
     @staticmethod
     def __is_port_in_use(port: int) -> bool:
@@ -294,7 +294,7 @@ class Instance:
         port: int = 50051,
         launched: bool = False,
         enable_heartbeat: bool = True,
-        process: Optional["subprocess.Popen[bytes]"] = None,
+        process: "subprocess.Popen[bytes]" | None = None,
     ) -> None:
         """Attempts to connect to ResInsight at a specific port on localhost
 
@@ -313,7 +313,7 @@ class Instance:
         self.port: int = port
         self._last_version_check_error = None
         self._connection_lost = False
-        self._connection_lost_message: Optional[str] = None
+        self._connection_lost_message: str | None = None
         self._heartbeat_thread = None
         self._heartbeat_stop = None
         self._process = process
@@ -418,7 +418,7 @@ class Instance:
         interval_sec: float = 5.0,
         deadline_sec: float = 5.0,
         failure_threshold: int = 3,
-        on_failure: Optional[Callable[["RipsError"], None]] = None,
+        on_failure: Callable[["RipsError"], None] | None = None,
         busy_warning_sec: float = 60.0,
     ) -> None:
         """Start a background thread that periodically pings ResInsight.
@@ -486,7 +486,7 @@ class Instance:
 
         def _run() -> None:
             consecutive_failures = 0
-            busy_since: Optional[float] = None
+            busy_since: float | None = None
             busy_warned = False
             while not stop_event.is_set():
                 try:
@@ -559,7 +559,7 @@ class Instance:
         self._heartbeat_thread = None
         self._heartbeat_stop = None
 
-    def _process_exit_code(self) -> Optional[int]:
+    def _process_exit_code(self) -> int | None:
         """Exit code of the ResInsight process we launched, or None when the
         process is still running (or was not launched by this client)."""
         if self._process is None:

@@ -10,7 +10,6 @@ import Grid_pb2
 import Grid_pb2_grpc
 import Definitions_pb2
 
-from typing import Optional
 from grpc import Channel
 
 from .case import Case
@@ -30,7 +29,7 @@ class Grid:
         self.index: int = index
         self.cached_dimensions = None
 
-    def dimensions(self) -> Optional[Definitions_pb2.Vec3i]:
+    def dimensions(self) -> Definitions_pb2.Vec3i | None:
         """The dimensions in i, j, k direction
 
         Returns:

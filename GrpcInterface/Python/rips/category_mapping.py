@@ -9,8 +9,6 @@ in place so views referencing it keep their binding. When the property is
 shown in a 3D view, the legend's item names are used as the category labels.
 """
 
-from typing import Optional
-
 from .pdmobject import add_method
 from .project import Project
 from .resinsight_classes import Case, ColorLegend, ColorLegendItem
@@ -47,9 +45,9 @@ def set_discrete_property_category_names(
     self: Case,
     property_name: str,
     value_names: dict[int, str],
-    value_colors: Optional[dict[int, str]] = None,
-    legend_name: Optional[str] = None,
-) -> Optional[ColorLegend]:
+    value_colors: dict[int, str] | None = None,
+    legend_name: str | None = None,
+) -> ColorLegend | None:
     """Bind integer values of a discrete grid property to text labels.
 
     Use this after uploading a discrete property via set_grid_property(...,
@@ -110,7 +108,7 @@ def set_discrete_property_category_names(
     )
 
 
-def _find_default_legend(case: Case, property_name: str) -> Optional[ColorLegend]:
+def _find_default_legend(case: Case, property_name: str) -> ColorLegend | None:
     """Look up the color legend bound to (case, property_name).
 
     Returns None when no mapping has been registered.

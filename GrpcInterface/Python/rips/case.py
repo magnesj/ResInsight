@@ -38,7 +38,7 @@ result
 import grpc
 import uuid
 import warnings
-from typing import Any, Iterable, Iterator, Optional, Union
+from typing import Any, Iterable, Iterator, Union
 
 import Case_pb2
 import Case_pb2_grpc
@@ -428,7 +428,7 @@ def days_since_start(self) -> list[float]:
 
 
 @add_method(Case)
-def view(self, view_id: int) -> Optional[View]:
+def view(self, view_id: int) -> View | None:
     """Get a particular view belonging to a case by providing view id
 
     Arguments:
@@ -969,7 +969,7 @@ def create_well_bore_stability_plot(
     self,
     well_path: Union[str, WellPath],
     time_step: int,
-    parameters: Optional[WbsParameters] = None,
+    parameters: WbsParameters | None = None,
 ) -> WellBoreStabilityPlot:
     """Create a new well bore stability plot
 
@@ -1018,7 +1018,7 @@ def create_well_bore_stability_plot(
 
 @add_method(Case)
 def import_formation_names(
-    self, formation_files: Optional[Union[str, list[str]]] = None
+    self, formation_files: Union[str, list[str]] | None = None
 ) -> None:
     """Import formation names into project and apply it to the current case
 
