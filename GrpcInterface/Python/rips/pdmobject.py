@@ -594,7 +594,7 @@ class PdmObjectBase:
                         )
                     )
                 else:
-                    raise Exception("Wrong data type for set method")
+                    raise RipsError("Wrong data type for set method")
                 index += actual_chunk_size
             yield chunk
         # Final empty message to signal completion
@@ -711,7 +711,7 @@ class PdmObjectBase:
         known valid state. Failures reported by ResInsight raise RipsError.
         """
         if self._pdm_object_stub is None:
-            raise Exception(
+            raise RipsError(
                 "Object is not connected to GRPC service so cannot update ResInsight"
             )
 
@@ -747,6 +747,6 @@ class PdmObjectBase:
         if self._pdm_object_stub is not None:
             self._pdm_object_stub.DeleteExistingPdmObject(self._pb2_object)
         else:
-            raise Exception(
+            raise RipsError(
                 "Object is not connected to GRPC service so cannot update ResInsight"
             )
