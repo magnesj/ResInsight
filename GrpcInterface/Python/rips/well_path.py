@@ -1,3 +1,4 @@
+import contextlib
 import uuid
 import grpc
 
@@ -239,10 +240,9 @@ def add_well_log(
         # original exception so callers see the typed RipsError (with
         # gRPC code/details) instead of a generic RuntimeError.
         for temp_key in temp_keys:
-            try:
+            # Ignore cleanup errors
+            with contextlib.suppress(Exception):
                 project.remove_key_values(temp_key)
-            except Exception:
-                pass  # Ignore cleanup errors
         raise
 
 

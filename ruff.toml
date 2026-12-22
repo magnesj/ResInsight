@@ -20,4 +20,5 @@ extend-select = [
     "PIE808", # unnecessary-range-start
     "PIE790", # unnecessary-placeholder
     "PERF402", # manual-list-copy
+    "S110", # try-except-pass
 ]

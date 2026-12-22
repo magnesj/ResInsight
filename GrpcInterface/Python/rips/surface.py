@@ -1,3 +1,4 @@
+import contextlib
 import inspect
 import operator
 import uuid
@@ -70,10 +71,8 @@ def get_property(self: RegularSurface, name: str) -> list[float]:
         self.get_property_to_key(name=name, value_key=key)
         return project.key_values(key)
     finally:
-        try:
+        with contextlib.suppress(Exception):
             project.remove_key_values(key)
-        except Exception:
-            pass
 
 
 def _flatten(
@@ -244,10 +243,8 @@ def get_property(self: TriangulatedSurface, name: str) -> list[float]:  # noqa: 
         self.get_property_to_key(name=name, value_key=key)
         return project.key_values(key)
     finally:
-        try:
+        with contextlib.suppress(Exception):
             project.remove_key_values(key)
-        except Exception:
-            pass
 
 
 def _check_surface_type(surface_type: type[SurfaceT]) -> None:

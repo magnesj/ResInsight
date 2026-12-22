@@ -6,6 +6,7 @@ creating connections to ResInsight
 """
 
 from __future__ import annotations
+import contextlib
 import os
 import socket
 import logging
@@ -580,10 +581,8 @@ class Instance:
             raise RipsError(message, location=self.location)
 
     def __del__(self):
-        try:
+        with contextlib.suppress(Exception):
             self.stop_heartbeat()
-        except Exception:
-            pass
 
     def set_start_dir(self, path: str):
         """Set current start directory

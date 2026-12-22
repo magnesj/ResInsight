@@ -1,3 +1,4 @@
+import contextlib
 import uuid
 
 from .exception import RipsError
@@ -74,7 +75,5 @@ def well_log_data(self: WellLog) -> dict[str, list[float]]:
     finally:
         cleanup_keys = [md_key, tvd_msl_key, tvd_rkb_key, *channel_keys.values()]
         for key in cleanup_keys:
-            try:
+            with contextlib.suppress(Exception):
                 project.remove_key_values(key)
-            except Exception:
-                pass
