@@ -27,4 +27,5 @@ extend-select = [
     "SIM115", # open-file-without-context-manager
     "TRY002", # raise-vanilla-class
     "SIM102", # collapsible-if
+    "B006", # mutable-argument-default
 ]

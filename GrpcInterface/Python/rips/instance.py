@@ -144,7 +144,7 @@ class Instance:
         console: bool = False,
         launch_port: int = 0,
         init_timeout: int = 300,
-        command_line_parameters: list[str] = [],
+        command_line_parameters: list[str] | None = None,
         enable_heartbeat: bool = True,
     ) -> Instance:
         """Launch a new Instance of ResInsight. This requires the environment variable
@@ -213,7 +213,7 @@ class Instance:
                 str(requested_port),
                 "--portnumberfile",
                 str(port_number_file),
-            ] + command_line_parameters
+            ] + (command_line_parameters or [])
             if console:
                 logger.info("Launching as console app")
                 parameters.append("--console")

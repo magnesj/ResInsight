@@ -332,7 +332,7 @@ def add_insert_date_event(
 def generate_schedule_text(
     self: WellEventTimeline,
     eclipse_case: EclipseCase | None = None,
-    export_msw_for_wells: list[WellPath] = [],
+    export_msw_for_wells: list[WellPath] | None = None,
     first_date_as_comment: bool = True,
     align_columns: bool = False,
 ) -> str:
@@ -356,8 +356,8 @@ def generate_schedule_text(
             ...), schedule keywords and raw text are still emitted.
         export_msw_for_wells (List[WellPath]): Wells for which the
             multi-segment-well keywords (WELSEGS, COMPSEGS, WSEGVALV, WSEGAICD)
-            are exported. Wells not in the list get no MSW keywords. An empty
-            list (the default) suppresses MSW export for all wells.
+            are exported. Wells not in the list get no MSW keywords. None (the
+            default) or an empty list suppresses MSW export for all wells.
         first_date_as_comment (bool): When True (the default), the first
             (earliest) date is written as a comment line (e.g. "-- Date: 1 JAN
             2024") instead of a DATES keyword. This avoids a DATES entry equal
@@ -413,7 +413,7 @@ def generate_schedule_text(
     """
     container = self.generate_schedule(
         eclipse_case=eclipse_case,
-        export_msw_for_wells=export_msw_for_wells,
+        export_msw_for_wells=export_msw_for_wells or [],
         first_date_as_comment=first_date_as_comment,
         align_columns=align_columns,
     )
