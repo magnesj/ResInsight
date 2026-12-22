@@ -13,7 +13,7 @@ from .resinsight_classes import (
     SurfaceInterface,
     TriangulatedSurface,
 )
-from typing import Any, Callable, Sequence, TypeVar, Union
+from typing import Any, Callable, Sequence, TypeVar
 
 SurfaceT = TypeVar("SurfaceT", bound=SurfaceInterface)
 ValueT = TypeVar("ValueT")
@@ -76,7 +76,7 @@ def get_property(self: RegularSurface, name: str) -> list[float]:
 
 
 def _flatten(
-    values: Sequence[Union[Any, Iterable[Any]]], convert: Callable[[Any], ValueT]
+    values: Sequence[Any | Iterable[Any]], convert: Callable[[Any], ValueT]
 ) -> list[ValueT]:
     flat: list[ValueT] = []
     for value in values:
@@ -104,8 +104,8 @@ def _triangle_index(value: Any) -> int:
 @add_method(TriangulatedSurface)
 def set_geometry(
     self: TriangulatedSurface,
-    vertices: Sequence[Union[float, Iterable[float]]],
-    triangles: Sequence[Union[int, Iterable[int]]],
+    vertices: Sequence[float | Iterable[float]],
+    triangles: Sequence[int | Iterable[int]],
 ) -> None:
     """Sets the vertices and triangles of a triangulated surface.
 

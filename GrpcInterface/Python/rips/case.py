@@ -38,7 +38,7 @@ result
 import grpc
 import uuid
 import warnings
-from typing import Any, Iterable, Iterator, Union
+from typing import Any, Iterable, Iterator
 
 import Case_pb2
 import Case_pb2_grpc
@@ -488,7 +488,7 @@ def export_snapshots_of_all_views(
 def export_well_path_completions(
     self,
     time_step: int,
-    well_path_names: Union[str, list[str]],
+    well_path_names: str | list[str],
     file_split: str,
     compdat_export: str = "TRANSMISSIBILITIES",
     include_perforations: bool = True,
@@ -582,7 +582,7 @@ def export_msw(self, well_path: str) -> Any:
 def create_lgr_for_completion(
     self,
     time_step: int,
-    well_path_names: Union[str, list[str]],
+    well_path_names: str | list[str],
     refinement_i: int,
     refinement_j: int,
     refinement_k: int,
@@ -967,7 +967,7 @@ def set_grid_property(
 @add_method(GeoMechCase)
 def create_well_bore_stability_plot(
     self,
-    well_path: Union[str, WellPath],
+    well_path: str | WellPath,
     time_step: int,
     parameters: WbsParameters | None = None,
 ) -> WellBoreStabilityPlot:
@@ -1018,7 +1018,7 @@ def create_well_bore_stability_plot(
 
 @add_method(Case)
 def import_formation_names(
-    self, formation_files: Union[str, list[str]] | None = None
+    self, formation_files: str | list[str] | None = None
 ) -> None:
     """Import formation names into project and apply it to the current case
 

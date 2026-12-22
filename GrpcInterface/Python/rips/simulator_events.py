@@ -205,11 +205,11 @@ import difflib
 import os
 import re
 from dataclasses import dataclass, field, replace
-from typing import Any, Callable, Union
+from typing import Any, Callable
 
 from .exception import RipsError
 
-AttrScalar = Union[str, int, float, bool]
+AttrScalar = str | int | float | bool
 
 
 # ---------------------------------------------------------------------------
@@ -387,7 +387,7 @@ class FilterNode:
     """An ``AND``/``OR`` (any number of children) or ``NOT`` (one child) node."""
 
     op: str
-    children: tuple[Union["FilterNode", FilterTerm], ...]
+    children: tuple["FilterNode" | FilterTerm, ...]
     # Expanded node count, kept so named references cannot blow up unnoticed.
     size: int = 1
     depth: int = 1
@@ -404,7 +404,7 @@ class FilterNode:
 class FilterExpr:
     """A parsed filter expression: a tree of comparison terms and AND/OR/NOT."""
 
-    root: Union[FilterNode, FilterTerm]
+    root: FilterNode | FilterTerm
     raw: str
 
     @property
@@ -436,7 +436,7 @@ class SimulatorEventValue:
     """
 
     kind: str
-    value: Union[datetime.datetime, Duration, str, FilterExpr]
+    value: datetime.datetime | Duration | str | FilterExpr
     loc: SourceLoc
 
 
@@ -809,7 +809,7 @@ _ATTR_RE = re.compile(r'(?P<key>[A-Za-z_]\w*)\s*=\s*(?:"(?P<qval>[^"]*)"|(?P<val
 
 
 def parse_simulator_events_file(
-    path: Union[str, "os.PathLike[str]"],
+    path: str | "os.PathLike[str]",
     *,
     source: str | None = None,
 ) -> SimulatorEventsDocument:
@@ -822,7 +822,7 @@ def parse_simulator_events_file(
         return parse_simulator_events(handle.read(), source=source)
 
 
-def _source_labels(paths: list[Union[str, "os.PathLike[str]"]]) -> list[str]:
+def _source_labels(paths: list[str | "os.PathLike[str]"]) -> list[str]:
     """Return file names as labels, falling back to full paths when ambiguous."""
     names = [os.path.basename(os.fspath(path)) for path in paths]
     if len(set(names)) == len(names):
@@ -831,7 +831,7 @@ def _source_labels(paths: list[Union[str, "os.PathLike[str]"]]) -> list[str]:
 
 
 def parse_simulator_events_files(
-    paths: list[Union[str, "os.PathLike[str]"]],
+    paths: list[str | "os.PathLike[str]"],
 ) -> SimulatorEventsDocument:
     """Parse several SIMEVENTS files and merge them into one document.
 
@@ -1868,26 +1868,26 @@ def _parse_filter_expr(
         pos += 1
         return tokens[pos - 1]
 
-    def parse_chain(op: str, operand: Any) -> Union[FilterNode, FilterTerm]:
+    def parse_chain(op: str, operand: Any) -> FilterNode | FilterTerm:
         items = [operand()]
         while peek() == op:
             advance()
             items.append(operand())
         return items[0] if len(items) == 1 else _make_filter_node(op, tuple(items))
 
-    def parse_or() -> Union[FilterNode, FilterTerm]:
+    def parse_or() -> FilterNode | FilterTerm:
         return parse_chain("OR", parse_and)
 
-    def parse_and() -> Union[FilterNode, FilterTerm]:
+    def parse_and() -> FilterNode | FilterTerm:
         return parse_chain("AND", parse_not)
 
-    def parse_not() -> Union[FilterNode, FilterTerm]:
+    def parse_not() -> FilterNode | FilterTerm:
         if peek() == "NOT":
             advance()
             return _make_filter_node("NOT", (parse_not(),))
         return parse_primary()
 
-    def parse_primary() -> Union[FilterNode, FilterTerm]:
+    def parse_primary() -> FilterNode | FilterTerm:
         token = peek()
         if token is None or token in ("AND", "OR", ")"):
             raise SimulatorEventsParseError(
@@ -2308,7 +2308,7 @@ def _apply_event_comment(event: SimulatorEvent, timeline_event: Any) -> None:
 
 
 def apply_simulator_events_file(
-    path: Union[str, "os.PathLike[str]"],
+    path: str | "os.PathLike[str]",
     timeline: Any,
     project: Any,
     *,
@@ -2323,7 +2323,7 @@ def apply_simulator_events_file(
 
 
 def apply_simulator_events_files(
-    paths: list[Union[str, "os.PathLike[str]"]],
+    paths: list[str | "os.PathLike[str]"],
     timeline: Any,
     project: Any,
     *,
@@ -2788,7 +2788,7 @@ def _resolve_result_type(ctx: _FilterContext, term: FilterTerm) -> str | None:
 def _add_filter_node(
     ctx: _FilterContext,
     parent: Any,
-    node: Union[FilterNode, FilterTerm],
+    node: FilterNode | FilterTerm,
     exclude: bool = False,
 ) -> None:
     """Add a filter tree node below a combined filter; NOT becomes EXCLUDE mode."""
@@ -2837,7 +2837,7 @@ def _materialize_filter(ctx: _FilterContext, event_filter: EventFilter) -> Any:
     while isinstance(root, FilterNode) and root.op == "NOT":
         root, exclude = root.children[0], not exclude
     group_op = "AND"
-    children: tuple[Union[FilterNode, FilterTerm], ...] = (root,)
+    children: tuple[FilterNode | FilterTerm, ...] = (root,)
     if isinstance(root, FilterNode) and root.op in ("AND", "OR"):
         group_op, children = root.op, root.children
     combined = ctx.case.data_filter_collection().add_combined_filter(
@@ -3314,7 +3314,7 @@ def _apply_weltarg(
     _apply_keyword(event, well_path, timeline, report, "WELTARG", _WELTARG_FIELD_MAP)
 
 
-def _as_number(attr: AttrValue, loc: SourceLoc) -> Union[int, float]:
+def _as_number(attr: AttrValue, loc: SourceLoc) -> int | float:
     if isinstance(attr.value, bool) or not isinstance(attr.value, (int, float)):
         raise SimulatorEventsParseError(
             f"Expected a numeric value, got {attr.raw!r}", loc

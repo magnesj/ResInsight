@@ -1,7 +1,7 @@
 import math
 import uuid
 import grpc
-from typing import Union, cast
+from typing import cast
 
 import SimulatorTables_pb2
 import SimulatorTables_pb2_grpc
@@ -133,7 +133,7 @@ def import_well_path_from_points(
 @add_method(WellPathCollection)
 def completion_data_unified(
     self: WellPathCollection,
-    wells: Union[list[WellPath], list[str]] | None = None,
+    wells: list[WellPath] | list[str] | None = None,
     case_id: int | None = None,
 ) -> SimulatorTables_pb2.SimulatorTableData:
     """Get unified completion data for multiple wells.
