@@ -32,4 +32,5 @@ extend-select = [
     "PLR0402", # manual-from-import
     "PLR0124", # comparison-with-itself
     "SIM114", # if-with-same-arms
+    "RUF012", # mutable-class-default
 ]

@@ -16,6 +16,7 @@ import re
 import runpy
 import subprocess
 import sys
+from typing import ClassVar
 
 import pytest
 
@@ -185,7 +186,7 @@ class FakeDataFilterCollection:
 class FakeCase:
     """A case with canned per-type result names and a data filter collection."""
 
-    _PROPERTIES = {
+    _PROPERTIES: ClassVar[dict[str, list[str]]] = {
         "STATIC_NATIVE": ["PORO", "PERMX"],
         "DYNAMIC_NATIVE": ["SOIL", "PRESSURE", "PORO"],
         "GENERATED": [],
