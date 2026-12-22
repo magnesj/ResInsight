@@ -21,4 +21,5 @@ extend-select = [
     "PIE790", # unnecessary-placeholder
     "PERF402", # manual-list-copy
     "S110", # try-except-pass
+    "BLE001", # blind-except
 ]

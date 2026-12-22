@@ -57,5 +57,5 @@ for prop in roff_case.available_properties(rips.PropertyType.STATIC_NATIVE):
 
 try:
     alias_result = roff_case.grid_property(rips.PropertyType.STATIC_NATIVE, "PERMX", 0)
-except Exception:
+except rips.RipsError:
     print("Result PERMX no longer exists!")

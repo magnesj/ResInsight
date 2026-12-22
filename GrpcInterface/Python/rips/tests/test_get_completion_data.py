@@ -315,7 +315,7 @@ def test_get_completion_data_invalid_case_id(rips_instance, initialize_test):
         # Should return empty data or handle gracefully
         assert completion_data is not None
         # With invalid case, completion data should be empty or minimal
-    except Exception as e:
+    except rips.RipsError as e:
         # Acceptable if it throws an error for invalid case ID
         assert (
             "case" in str(e).lower()

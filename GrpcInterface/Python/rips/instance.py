@@ -567,7 +567,7 @@ class Instance:
             return None
         try:
             return self._process.poll()
-        except Exception:
+        except Exception:  # noqa: BLE001 - diagnostics must not raise
             return None
 
     def check_alive(self) -> None:

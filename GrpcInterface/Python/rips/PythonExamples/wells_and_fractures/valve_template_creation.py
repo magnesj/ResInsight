@@ -129,7 +129,7 @@ def main():
             print("   No well paths available - skipping completion example")
             print("   Load a case with well paths to see this in action")
 
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - the demo continues without a case
         print(f"   Could not create completion example: {e}")
         print("   This is expected if no case/well paths are loaded")
 

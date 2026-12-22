@@ -1,6 +1,9 @@
 import sys
 import os
 
+import grpc
+import pytest
+
 sys.path.insert(1, os.path.join(sys.path[0], "../../"))
 import rips
 
@@ -16,12 +19,9 @@ def test_well_path(rips_instance, initialize_test):
     well_path.delete()
     assert len(well_path_coll.well_paths()) == 1
 
-    try:
-        # Delete again should throw exception
+    # Delete again should throw exception
+    with pytest.raises(grpc.RpcError):
         well_path.delete()
-        assert False
-    except Exception:
-        assert True
 
     well_path2.delete()
     assert len(well_path_coll.well_paths()) == 0
