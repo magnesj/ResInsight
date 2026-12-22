@@ -25,9 +25,7 @@ def _format_date(event_date: str | date | datetime) -> str:
     """Convert date to ISO format string (YYYY-MM-DD)."""
     if isinstance(event_date, str):
         return event_date
-    elif isinstance(event_date, datetime):
-        return event_date.strftime("%Y-%m-%d")
-    elif isinstance(event_date, date):
+    elif isinstance(event_date, date):  # also matches datetime
         return event_date.strftime("%Y-%m-%d")
     else:
         raise TypeError(
