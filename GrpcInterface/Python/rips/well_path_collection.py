@@ -11,6 +11,7 @@ import PdmObject_pb2
 from .pdmobject import add_method
 from .resinsight_classes import WellPathCollection, WellPath
 from .project import Project
+import itertools
 
 
 @add_method(WellPathCollection)
@@ -81,7 +82,7 @@ def import_well_path_from_points(
             raise ValueError("All measured depth values must be numeric")
         if not all(math.isfinite(md) for md in md_values):
             raise ValueError("All measured depth values must be finite")
-        if any(b <= a for a, b in zip(md_values, md_values[1:])):
+        if any(b <= a for a, b in itertools.pairwise(md_values)):
             raise ValueError("measured_depths must be strictly increasing")
 
     # Extract separate x, y, z arrays
