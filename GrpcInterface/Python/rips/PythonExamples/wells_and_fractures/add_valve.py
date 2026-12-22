@@ -27,7 +27,7 @@ valve = main_well_path.add_icv_valve(240.0)
 
 # default for valve should be open
 if valve.is_open:
-    print("Valve %s is open!" % valve.name)
+    print(f"Valve {valve.name} is open!")
 else:
     print("Valve shut!")
 
@@ -38,7 +38,7 @@ valve.update()
 
 # valve should now be shut
 if valve.is_open:
-    print("Valve %s is open!" % valve.name)
+    print(f"Valve {valve.name} is open!")
 else:
     print("Valve shut!")
 

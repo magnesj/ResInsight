@@ -6,6 +6,7 @@ creating connections to ResInsight
 """
 
 from __future__ import annotations
+import contextlib
 import os
 import socket
 import logging
@@ -33,7 +34,7 @@ from .grpc_retry_interceptor import RetryOnRpcErrorClientInterceptor
 from .generated.generated_classes import CommandRouter
 from .exception import RipsError
 
-from typing import Callable, List, Optional, Tuple
+from collections.abc import Callable
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
@@ -82,10 +83,10 @@ class Instance:
             Set when creating an instance and updated when opening/closing projects.
     """
 
-    _last_version_check_error: Optional[grpc.RpcError]
+    _last_version_check_error: grpc.RpcError | None
     _connection_lost: bool
-    _heartbeat_thread: Optional[threading.Thread]
-    _heartbeat_stop: Optional[threading.Event]
+    _heartbeat_thread: threading.Thread | None
+    _heartbeat_stop: threading.Event | None
 
     @staticmethod
     def __is_port_in_use(port: int) -> bool:
@@ -143,7 +144,7 @@ class Instance:
         console: bool = False,
         launch_port: int = 0,
         init_timeout: int = 300,
-        command_line_parameters: List[str] = [],
+        command_line_parameters: list[str] | None = None,
         enable_heartbeat: bool = True,
     ) -> Instance:
         """Launch a new Instance of ResInsight. This requires the environment variable
@@ -178,8 +179,8 @@ class Instance:
         if not resinsight_executable:
             filename = Path(sys.prefix) / "share" / "rips" / "rips_config.json"
             if filename.is_file():
-                f = open(filename)
-                data = json.load(f)
+                with open(filename) as f:
+                    data = json.load(f)
                 resinsight_executable = data["resinsight_executable"]
                 if resinsight_executable:
                     logger.info(
@@ -206,19 +207,19 @@ class Instance:
         logger.info("Trying to launch %s", resinsight_executable)
         with tempfile.TemporaryDirectory() as tmp_dir_path:
             port_number_file = tmp_dir_path + "/portnumber.txt"
-            parameters: List[str] = [
+            parameters: list[str] = [
                 resinsight_executable,
                 "--server",
                 str(requested_port),
                 "--portnumberfile",
                 str(port_number_file),
-            ] + command_line_parameters
+            ] + (command_line_parameters or [])
             if console:
                 logger.info("Launching as console app")
                 parameters.append("--console")
 
             # Stringify all parameters
-            for i in range(0, len(parameters)):
+            for i in range(len(parameters)):
                 parameters[i] = str(parameters[i])
 
             process = subprocess.Popen(parameters)
@@ -275,7 +276,7 @@ class Instance:
     def __execute_command(self, **command_params):
         return self.commands.Execute(Commands_pb2.CommandParams(**command_params))
 
-    def __check_version(self) -> Tuple[bool, bool]:
+    def __check_version(self) -> tuple[bool, bool]:
         try:
             major_version_ok = self.major_version() == int(
                 RiaVersionInfo.RESINSIGHT_MAJOR_VERSION
@@ -294,7 +295,7 @@ class Instance:
         port: int = 50051,
         launched: bool = False,
         enable_heartbeat: bool = True,
-        process: Optional["subprocess.Popen[bytes]"] = None,
+        process: subprocess.Popen[bytes] | None = None,
     ) -> None:
         """Attempts to connect to ResInsight at a specific port on localhost
 
@@ -313,7 +314,7 @@ class Instance:
         self.port: int = port
         self._last_version_check_error = None
         self._connection_lost = False
-        self._connection_lost_message: Optional[str] = None
+        self._connection_lost_message: str | None = None
         self._heartbeat_thread = None
         self._heartbeat_stop = None
         self._process = process
@@ -365,7 +366,7 @@ class Instance:
 
         retry_policy = ExponentialBackoffRetryPolicy()
         if self.launched:
-            for num_tries in range(0, retry_policy.num_retries()):
+            for num_tries in range(retry_policy.num_retries()):
                 connection_ok, version_ok = self.__check_version()
                 if connection_ok:
                     break
@@ -418,7 +419,7 @@ class Instance:
         interval_sec: float = 5.0,
         deadline_sec: float = 5.0,
         failure_threshold: int = 3,
-        on_failure: Optional[Callable[["RipsError"], None]] = None,
+        on_failure: Callable[[RipsError], None] | None = None,
         busy_warning_sec: float = 60.0,
     ) -> None:
         """Start a background thread that periodically pings ResInsight.
@@ -486,7 +487,7 @@ class Instance:
 
         def _run() -> None:
             consecutive_failures = 0
-            busy_since: Optional[float] = None
+            busy_since: float | None = None
             busy_warned = False
             while not stop_event.is_set():
                 try:
@@ -559,14 +560,14 @@ class Instance:
         self._heartbeat_thread = None
         self._heartbeat_stop = None
 
-    def _process_exit_code(self) -> Optional[int]:
+    def _process_exit_code(self) -> int | None:
         """Exit code of the ResInsight process we launched, or None when the
         process is still running (or was not launched by this client)."""
         if self._process is None:
             return None
         try:
             return self._process.poll()
-        except Exception:
+        except Exception:  # noqa: BLE001 - diagnostics must not raise
             return None
 
     def check_alive(self) -> None:
@@ -580,10 +581,8 @@ class Instance:
             raise RipsError(message, location=self.location)
 
     def __del__(self):
-        try:
+        with contextlib.suppress(Exception):
             self.stop_heartbeat()
-        except Exception:
-            pass
 
     def set_start_dir(self, path: str):
         """Set current start directory

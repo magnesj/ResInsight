@@ -15,8 +15,6 @@ from .case import Case
 from .view import View
 from .pdmobject import add_method
 
-from typing import List, Optional
-
 
 @add_method(SimulationWell)
 def __custom_init__(
@@ -28,7 +26,7 @@ def __custom_init__(
 @add_method(SimulationWell)
 def status(
     self: SimulationWell, timestep: int
-) -> List[SimulationWell_pb2.SimulationWellStatus]:
+) -> list[SimulationWell_pb2.SimulationWellStatus]:
     """Get simulation well status
 
      **SimulationWellStatus class description**::
@@ -51,7 +49,7 @@ def status(
 @add_method(SimulationWell)
 def cells(
     self: SimulationWell, timestep: int
-) -> List[SimulationWell_pb2.SimulationWellCellInfo]:
+) -> list[SimulationWell_pb2.SimulationWellCellInfo]:
     """Get reservoir cells the simulation well is defined for
 
      **SimulationWellCellInfo class description**::
@@ -95,7 +93,7 @@ def accumulated_perforation_length(self: SimulationWell, timestep: int) -> float
 
 
 @add_method(SimulationWell)
-def case(self: SimulationWell) -> Optional[Case]:
+def case(self: SimulationWell) -> Case | None:
     view = self.ancestor(View)
     if view:
         return view.case()

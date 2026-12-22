@@ -95,7 +95,7 @@ def test_value_unchanged_after_validation_error(rips_instance, initialize_test):
     # Also set a different version for (should also be rolled back)
     completions_settings.fluid_in_place_region = 12
 
-    with pytest.raises(Exception):
+    with pytest.raises(rips.RipsError):
         completions_settings.update()
 
     # Value should remain at the previous valid value (42)

@@ -1,3 +1,4 @@
+import contextlib
 import inspect
 import operator
 import uuid
@@ -13,14 +14,15 @@ from .resinsight_classes import (
     SurfaceInterface,
     TriangulatedSurface,
 )
-from typing import Any, Callable, List, Optional, Sequence, Tuple, Type, TypeVar, Union
+from typing import Any, TypeVar
+from collections.abc import Callable, Sequence
 
 SurfaceT = TypeVar("SurfaceT", bound=SurfaceInterface)
 ValueT = TypeVar("ValueT")
 
 
 @add_method(RegularSurface)
-def set_property(self: RegularSurface, name: str, values: List[float]) -> None:
+def set_property(self: RegularSurface, name: str, values: list[float]) -> None:
     """Sets a property on a regular surface.
 
     Arguments:
@@ -38,7 +40,7 @@ def set_property(self: RegularSurface, name: str, values: List[float]) -> None:
 
 
 @add_method(RegularSurface)
-def available_properties(self: RegularSurface) -> List[str]:
+def available_properties(self: RegularSurface) -> list[str]:
     """Gets the list of available property names on a regular surface.
 
     Returns:
@@ -49,7 +51,7 @@ def available_properties(self: RegularSurface) -> List[str]:
 
 
 @add_method(RegularSurface)
-def get_property(self: RegularSurface, name: str) -> List[float]:
+def get_property(self: RegularSurface, name: str) -> list[float]:
     """Gets a property from a regular surface.
 
     Arguments:
@@ -69,16 +71,14 @@ def get_property(self: RegularSurface, name: str) -> List[float]:
         self.get_property_to_key(name=name, value_key=key)
         return project.key_values(key)
     finally:
-        try:
+        with contextlib.suppress(Exception):
             project.remove_key_values(key)
-        except Exception:
-            pass
 
 
 def _flatten(
-    values: Sequence[Union[Any, Iterable[Any]]], convert: Callable[[Any], ValueT]
-) -> List[ValueT]:
-    flat: List[ValueT] = []
+    values: Sequence[Any | Iterable[Any]], convert: Callable[[Any], ValueT]
+) -> list[ValueT]:
+    flat: list[ValueT] = []
     for value in values:
         if isinstance(value, Iterable):
             flat.extend(convert(v) for v in value)
@@ -94,18 +94,18 @@ def _triangle_index(value: Any) -> int:
     except TypeError:
         number = float(value)
         if not number.is_integer():
-            raise RipsError("Invalid triangle index {}".format(value))
+            raise RipsError(f"Invalid triangle index {value}")
         index = int(number)
     if index < 0:
-        raise RipsError("Invalid triangle index {}".format(value))
+        raise RipsError(f"Invalid triangle index {value}")
     return index
 
 
 @add_method(TriangulatedSurface)
 def set_geometry(
     self: TriangulatedSurface,
-    vertices: Sequence[Union[float, Iterable[float]]],
-    triangles: Sequence[Union[int, Iterable[int]]],
+    vertices: Sequence[float | Iterable[float]],
+    triangles: Sequence[int | Iterable[int]],
 ) -> None:
     """Sets the vertices and triangles of a triangulated surface.
 
@@ -139,7 +139,7 @@ def set_geometry(
 @add_method(TriangulatedSurface)
 def get_geometry(
     self: TriangulatedSurface,
-) -> Tuple[List[List[float]], List[List[int]]]:
+) -> tuple[list[list[float]], list[list[int]]]:
     """Gets the vertices and triangles of a triangulated surface.
 
     The depth offset is not applied, so the result is the geometry as
@@ -174,8 +174,8 @@ def get_geometry(
 
     if len(vertex_values) % 3 != 0 or len(indices) % 3 != 0:
         raise RipsError(
-            "Invalid geometry: {} vertex values and {} triangle indices, "
-            "both must be a multiple of three".format(len(vertex_values), len(indices))
+            f"Invalid geometry: {len(vertex_values)} vertex values and {len(indices)} triangle indices, "
+            "both must be a multiple of three"
         )
 
     vertices = [
@@ -195,7 +195,7 @@ def get_geometry(
 
 @add_method(TriangulatedSurface)  # type: ignore[no-redef]
 def set_property(  # noqa: F811
-    self: TriangulatedSurface, name: str, values: List[float]
+    self: TriangulatedSurface, name: str, values: list[float]
 ) -> None:
     """Sets a property on a triangulated surface.
 
@@ -213,7 +213,7 @@ def set_property(  # noqa: F811
 
 
 @add_method(TriangulatedSurface)  # type: ignore[no-redef]
-def available_properties(self: TriangulatedSurface) -> List[str]:  # noqa: F811
+def available_properties(self: TriangulatedSurface) -> list[str]:  # noqa: F811
     """Gets the list of available property names on a triangulated surface.
 
     Returns:
@@ -224,7 +224,7 @@ def available_properties(self: TriangulatedSurface) -> List[str]:  # noqa: F811
 
 
 @add_method(TriangulatedSurface)  # type: ignore[no-redef]
-def get_property(self: TriangulatedSurface, name: str) -> List[float]:  # noqa: F811
+def get_property(self: TriangulatedSurface, name: str) -> list[float]:  # noqa: F811
     """Gets a property from a triangulated surface.
 
     Arguments:
@@ -243,29 +243,27 @@ def get_property(self: TriangulatedSurface, name: str) -> List[float]:  # noqa: 
         self.get_property_to_key(name=name, value_key=key)
         return project.key_values(key)
     finally:
-        try:
+        with contextlib.suppress(Exception):
             project.remove_key_values(key)
-        except Exception:
-            pass
 
 
-def _check_surface_type(surface_type: Type[SurfaceT]) -> None:
+def _check_surface_type(surface_type: type[SurfaceT]) -> None:
     if not (
         inspect.isclass(surface_type) and issubclass(surface_type, SurfaceInterface)
     ):
         raise RipsError(
             "surface_type must be a surface class such as rips.SurfaceInterface, "
-            "rips.Surface or rips.RegularSurface, got {}".format(surface_type)
+            f"rips.Surface or rips.RegularSurface, got {surface_type}"
         )
 
 
 @add_method(SurfaceCollection)
 def surfaces(
     self: SurfaceCollection,
-    surface_type: Type[SurfaceT] = SurfaceInterface,
+    surface_type: type[SurfaceT] = SurfaceInterface,
     recursive: bool = False,
     include_ensembles: bool = False,
-) -> List[SurfaceT]:
+) -> list[SurfaceT]:
     """Get the surfaces in this folder
 
     Arguments:
@@ -283,7 +281,7 @@ def surfaces(
     """
     _check_surface_type(surface_type)
 
-    result: List[SurfaceT] = [
+    result: list[SurfaceT] = [
         s for s in self.surfaces_field() if isinstance(s, surface_type)
     ]
     if recursive:
@@ -301,9 +299,9 @@ def surfaces(
 @add_method(Project)  # type: ignore[no-redef]
 def surfaces(  # noqa: F811
     self: Project,
-    surface_type: Type[SurfaceT] = SurfaceInterface,
+    surface_type: type[SurfaceT] = SurfaceInterface,
     include_ensembles: bool = False,
-) -> List[SurfaceT]:
+) -> list[SurfaceT]:
     """Get all surfaces in the project, from the top surface folder and its sub folders
 
     Arguments:
@@ -329,9 +327,9 @@ def surfaces(  # noqa: F811
 def surface_by_name(
     self: Project,
     name: str,
-    surface_type: Type[SurfaceT] = SurfaceInterface,  # type: ignore[assignment]
-    folder: Optional[SurfaceCollection] = None,
-) -> Optional[SurfaceT]:
+    surface_type: type[SurfaceT] = SurfaceInterface,  # type: ignore[assignment]
+    folder: SurfaceCollection | None = None,
+) -> SurfaceT | None:
     """Get a surface by name
 
     Names are only unique within one folder. Without a folder the first match is

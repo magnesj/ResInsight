@@ -5,7 +5,7 @@ for both summary ensembles and summary groups. Use the ``is_ensemble`` flag to
 pick the ensembles.
 """
 
-from typing import Any, Dict, List
+from typing import Any
 
 from .pdmobject import add_method
 from .resinsight_classes import SummaryEnsemble
@@ -14,7 +14,7 @@ from .resinsight_classes import SummaryEnsemble
 @add_method(SummaryEnsemble)
 def vector_values(
     self: SummaryEnsemble, address: str, time_resolution: str = "NONE"
-) -> Dict[int, Dict[str, List[Any]]]:
+) -> dict[int, dict[str, list[Any]]]:
     """Read one summary vector for all realizations in the ensemble.
 
     Arguments:
@@ -27,7 +27,7 @@ def vector_values(
         dict: Realization (summary case) id mapped to a dictionary with the
         keys "time_steps" (seconds since epoch) and "values".
     """
-    result: Dict[int, Dict[str, List[Any]]] = {}
+    result: dict[int, dict[str, list[Any]]] = {}
     for summary_case in self.summary_cases():
         data = summary_case.resample_values(address, time_resolution)
         result[summary_case.id] = {

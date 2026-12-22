@@ -16,7 +16,8 @@ import Commands_pb2_grpc
 
 from .exception import RipsError
 
-from typing import Any, Callable, TypeVar, Union, List, Optional, Type
+from typing import Any, TypeVar, Union
+from collections.abc import Callable
 from typing_extensions import ParamSpec
 
 # TypeVar for generic return types in PdmObjectBase methods
@@ -49,7 +50,7 @@ def _rips_error_from_rpc_error(exc: grpc.RpcError) -> RipsError:
     """Translate a gRPC failure into a RipsError, adding context for the
     failure modes whose raw gRPC text says nothing useful."""
     details = exc.details() or ""
-    message = "%s" % details
+    message = details
 
     if "Channel closed" in details or exc.code() == grpc.StatusCode.UNAVAILABLE:
         # The connection to ResInsight went away mid-call. This is either a
@@ -131,8 +132,8 @@ class PdmObjectBase:
 
     def __init__(
         self,
-        pb2_object: Optional[PdmObject_pb2.PdmObject],
-        channel: Optional[grpc.Channel],
+        pb2_object: PdmObject_pb2.PdmObject | None,
+        channel: grpc.Channel | None,
     ) -> None:
         self.__warnings = []
         self.__chunk_size = 8160
@@ -172,7 +173,7 @@ class PdmObjectBase:
             self.__custom_init__(self._pb2_object, self._channel)
         self.update()
 
-    def warnings(self) -> List[str]:
+    def warnings(self) -> list[str]:
         return self.__warnings
 
     def has_warnings(self) -> bool:
@@ -240,7 +241,7 @@ class PdmObjectBase:
                 print("   " + snake_kw)
 
     Value = Union[bool, str, float, int, "ValueArray"]
-    ValueArray = List[Value]
+    ValueArray = list[Value]
 
     def __convert_from_grpc_value(self, value: str) -> Value:
         if value.lower() == "false":
@@ -416,9 +417,9 @@ class PdmObjectBase:
 
     def __from_pb2_to_resinsight_classes(
         self,
-        pb2_object_list: List[PdmObject_pb2.PdmObject],
-        super_class_definition: Type[PdmObjectT],
-    ) -> List[PdmObjectT]:
+        pb2_object_list: list[PdmObject_pb2.PdmObject],
+        super_class_definition: type[PdmObjectT],
+    ) -> list[PdmObjectT]:
         pdm_object_list = []
         from .generated.generated_classes import class_from_keyword
 
@@ -435,7 +436,7 @@ class PdmObjectBase:
             pdm_object_list.append(pdm_object)
         return pdm_object_list
 
-    def descendants(self, class_definition: Type[PdmObjectT]) -> List[PdmObjectT]:
+    def descendants(self, class_definition: type[PdmObjectT]) -> list[PdmObjectT]:
         """Get a list of all project tree descendants matching the class keyword
         Arguments:
             class_definition[class]: A class definition matching the type of class wanted
@@ -455,11 +456,11 @@ class PdmObjectBase:
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.NOT_FOUND:
                 return []  # Valid empty result
-            raise e
+            raise
 
     def children(
-        self, child_field: str, class_definition: Type[PdmObjectT]
-    ) -> List[PdmObjectT]:
+        self, child_field: str, class_definition: type[PdmObjectT]
+    ) -> list[PdmObjectT]:
         """Get a list of all direct project tree children inside the provided child_field
         Arguments:
             child_field[str]: A field name
@@ -475,11 +476,11 @@ class PdmObjectBase:
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.NOT_FOUND:
                 return []
-            raise e
+            raise
 
     def add_new_object(
-        self, class_definition: Type[PdmObjectT], child_field: str = ""
-    ) -> Optional[PdmObjectT]:
+        self, class_definition: type[PdmObjectT], child_field: str = ""
+    ) -> PdmObjectT | None:
         """Create and add an object to the specified child field
         Arguments:
             class_definition[class]: Class definition of the object to create
@@ -512,9 +513,9 @@ class PdmObjectBase:
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.NOT_FOUND:
                 return None
-            raise e
+            raise
 
-    def ancestor(self, class_definition: Type[PdmObjectT]) -> Optional[PdmObjectT]:
+    def ancestor(self, class_definition: type[PdmObjectT]) -> PdmObjectT | None:
         """Find the first ancestor that matches the provided class_keyword
         Arguments:
             class_definition[class]: A class definition matching the type of class wanted
@@ -538,22 +539,20 @@ class PdmObjectBase:
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.NOT_FOUND:
                 return None
-            raise e
+            raise
 
     def _call_get_method_async(self, method_name: str):
         request = PdmObject_pb2.PdmObjectGetterRequest(
             object=self._pb2_object, method=method_name
         )
-        for chunk in self._pdm_object_stub.CallPdmObjectGetter(request):
-            yield chunk
+        yield from self._pdm_object_stub.CallPdmObjectGetter(request)
 
     def _call_get_method(self, method_name: str):
         all_values = []
         generator = self._call_get_method_async(method_name)
         for chunk in generator:
             data = getattr(chunk, chunk.WhichOneof("data"))
-            for value in data.data:
-                all_values.append(value)
+            all_values.extend(data.data)
         return all_values
 
     def __generate_set_method_chunks(self, array, method_request):
@@ -595,7 +594,7 @@ class PdmObjectBase:
                         )
                     )
                 else:
-                    raise Exception("Wrong data type for set method")
+                    raise RipsError("Wrong data type for set method")
                 index += actual_chunk_size
             yield chunk
         # Final empty message to signal completion
@@ -634,7 +633,7 @@ class PdmObjectBase:
             raise
 
     def _call_pdm_method_return_value(
-        self, method_name: str, class_definition: Type[PdmObjectT], **kwargs: Any
+        self, method_name: str, class_definition: type[PdmObjectT], **kwargs: Any
     ) -> PdmObjectT:
         pb2_params = PdmObject_pb2.PdmObject(class_keyword=method_name)
         for key, value in kwargs.items():
@@ -669,8 +668,8 @@ class PdmObjectBase:
             raise
 
     def _call_pdm_method_return_optional_value(
-        self, method_name: str, class_definition: Type[PdmObjectT], **kwargs: Any
-    ) -> Optional[PdmObjectT]:
+        self, method_name: str, class_definition: type[PdmObjectT], **kwargs: Any
+    ) -> PdmObjectT | None:
         pb2_params = PdmObject_pb2.PdmObject(class_keyword=method_name)
         for key, value in kwargs.items():
             pb2_params.parameters[snake_to_camel(key)] = self.__convert_to_grpc_value(
@@ -712,7 +711,7 @@ class PdmObjectBase:
         known valid state. Failures reported by ResInsight raise RipsError.
         """
         if self._pdm_object_stub is None:
-            raise Exception(
+            raise RipsError(
                 "Object is not connected to GRPC service so cannot update ResInsight"
             )
 
@@ -748,6 +747,6 @@ class PdmObjectBase:
         if self._pdm_object_stub is not None:
             self._pdm_object_stub.DeleteExistingPdmObject(self._pb2_object)
         else:
-            raise Exception(
+            raise RipsError(
                 "Object is not connected to GRPC service so cannot update ResInsight"
             )

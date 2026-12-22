@@ -10,7 +10,6 @@ import Grid_pb2
 import Grid_pb2_grpc
 import Definitions_pb2
 
-from typing import Optional, List
 from grpc import Channel
 
 from .case import Case
@@ -30,7 +29,7 @@ class Grid:
         self.index: int = index
         self.cached_dimensions = None
 
-    def dimensions(self) -> Optional[Definitions_pb2.Vec3i]:
+    def dimensions(self) -> Definitions_pb2.Vec3i | None:
         """The dimensions in i, j, k direction
 
         Returns:
@@ -55,10 +54,9 @@ class Grid:
         chunks = self.__stub.GetCellCenters(
             Grid_pb2.GridRequest(case_request=case_request, grid_index=self.index)
         )
-        for chunk in chunks:
-            yield chunk
+        yield from chunks
 
-    def cell_centers(self) -> List[Definitions_pb2.Vec3d]:
+    def cell_centers(self) -> list[Definitions_pb2.Vec3d]:
         """The cell center for all cells in given grid
 
         Returns:
@@ -67,8 +65,7 @@ class Grid:
         centers = []
         chunks = self.cell_centers_async()
         for chunk in chunks:
-            for center in chunk.centers:
-                centers.append(center)
+            centers.extend(chunk.centers)
         return centers
 
     def cell_corners_async(self):
@@ -82,8 +79,7 @@ class Grid:
             Grid_pb2.GridRequest(case_request=case_request, grid_index=self.index)
         )
 
-        for chunk in chunks:
-            yield chunk
+        yield from chunks
 
     def cell_corners(self):
         """The cell corners for all cells in given grid
@@ -94,8 +90,7 @@ class Grid:
         corners = []
         chunks = self.cell_corners_async()
         for chunk in chunks:
-            for center in chunk.cells:
-                corners.append(center)
+            corners.extend(chunk.cells)
         return corners
 
     def property_data_index_from_ijk(self, i: int, j: int, k: int) -> int:

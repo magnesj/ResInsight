@@ -1,11 +1,13 @@
 import sys
 import os
+import math
 
 import pytest
 
 sys.path.insert(1, os.path.join(sys.path[0], "../../"))
 
 import dataroot
+import rips
 
 
 def _open_case(rips_instance):
@@ -62,7 +64,7 @@ def test_filtered_cells_property_filter_pins_ordering(rips_instance, initialize_
 
     permx = case.grid_property("STATIC_NATIVE", "PERMX", 0)
 
-    finite = [v for v in permx if v == v]  # NaN-safe
+    finite = [v for v in permx if not math.isnan(v)]
     assert finite, "PERMX has no finite values in this case"
     lower = sorted(finite)[len(finite) // 4]
     upper = sorted(finite)[(3 * len(finite)) // 4]
@@ -94,7 +96,7 @@ def test_filtered_cells_null_filter_rejected(rips_instance, initialize_test):
     """Calling the internal method with a null filter is rejected by C++."""
     case = _open_case(rips_instance)
 
-    with pytest.raises(Exception):
+    with pytest.raises(rips.RipsError):
         case.filtered_cells_internal(
             filter=None, mask_key="ignored", time_step=0, grid_index=0
         )

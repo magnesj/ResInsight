@@ -445,9 +445,14 @@ def test_replace_corner_point_grid_basic(rips_instance, initialize_test):
     assert new_cell_count.reservoir_cell_count > initial_cell_count.reservoir_cell_count
 
     # Export the replaced grid and verify dimensions
-    exported_zcorn, exported_coord, exported_actnum, export_nx, export_ny, export_nz = (
-        case.export_corner_point_grid()
-    )
+    (
+        _exported_zcorn,
+        _exported_coord,
+        exported_actnum,
+        export_nx,
+        export_ny,
+        export_nz,
+    ) = case.export_corner_point_grid()
 
     # Verify dimensions match
     assert export_nx == nx_new

@@ -51,10 +51,9 @@ def pytest_configure(config):
         _rips_instance = rips.Instance.launch(console=console)
     if not _rips_instance:
         print("Need a valid ResInsight executable to launch tests")
-        exit(0)
+        sys.exit(0)
 
 
 def pytest_unconfigure(config):
-    if not config.getoption("--existing"):
-        if _rips_instance:
-            _rips_instance.exit()
+    if not config.getoption("--existing") and _rips_instance:
+        _rips_instance.exit()

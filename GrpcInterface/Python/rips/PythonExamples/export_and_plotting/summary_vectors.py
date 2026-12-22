@@ -1,5 +1,6 @@
 import rips
 import time
+import sys
 
 resinsight = rips.Instance.find()
 
@@ -13,7 +14,7 @@ project = resinsight.project
 summary_case = project.summary_case(1)
 if summary_case is None:
     print("No summary case found")
-    exit()
+    sys.exit()
 
 vector_name = "FOPT"
 summary_data = summary_case.summary_vector_values(vector_name)

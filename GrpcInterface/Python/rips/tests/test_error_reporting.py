@@ -7,10 +7,10 @@ import grpc
 import pytest
 
 sys.path.insert(1, os.path.join(sys.path[0], "../../"))
-import rips  # noqa: E402
-from rips.exception import RipsError  # noqa: E402
+import rips
+from rips.exception import RipsError
 
-import dataroot  # noqa: E402
+import dataroot
 
 
 class _FakeRpcError(grpc.RpcError):

@@ -16,14 +16,15 @@ import re
 import runpy
 import subprocess
 import sys
+from typing import ClassVar
 
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-import rips  # noqa: E402
-import dataroot  # noqa: E402
-from rips.simulator_events import (  # noqa: E402
+import rips
+import dataroot
+from rips.simulator_events import (
     Duration,
     ApplyReport,
     SimulatorEventsParseError,
@@ -185,7 +186,7 @@ class FakeDataFilterCollection:
 class FakeCase:
     """A case with canned per-type result names and a data filter collection."""
 
-    _PROPERTIES = {
+    _PROPERTIES: ClassVar[dict[str, list[str]]] = {
         "STATIC_NATIVE": ["PORO", "PERMX"],
         "DYNAMIC_NATIVE": ["SOIL", "PRESSURE", "PORO"],
         "GENERATED": [],
@@ -1292,6 +1293,7 @@ class TestDurations:
             capture_output=True,
             text=True,
             timeout=10,
+            check=False,
         )
         assert result.returncode == 1, result.stderr
         assert "3 error(s) found" in result.stdout
@@ -2118,7 +2120,7 @@ class TestApplying:
         assert any("FILTER" in w for w in report.warnings)
 
     def test_unknown_well_warns_and_skips(self):
-        timeline, report = self._apply(SAMPLE, names=("55_33-A-1",))
+        _timeline, report = self._apply(SAMPLE, names=("55_33-A-1",))
         # Second well is unknown -> its single perforation is skipped.
         assert report.events_skipped == 1
         assert any("55_33-A-2" in w for w in report.warnings)
@@ -4066,11 +4068,11 @@ class TestSimulatorEventsIntegration:
             eclipse_case=case, export_msw_for_wells=[well]
         )
         header = schedule.split("WELSEGS\n", 1)[1].split("/", 1)[0]
-        header_values = [
+        header_values = next(
             line.split()
             for line in header.splitlines()
             if line.strip() and not line.strip().startswith("--")
-        ][0]
+        )
         top_length = float(header_values[2])
         assert top_length == pytest.approx(1200.0)
 

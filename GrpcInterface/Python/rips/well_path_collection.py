@@ -1,7 +1,7 @@
 import math
 import uuid
 import grpc
-from typing import List, Optional, Union, cast
+from typing import cast
 
 import SimulatorTables_pb2
 import SimulatorTables_pb2_grpc
@@ -11,6 +11,7 @@ import PdmObject_pb2
 from .pdmobject import add_method
 from .resinsight_classes import WellPathCollection, WellPath
 from .project import Project
+import itertools
 
 
 @add_method(WellPathCollection)
@@ -24,8 +25,8 @@ def __custom_init__(
 def import_well_path_from_points(
     self: WellPathCollection,
     name: str,
-    coordinates: List[List[float]],
-    measured_depths: Optional[List[float]] = None,
+    coordinates: list[list[float]],
+    measured_depths: list[float] | None = None,
 ) -> object:
     """Create a well path from a list of XYZ coordinates.
 
@@ -81,7 +82,7 @@ def import_well_path_from_points(
             raise ValueError("All measured depth values must be numeric")
         if not all(math.isfinite(md) for md in md_values):
             raise ValueError("All measured depth values must be finite")
-        if any(b <= a for a, b in zip(md_values, md_values[1:])):
+        if any(b <= a for a, b in itertools.pairwise(md_values)):
             raise ValueError("measured_depths must be strictly increasing")
 
     # Extract separate x, y, z arrays
@@ -133,8 +134,8 @@ def import_well_path_from_points(
 @add_method(WellPathCollection)
 def completion_data_unified(
     self: WellPathCollection,
-    wells: Optional[Union[List[WellPath], List[str]]] = None,
-    case_id: Optional[int] = None,
+    wells: list[WellPath] | list[str] | None = None,
+    case_id: int | None = None,
 ) -> SimulatorTables_pb2.SimulatorTableData:
     """Get unified completion data for multiple wells.
 
@@ -170,7 +171,7 @@ def completion_data_unified(
         well_names = [wp.name for wp in self.well_paths()]
     elif all(isinstance(w, str) for w in wells):
         # List of well names
-        well_names = cast(List[str], wells)
+        well_names = cast(list[str], wells)
     elif all(hasattr(w, "name") for w in wells):
         # List of WellPath objects
         well_names = [w.name for w in wells if hasattr(w, "name")]

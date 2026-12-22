@@ -23,7 +23,7 @@ def project(rips_instance):
 
 def test_add_well_log_basic(project):
     """Test basic well log import functionality"""
-    proj, well_path = project
+    _proj, well_path = project
 
     # Test data
     name = "TestLog"
@@ -45,7 +45,7 @@ def test_add_well_log_basic(project):
 
 def test_add_well_log_empty_name(project):
     """Test that empty name raises ValueError"""
-    proj, well_path = project
+    _proj, well_path = project
 
     measured_depth = [1000, 1500, 2000]
     channel_data = {"porosity": [0.1, 0.2, 0.3]}
@@ -58,7 +58,7 @@ def test_add_well_log_empty_name(project):
 
 def test_add_well_log_empty_measured_depth(project):
     """Test that empty measured depth raises ValueError"""
-    proj, well_path = project
+    _proj, well_path = project
 
     channel_data = {"porosity": [0.1, 0.2, 0.3]}
 
@@ -70,7 +70,7 @@ def test_add_well_log_empty_measured_depth(project):
 
 def test_add_well_log_empty_channel_data(project):
     """Test that empty channel data raises ValueError"""
-    proj, well_path = project
+    _proj, well_path = project
 
     measured_depth = [1000, 1500, 2000]
 
@@ -82,7 +82,7 @@ def test_add_well_log_empty_channel_data(project):
 
 def test_add_well_log_invalid_measured_depth_type(project):
     """Test that non-list measured depth raises TypeError"""
-    proj, well_path = project
+    _proj, well_path = project
 
     channel_data = {"porosity": [0.1, 0.2, 0.3]}
 
@@ -94,7 +94,7 @@ def test_add_well_log_invalid_measured_depth_type(project):
 
 def test_add_well_log_invalid_channel_data_type(project):
     """Test that non-dict channel data raises TypeError"""
-    proj, well_path = project
+    _proj, well_path = project
 
     measured_depth = [1000, 1500, 2000]
 
@@ -106,7 +106,7 @@ def test_add_well_log_invalid_channel_data_type(project):
 
 def test_add_well_log_non_numeric_measured_depth(project):
     """Test that non-numeric measured depth values raise TypeError"""
-    proj, well_path = project
+    _proj, well_path = project
 
     measured_depth = [1000, "invalid", 2000]
     channel_data = {"porosity": [0.1, 0.2, 0.3]}
@@ -119,7 +119,7 @@ def test_add_well_log_non_numeric_measured_depth(project):
 
 def test_add_well_log_non_numeric_channel_values(project):
     """Test that non-numeric channel values raise TypeError"""
-    proj, well_path = project
+    _proj, well_path = project
 
     measured_depth = [1000, 1500, 2000]
     channel_data = {"porosity": [0.1, "invalid", 0.3]}
@@ -134,7 +134,7 @@ def test_add_well_log_non_numeric_channel_values(project):
 
 def test_add_well_log_mismatched_lengths(project):
     """Test that mismatched lengths raise ValueError"""
-    proj, well_path = project
+    _proj, well_path = project
 
     measured_depth = [1000, 1500, 2000]
     channel_data = {"porosity": [0.1, 0.2]}  # Only 2 values
@@ -150,7 +150,7 @@ def test_add_well_log_mismatched_lengths(project):
 
 def test_add_well_log_empty_channel_name(project):
     """Test that empty channel name raises ValueError"""
-    proj, well_path = project
+    _proj, well_path = project
 
     measured_depth = [1000, 1500, 2000]
     channel_data = {"": [0.1, 0.2, 0.3]}  # Empty channel name
@@ -163,7 +163,7 @@ def test_add_well_log_empty_channel_name(project):
 
 def test_add_well_log_mixed_numeric_types(project):
     """Test that mixed numeric types work correctly"""
-    proj, well_path = project
+    _proj, well_path = project
 
     # Mix of int, float in both measured depth and channel data
     measured_depth = [1000, 1500.5, 2000, 2500.25, 3000]
@@ -182,7 +182,7 @@ def test_add_well_log_mixed_numeric_types(project):
 
 def test_add_well_log_multiple_channels(project):
     """Test adding well log with multiple channels"""
-    proj, well_path = project
+    _proj, well_path = project
 
     measured_depth = [1000, 1500, 2000, 2500, 3000]
     channel_data = {
@@ -202,7 +202,7 @@ def test_add_well_log_multiple_channels(project):
 
 def test_add_multiple_well_logs(project):
     """Test adding multiple well logs to same well path"""
-    proj, well_path = project
+    _proj, well_path = project
 
     # Add first well log
     measured_depth1 = [1000, 1500, 2000]
@@ -227,7 +227,7 @@ def test_add_multiple_well_logs(project):
 
 def test_add_well_log_large_dataset(project):
     """Test importing large dataset"""
-    proj, well_path = project
+    _proj, well_path = project
 
     # Generate large dataset
     measured_depth = [float(i * 10) for i in range(1000)]  # 0, 10, 20, ..., 9990
@@ -246,7 +246,7 @@ def test_add_well_log_large_dataset(project):
 
 def test_add_well_log_single_value(project):
     """Test adding well log with single value"""
-    proj, well_path = project
+    _proj, well_path = project
 
     measured_depth = [1000.0]
     channel_data = {"porosity": [0.15]}
@@ -261,7 +261,7 @@ def test_add_well_log_single_value(project):
 
 def test_add_well_log_special_numeric_values(project):
     """Test adding well log with special numeric values"""
-    proj, well_path = project
+    _proj, well_path = project
 
     measured_depth = [0.0, 1000.5, 2000.0, 3000.25, 4000.0]
     channel_data = {
@@ -279,7 +279,7 @@ def test_add_well_log_special_numeric_values(project):
 
 def test_add_well_log_with_tvd_msl(project):
     """Test adding well log with TVD MSL values"""
-    proj, well_path = project
+    _proj, well_path = project
 
     measured_depth = [1000, 1500, 2000, 2500, 3000]
     channel_data = {"porosity": [0.10, 0.15, 0.20, 0.18, 0.12]}
@@ -298,7 +298,7 @@ def test_add_well_log_with_tvd_msl(project):
 
 def test_add_well_log_with_tvd_rkb(project):
     """Test adding well log with TVD RKB values"""
-    proj, well_path = project
+    _proj, well_path = project
 
     measured_depth = [1000, 1500, 2000, 2500, 3000]
     channel_data = {"porosity": [0.10, 0.15, 0.20, 0.18, 0.12]}
@@ -317,7 +317,7 @@ def test_add_well_log_with_tvd_rkb(project):
 
 def test_add_well_log_with_both_tvd(project):
     """Test adding well log with both TVD MSL and TVD RKB values"""
-    proj, well_path = project
+    _proj, well_path = project
 
     measured_depth = [1000, 1500, 2000, 2500, 3000]
     channel_data = {"porosity": [0.10, 0.15, 0.20, 0.18, 0.12]}
@@ -338,7 +338,7 @@ def test_add_well_log_with_both_tvd(project):
 
 def test_add_well_log_tvd_msl_length_mismatch(project):
     """Test that TVD MSL length mismatch raises ValueError"""
-    proj, well_path = project
+    _proj, well_path = project
 
     measured_depth = [1000, 1500, 2000]
     channel_data = {"porosity": [0.1, 0.2, 0.3]}
@@ -357,7 +357,7 @@ def test_add_well_log_tvd_msl_length_mismatch(project):
 
 def test_add_well_log_tvd_rkb_length_mismatch(project):
     """Test that TVD RKB length mismatch raises ValueError"""
-    proj, well_path = project
+    _proj, well_path = project
 
     measured_depth = [1000, 1500, 2000]
     channel_data = {"porosity": [0.1, 0.2, 0.3]}
@@ -376,7 +376,7 @@ def test_add_well_log_tvd_rkb_length_mismatch(project):
 
 def test_add_well_log_tvd_msl_non_numeric(project):
     """Test that non-numeric TVD MSL values raise TypeError"""
-    proj, well_path = project
+    _proj, well_path = project
 
     measured_depth = [1000, 1500, 2000]
     channel_data = {"porosity": [0.1, 0.2, 0.3]}
@@ -393,7 +393,7 @@ def test_add_well_log_tvd_msl_non_numeric(project):
 
 def test_add_well_log_tvd_rkb_non_numeric(project):
     """Test that non-numeric TVD RKB values raise TypeError"""
-    proj, well_path = project
+    _proj, well_path = project
 
     measured_depth = [1000, 1500, 2000]
     channel_data = {"porosity": [0.1, 0.2, 0.3]}
@@ -410,7 +410,7 @@ def test_add_well_log_tvd_rkb_non_numeric(project):
 
 def test_add_well_log_tvd_msl_invalid_type(project):
     """Test that non-list TVD MSL raises TypeError"""
-    proj, well_path = project
+    _proj, well_path = project
 
     measured_depth = [1000, 1500, 2000]
     channel_data = {"porosity": [0.1, 0.2, 0.3]}
@@ -427,7 +427,7 @@ def test_add_well_log_tvd_msl_invalid_type(project):
 
 def test_add_well_log_tvd_rkb_invalid_type(project):
     """Test that non-list TVD RKB raises TypeError"""
-    proj, well_path = project
+    _proj, well_path = project
 
     measured_depth = [1000, 1500, 2000]
     channel_data = {"porosity": [0.1, 0.2, 0.3]}

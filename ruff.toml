@@ -1,0 +1,40 @@
+[lint]
+# Ruff 0.16 enabled many more rules by default. Keep the previous default set,
+# and add new rules deliberately. Note that import sorting (I001) creates a
+# circular import in rips.
+select = ["E4", "E7", "E9", "F"]
+extend-select = [
+    "UP006", # non-pep585-annotation
+    "UP045", # non-pep604-annotation-optional
+    "UP007", # non-pep604-annotation-union
+    "UP035", # deprecated-import
+    "UP037", # quoted-annotation
+    "UP032", # str-format
+    "UP031", # printf-string-formatting
+    "UP017", # datetime-timezone-utc
+    "UP018", # unnecessary-literal-constructor
+    "UP009", # utf8-encoding-declaration
+    "UP028", # yield-in-for-loop
+    "RUF059", # unused-unpacked-variable
+    "RUF015", # unnecessary-iterable-allocation-for-first-element
+    "PIE808", # unnecessary-range-start
+    "PIE790", # unnecessary-placeholder
+    "PERF402", # manual-list-copy
+    "S110", # try-except-pass
+    "BLE001", # blind-except
+    "PLR1722", # sys-exit-alias
+    "TRY201", # verbose-raise
+    "SIM115", # open-file-without-context-manager
+    "TRY002", # raise-vanilla-class
+    "SIM102", # collapsible-if
+    "B006", # mutable-argument-default
+    "FURB167", # regex-flag-alias
+    "PLR0402", # manual-from-import
+    "PLR0124", # comparison-with-itself
+    "SIM114", # if-with-same-arms
+    "RUF012", # mutable-class-default
+    "PLW1510", # subprocess-run-without-check
+    "RUF007", # zip-instead-of-pairwise
+    "B017", # assert-raises-exception
+    "RUF100", # unused-noqa
+]

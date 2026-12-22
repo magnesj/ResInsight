@@ -19,7 +19,8 @@ import re
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable, TypeGuard
+from typing import TypeGuard
+from collections.abc import Callable
 
 HERE = Path(__file__).parent
 RIPS = HERE / "rips"

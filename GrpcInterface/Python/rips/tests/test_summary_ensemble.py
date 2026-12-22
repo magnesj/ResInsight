@@ -97,7 +97,7 @@ def test_append_subplot(rips_instance, initialize_test, tmp_path):
     assert len(rips_instance.project.descendants(rips.MultiSummaryPlot)) == 1
     assert len(multi_plot.descendants(rips.SummaryPlot)) == 2
 
-    with pytest.raises(Exception):
+    with pytest.raises(rips.RipsError):
         multi_plot.append_subplot()
 
 
@@ -112,7 +112,7 @@ def test_new_summary_multi_plot(rips_instance, initialize_test, tmp_path):
     assert len(rips_instance.project.descendants(rips.MultiSummaryPlot)) == 1
     assert len(multi_plot.descendants(rips.SummaryPlot)) == 2
 
-    with pytest.raises(Exception):
+    with pytest.raises(rips.RipsError):
         collection.new_summary_multi_plot(ensembles=[ensemble])
 
 

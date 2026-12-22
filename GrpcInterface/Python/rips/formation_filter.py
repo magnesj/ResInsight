@@ -10,14 +10,12 @@ formations in another order. Selected formations missing in a realization select
 no cells in that realization.
 """
 
-from typing import List
-
 from .pdmobject import add_method
 from .resinsight_classes import FormationFilter, ReservoirGridEnsemble
 
 
 @add_method(FormationFilter)
-def selected_formation_names(self: FormationFilter) -> List[str]:
+def selected_formation_names(self: FormationFilter) -> list[str]:
     """Get the names of the selected formations
 
     A formation occurring more than once in the formation list is returned once.
@@ -29,7 +27,7 @@ def selected_formation_names(self: FormationFilter) -> List[str]:
 
 
 @add_method(ReservoirGridEnsemble)
-def formation_names(self: ReservoirGridEnsemble, union: bool = False) -> List[str]:
+def formation_names(self: ReservoirGridEnsemble, union: bool = False) -> list[str]:
     """Get the formation names of the ensemble
 
     Arguments:

@@ -6,7 +6,7 @@ in a timeline-based event system. Events can be perforation events, valve events
 segment changes, well state changes, and production/injection control changes.
 """
 
-from typing import Any, Dict, List, Optional
+from typing import Any
 from datetime import date, datetime
 
 from .pdmobject import add_method
@@ -25,9 +25,7 @@ def _format_date(event_date: str | date | datetime) -> str:
     """Convert date to ISO format string (YYYY-MM-DD)."""
     if isinstance(event_date, str):
         return event_date
-    elif isinstance(event_date, datetime):
-        return event_date.strftime("%Y-%m-%d")
-    elif isinstance(event_date, date):
+    elif isinstance(event_date, date):  # also matches datetime
         return event_date.strftime("%Y-%m-%d")
     else:
         raise TypeError(
@@ -41,7 +39,7 @@ def add_well_keyword_event(
     event_date: str | date | datetime,
     well_path: Any,
     keyword_name: str,
-    keyword_data: Dict[str, Any],
+    keyword_data: dict[str, Any],
 ) -> WellEventKeyword:
     """Add a well keyword event with arbitrary keyword data.
 
@@ -175,7 +173,7 @@ def add_keyword_event(
     self: WellEventTimeline,
     event_date: str | date | datetime,
     keyword_name: str,
-    keyword_data: Dict[str, Any],
+    keyword_data: dict[str, Any],
 ) -> KeywordEvent:
     """Add a schedule-level keyword event (not tied to a specific well path).
 
@@ -331,8 +329,8 @@ def add_insert_date_event(
 @add_method(WellEventTimeline)
 def generate_schedule_text(
     self: WellEventTimeline,
-    eclipse_case: Optional[EclipseCase] = None,
-    export_msw_for_wells: List[WellPath] = [],
+    eclipse_case: EclipseCase | None = None,
+    export_msw_for_wells: list[WellPath] | None = None,
     first_date_as_comment: bool = True,
     align_columns: bool = False,
 ) -> str:
@@ -356,8 +354,8 @@ def generate_schedule_text(
             ...), schedule keywords and raw text are still emitted.
         export_msw_for_wells (List[WellPath]): Wells for which the
             multi-segment-well keywords (WELSEGS, COMPSEGS, WSEGVALV, WSEGAICD)
-            are exported. Wells not in the list get no MSW keywords. An empty
-            list (the default) suppresses MSW export for all wells.
+            are exported. Wells not in the list get no MSW keywords. None (the
+            default) or an empty list suppresses MSW export for all wells.
         first_date_as_comment (bool): When True (the default), the first
             (earliest) date is written as a comment line (e.g. "-- Date: 1 JAN
             2024") instead of a DATES keyword. This avoids a DATES entry equal
@@ -413,7 +411,7 @@ def generate_schedule_text(
     """
     container = self.generate_schedule(
         eclipse_case=eclipse_case,
-        export_msw_for_wells=export_msw_for_wells,
+        export_msw_for_wells=export_msw_for_wells or [],
         first_date_as_comment=first_date_as_comment,
         align_columns=align_columns,
     )
@@ -422,7 +420,7 @@ def generate_schedule_text(
     return ""
 
 
-def _format_query_date(query_date: Optional[str | date | datetime]) -> str:
+def _format_query_date(query_date: str | date | datetime | None) -> str:
     """Convert an optional query bound to an ISO string. None gives an empty
     string (no limit). A datetime keeps its time of day."""
     if query_date is None:
@@ -435,11 +433,11 @@ def _format_query_date(query_date: Optional[str | date | datetime]) -> str:
 @add_method(WellEventTimeline)
 def event_dates(
     self: WellEventTimeline,
-    start_date: Optional[str | date | datetime] = None,
-    end_date: Optional[str | date | datetime] = None,
-    wells: Optional[List[WellPath]] = None,
-    event_types: Optional[List[str]] = None,
-) -> List[datetime]:
+    start_date: str | date | datetime | None = None,
+    end_date: str | date | datetime | None = None,
+    wells: list[WellPath] | None = None,
+    event_types: list[str] | None = None,
+) -> list[datetime]:
     """Return the sorted, unique dates of the timeline events matching all filters.
 
     The full timeline is queried; set_timestamp() does not limit the result.
@@ -480,11 +478,11 @@ def event_dates(
 @add_method(WellEventTimeline)
 def earliest_event_date(
     self: WellEventTimeline,
-    start_date: Optional[str | date | datetime] = None,
-    end_date: Optional[str | date | datetime] = None,
-    wells: Optional[List[WellPath]] = None,
-    event_types: Optional[List[str]] = None,
-) -> Optional[datetime]:
+    start_date: str | date | datetime | None = None,
+    end_date: str | date | datetime | None = None,
+    wells: list[WellPath] | None = None,
+    event_types: list[str] | None = None,
+) -> datetime | None:
     """Return the earliest date of the timeline events matching all filters,
     or None when no event matches. See event_dates() for the arguments."""
     dates = event_dates(self, start_date, end_date, wells, event_types)
@@ -494,11 +492,11 @@ def earliest_event_date(
 @add_method(WellEventTimeline)
 def latest_event_date(
     self: WellEventTimeline,
-    start_date: Optional[str | date | datetime] = None,
-    end_date: Optional[str | date | datetime] = None,
-    wells: Optional[List[WellPath]] = None,
-    event_types: Optional[List[str]] = None,
-) -> Optional[datetime]:
+    start_date: str | date | datetime | None = None,
+    end_date: str | date | datetime | None = None,
+    wells: list[WellPath] | None = None,
+    event_types: list[str] | None = None,
+) -> datetime | None:
     """Return the latest date of the timeline events matching all filters, or
     None when no event matches. See event_dates() for the arguments."""
     dates = event_dates(self, start_date, end_date, wells, event_types)
@@ -508,10 +506,10 @@ def latest_event_date(
 @add_method(WellEventTimeline)
 def wells_with_events(
     self: WellEventTimeline,
-    start_date: Optional[str | date | datetime] = None,
-    end_date: Optional[str | date | datetime] = None,
-    event_types: Optional[List[str]] = None,
-) -> List[WellPath]:
+    start_date: str | date | datetime | None = None,
+    end_date: str | date | datetime | None = None,
+    event_types: list[str] | None = None,
+) -> list[WellPath]:
     """Return the well paths with timeline events matching all filters, sorted
     by name. See event_dates() for the arguments.
 
@@ -534,7 +532,7 @@ def wells_with_events(
     if collection is None:
         raise ValueError("Cannot resolve event wells without a well path collection")
     matching_names = set(names)
-    well_paths_by_name: Dict[str, WellPath] = {}
+    well_paths_by_name: dict[str, WellPath] = {}
     for well_path in collection.descendants(WellPath):
         if well_path.name not in matching_names:
             continue
@@ -548,7 +546,7 @@ def wells_with_events(
 
 
 @add_method(WellEventTimeline)
-def wells_with_msw_events(self: WellEventTimeline) -> List[WellPath]:
+def wells_with_msw_events(self: WellEventTimeline) -> list[WellPath]:
     """Return the well paths with SEGMENT, VALVE or SEGMENTSPEC events, sorted
     by name.
 

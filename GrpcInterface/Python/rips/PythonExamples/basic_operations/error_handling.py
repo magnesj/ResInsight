@@ -49,7 +49,7 @@ if case is not None:
             results, rips.PropertyType.GENERATED, "POROAPPENDED", 0
         )
         print("Everything went well as expected")
-    except Exception as e:  # Match any exception, but it should not happen
+    except rips.RipsError as e:  # It should not happen
         print("Ooops!", e)
 
     # Add another value, so this is outside the bounds of the active cell result storage

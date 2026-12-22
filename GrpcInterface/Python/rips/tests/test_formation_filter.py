@@ -47,16 +47,16 @@ def _ensemble(rips_instance, tmp_path, lyr_per_realization):
     """
     file_names = []
     for realization, lyr in lyr_per_realization.items():
-        iteration = tmp_path / "realization-{}".format(realization) / "iter-1"
+        iteration = tmp_path / f"realization-{realization}" / "iter-1"
         model = iteration / "eclipse" / "model"
         model.mkdir(parents=True)
         for extension in ["EGRID", "INIT"]:
             shutil.copy(
-                "{}.{}".format(SOURCE_GRIDS[realization], extension),
-                model / "CASE_R{}.{}".format(realization, extension),
+                f"{SOURCE_GRIDS[realization]}.{extension}",
+                model / f"CASE_R{realization}.{extension}",
             )
         _write(iteration / "formations.lyr", lyr)
-        file_names.append(str(model / "CASE_R{}.EGRID".format(realization)))
+        file_names.append(str(model / f"CASE_R{realization}.EGRID"))
 
     return rips_instance.project.create_reservoir_grid_ensemble(file_names=file_names)
 
@@ -65,7 +65,7 @@ def _realizations_by_number(ensemble):
     realizations = {}
     for case in ensemble.descendants(rips.EclipseCase):
         for number in SOURCE_GRIDS:
-            if "CASE_R{}".format(number) in case.name:
+            if f"CASE_R{number}" in case.name:
                 realizations[number] = case
     return realizations
 

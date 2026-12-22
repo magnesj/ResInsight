@@ -18,9 +18,7 @@ for case in cases:
 
     for idx, cell in enumerate(cells):
         print(
-            "Selected cell: [{}, {}, {}] grid: {}".format(
-                cell.ijk.i + 1, cell.ijk.j + 1, cell.ijk.k + 1, cell.grid_index
-            )
+            f"Selected cell: [{cell.ijk.i + 1}, {cell.ijk.j + 1}, {cell.ijk.k + 1}] grid: {cell.grid_index}"
         )
 
         # Get the grid and dimensions
@@ -37,11 +35,7 @@ for case in cases:
         # Print the cell center
         cell_centers = grid.cell_centers()
         cell_center = cell_centers[cell_index]
-        print(
-            "Cell center: [{}, {}, {}]".format(
-                cell_center.x, cell_center.y, cell_center.z
-            )
-        )
+        print(f"Cell center: [{cell_center.x}, {cell_center.y}, {cell_center.z}]")
 
         # Print the cell corners
         cell_corners = grid.cell_corners()[cell_index]
@@ -61,7 +55,5 @@ for case in cases:
                 rips.PropertyType.DYNAMIC_NATIVE, "SOIL", tidx
             )
             print(
-                "SOIL: {} ({}.{}.{})".format(
-                    soil_results[idx], timestep.year, timestep.month, timestep.day
-                )
+                f"SOIL: {soil_results[idx]} ({timestep.year}.{timestep.month}.{timestep.day})"
             )

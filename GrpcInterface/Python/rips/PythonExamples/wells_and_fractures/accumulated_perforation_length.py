@@ -38,7 +38,7 @@ for sim_well in sim_wells:
 # Print header
 header = ["Timestep"]
 for tidx, ts in enumerate(timesteps):
-    header.append("%d/%d/%d" % (ts.day, ts.month, ts.year))
+    header.append(f"{ts.day}/{ts.month}/{ts.year}")
 print(";".join(header))
 
 # Print the results

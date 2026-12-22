@@ -16,7 +16,7 @@ if len(sys.argv) < 2:
 try:
     resinsight = rips.Instance.find()
     case = resinsight.project.load_case(sys.argv[1])
-except Exception as exc:
+except Exception as exc:  # noqa: BLE001 - report any failure and exit
     print(f"Failed to load geomechanical case: {exc}")
     sys.exit(1)
 

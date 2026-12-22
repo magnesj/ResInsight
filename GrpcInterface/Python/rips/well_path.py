@@ -1,3 +1,4 @@
+import contextlib
 import uuid
 import grpc
 
@@ -9,8 +10,6 @@ import PdmObject_pb2
 from .pdmobject import add_method
 from .project import Project
 from .resinsight_classes import Reservoir, WellPath
-
-from typing import Dict, List, Optional
 
 
 @add_method(WellPath)
@@ -24,8 +23,8 @@ def __custom_init__(
 def trajectory_properties(
     self: WellPath,
     resampling_interval: float,
-    case: Optional[Reservoir] = None,
-) -> Dict[str, List[float]]:
+    case: Reservoir | None = None,
+) -> dict[str, list[float]]:
     """Extracts properties from a well path trajectory.
 
     Arguments:
@@ -91,10 +90,10 @@ def trajectory_properties(
 def add_well_log(
     self: WellPath,
     name: str,
-    measured_depth: List[float],
-    channel_data: Dict[str, List[float]],
-    tvd_msl: Optional[List[float]] = None,
-    tvd_rkb: Optional[List[float]] = None,
+    measured_depth: list[float],
+    channel_data: dict[str, list[float]],
+    tvd_msl: list[float] | None = None,
+    tvd_rkb: list[float] | None = None,
 ) -> object:
     """Add imported well log data to well path.
 
@@ -241,10 +240,9 @@ def add_well_log(
         # original exception so callers see the typed RipsError (with
         # gRPC code/details) instead of a generic RuntimeError.
         for temp_key in temp_keys:
-            try:
+            # Ignore cleanup errors
+            with contextlib.suppress(Exception):
                 project.remove_key_values(temp_key)
-            except Exception:
-                pass  # Ignore cleanup errors
         raise
 
 

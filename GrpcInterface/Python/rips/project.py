@@ -37,8 +37,6 @@ from .resinsight_classes import (
     WellPath,
 )
 
-from typing import Optional, List, Tuple
-
 
 @add_method(Project)
 def __custom_init__(self, pb2_object, channel: grpc.Channel) -> None:
@@ -88,7 +86,7 @@ def close(self) -> None:
 
 
 @add_method(Project)
-def selected_cases(self) -> List[Case]:
+def selected_cases(self) -> list[Case]:
     """Get a list of all grid cases selected in the project tree
 
     Returns:
@@ -102,7 +100,7 @@ def selected_cases(self) -> List[Case]:
 
 
 @add_method(Project)
-def cases(self: Project) -> List[Reservoir]:
+def cases(self: Project) -> list[Reservoir]:
     """Get a list of all grid cases in the project
 
     Returns:
@@ -112,7 +110,7 @@ def cases(self: Project) -> List[Reservoir]:
 
 
 @add_method(Project)
-def case(self: Project, case_id: int) -> Optional[Reservoir]:
+def case(self: Project, case_id: int) -> Reservoir | None:
     """Get a specific grid case from the provided case Id
 
     Arguments:
@@ -160,7 +158,7 @@ def summary_cases(self):
 
 
 @add_method(Project)
-def color_legend_collection(self: Project) -> Optional[ColorLegendCollection]:
+def color_legend_collection(self: Project) -> ColorLegendCollection | None:
     """Get the project's color legend collection
 
     Returns:
@@ -502,9 +500,9 @@ def create_corner_point_grid(
     nx: int,
     ny: int,
     nz: int,
-    coord: List[float],
-    zcorn: List[float],
-    actnum: List[int],
+    coord: list[float],
+    zcorn: list[float],
+    actnum: list[int],
 ):
     """Creates a corner point grid from given parameters.
 
@@ -548,7 +546,7 @@ def _actnum_value(value: object) -> int:
     except TypeError:
         number = float(value)  # type: ignore[arg-type]
         if not number.is_integer():
-            raise RipsError("Invalid ACTNUM value {}".format(value))
+            raise RipsError(f"Invalid ACTNUM value {value}")
         return int(number)
 
 
@@ -590,7 +588,7 @@ _KEY_VALUE_EIGHT_BYTE_ELEMENT_TYPES = {
 }
 
 
-def _key_value_element_type(dtype: object) -> Tuple[int, str]:
+def _key_value_element_type(dtype: object) -> tuple[int, str]:
     # Accepts a numpy dtype, a numpy scalar type or a dtype name, without importing numpy
     if isinstance(dtype, type):
         name = dtype.__name__
@@ -622,9 +620,7 @@ def set_key_values(self, key, values, dtype="float32"):
     reply = self.__key_value_store_stub.SetValue(request_iterator)
     if reply.accepted_value_count < len(values):
         raise RipsError(
-            "ResInsight accepted {} of {} values for key {}".format(
-                reply.accepted_value_count, len(values), key
-            )
+            f"ResInsight accepted {reply.accepted_value_count} of {len(values)} values for key {key}"
         )
 
 
@@ -689,8 +685,7 @@ def key_values_async(
     request = KeyValueStore_pb2.KeyValueStoreOutputRequest(
         name=key, element_type=element_type
     )
-    for chunk in self.__key_value_store_stub.GetValue(request):
-        yield chunk
+    yield from self.__key_value_store_stub.GetValue(request)
 
 
 @add_method(Project)
@@ -709,8 +704,7 @@ def key_values(self, key, dtype="float32"):
     all_values = []
     generator = self.key_values_async(key, dtype)
     for chunk in generator:
-        for value in getattr(chunk, field):
-            all_values.append(value)
+        all_values.extend(getattr(chunk, field))
     return all_values
 
 
@@ -726,7 +720,7 @@ def remove_key_values(self, key):
 
 
 @add_method(Project)
-def summary_ensembles(self: Project) -> List[SummaryEnsemble]:
+def summary_ensembles(self: Project) -> list[SummaryEnsemble]:
     """Get all summary ensembles in the project
 
     Returns:

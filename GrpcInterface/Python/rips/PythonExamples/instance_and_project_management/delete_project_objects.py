@@ -1,5 +1,6 @@
 # Load ResInsight Processing Server Client Library
 import rips
+import sys
 
 # Connect to ResInsight instance
 resinsight = rips.Instance.find()
@@ -14,7 +15,7 @@ project = resinsight.project
 summary_cases = project.descendants(rips.SummaryCase)
 if len(summary_cases) == 0:
     print("No summary cases loaded. Import a summary case first.")
-    exit()
+    sys.exit()
 
 summary_plot_collection = project.descendants(rips.SummaryPlotCollection)[0]
 summary_plot_collection.new_summary_plot(summary_cases=summary_cases, address="FOPT")

@@ -266,9 +266,7 @@ def main(argv: list[str] | None = None) -> int:
 
     result = {
         "schema": SCHEMA_VERSION,
-        "timestamp": datetime.datetime.now(datetime.timezone.utc).strftime(
-            "%Y-%m-%dT%H:%M:%SZ"
-        ),
+        "timestamp": datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "commit": args.commit or git_output(["rev-parse", "HEAD"]),
         "commit_date": git_output(
             ["show", "-s", "--format=%cI", args.commit or "HEAD"]

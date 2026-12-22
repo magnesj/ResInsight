@@ -176,7 +176,7 @@ class TestWellEventScheduleApplication:
         """Test that set_timestamp creates perforation intervals from perf events."""
         # Get Well Path A (end MD 2464)
         well_paths, timeline = project_with_wells
-        well_path_a = [wp for wp in well_paths if "A" in wp.name][0]
+        well_path_a = next(wp for wp in well_paths if "A" in wp.name)
 
         # Add a perforation event at a valid MD range for Well Path A
         timeline.add_perf_event(
@@ -208,7 +208,7 @@ class TestWellEventScheduleApplication:
     def test_set_timestamp_defaults_to_last_event_date(self, project_with_wells):
         """Test that set_timestamp() without argument applies all events."""
         well_paths, timeline = project_with_wells
-        well_path_a = [wp for wp in well_paths if "A" in wp.name][0]
+        well_path_a = next(wp for wp in well_paths if "A" in wp.name)
 
         timeline.add_perf_event(
             event_date="2030-01-01",
@@ -229,7 +229,7 @@ class TestWellEventScheduleApplication:
         """Test that set_timestamp creates segment intervals from segment events."""
         # Get Well Path B (end MD 2112)
         well_paths, timeline = project_with_wells
-        well_path_b = [wp for wp in well_paths if "B" in wp.name][0]
+        well_path_b = next(wp for wp in well_paths if "B" in wp.name)
 
         # Add a segment event at a valid MD range for Well Path B
         timeline.add_segment_event(
@@ -262,7 +262,7 @@ class TestWellEventScheduleApplication:
         """Test that events after the timestamp are not applied."""
         # Get Well Path A (end MD 2464)
         well_paths, timeline = project_with_wells
-        well_path_a = [wp for wp in well_paths if "A" in wp.name][0]
+        well_path_a = next(wp for wp in well_paths if "A" in wp.name)
 
         # Add a perforation event in the past
         timeline.add_perf_event(
@@ -330,7 +330,7 @@ class TestScheduleGeneration:
 
         # Get well path
         well_paths = project.well_paths()
-        well_path_a = [wp for wp in well_paths if "A" in wp.name][0]
+        well_path_a = next(wp for wp in well_paths if "A" in wp.name)
 
         # Add segment to enable MSW
         timeline.add_segment_event(
@@ -401,7 +401,11 @@ class TestScheduleGeneration:
         )
 
         assert (
-            len(re.findall(r"^\s*'OP5'\s+'", schedule_text.split("COMPORD")[0], re.M))
+            len(
+                re.findall(
+                    r"^\s*'OP5'\s+'", schedule_text.split("COMPORD")[0], re.MULTILINE
+                )
+            )
             == 1
         )
         assert schedule_text.count("'OP5' 'INPUT'") == 1
@@ -479,7 +483,7 @@ class TestScheduleGeneration:
         )
         combined = self._compdat_transmissibilities(shared, "OP5")
         compdat = shared.split("COMPDAT")[1].split("\n/")[0]
-        assert len(re.findall(r"^\s*'OP5'", compdat, re.M)) == len(single)
+        assert len(re.findall(r"^\s*'OP5'", compdat, re.MULTILINE)) == len(single)
         assert combined.keys() == single.keys()
         for cell, trans in single.items():
             assert combined[cell] == pytest.approx(2.0 * trans, rel=1e-6)
@@ -690,7 +694,7 @@ class TestScheduleGeneration:
 
         # Get well path
         well_paths = project.well_paths()
-        well_path_a = [wp for wp in well_paths if "A" in wp.name][0]
+        well_path_a = next(wp for wp in well_paths if "A" in wp.name)
 
         # Event date carrying an explicit, non-midnight time-of-day (ISO 8601).
         timeline.add_perf_event(
@@ -722,7 +726,7 @@ class TestScheduleGeneration:
 
         # Get well path
         well_paths = project.well_paths()
-        well_path_a = [wp for wp in well_paths if "A" in wp.name][0]
+        well_path_a = next(wp for wp in well_paths if "A" in wp.name)
 
         # Add segment for MSW
         timeline.add_segment_event(
@@ -778,7 +782,7 @@ class TestScheduleGeneration:
 
         # Get well path
         well_paths = project.well_paths()
-        well_path_a = [wp for wp in well_paths if "A" in wp.name][0]
+        well_path_a = next(wp for wp in well_paths if "A" in wp.name)
 
         # Add events at different dates
         timeline.add_perf_event(
@@ -819,7 +823,7 @@ class TestScheduleGeneration:
         project, case, timeline = project_with_case_and_well
 
         well_paths = project.well_paths()
-        well_path_a = [wp for wp in well_paths if "A" in wp.name][0]
+        well_path_a = next(wp for wp in well_paths if "A" in wp.name)
 
         timeline.add_perf_event(
             event_date="2024-01-01",
@@ -880,7 +884,7 @@ class TestScheduleGeneration:
         project, case, timeline = project_with_case_and_well
 
         well_paths = project.well_paths()
-        well_path_a = [wp for wp in well_paths if "A" in wp.name][0]
+        well_path_a = next(wp for wp in well_paths if "A" in wp.name)
 
         timeline.add_perf_event(
             event_date="2024-01-01",
@@ -917,7 +921,7 @@ class TestScheduleGeneration:
         project, case, timeline = project_with_case_and_well
 
         well_paths = project.well_paths()
-        well_path_a = [wp for wp in well_paths if "A" in wp.name][0]
+        well_path_a = next(wp for wp in well_paths if "A" in wp.name)
 
         timeline.add_perf_event(
             event_date="2024-01-01",
@@ -964,7 +968,7 @@ class TestScheduleGeneration:
         project, case, timeline = project_with_case_and_well
 
         well_paths = project.well_paths()
-        well_path_a = [wp for wp in well_paths if "A" in wp.name][0]
+        well_path_a = next(wp for wp in well_paths if "A" in wp.name)
 
         # Two distinct dates: earliest 2024-01-01, later 2024-06-01
         timeline.add_perf_event(
@@ -1024,8 +1028,8 @@ class TestScheduleGeneration:
 
         # Get both well paths
         well_paths = project.well_paths()
-        well_path_a = [wp for wp in well_paths if "A" in wp.name][0]
-        well_path_b = [wp for wp in well_paths if "B" in wp.name][0]
+        well_path_a = next(wp for wp in well_paths if "A" in wp.name)
+        well_path_b = next(wp for wp in well_paths if "B" in wp.name)
 
         # Add segment event for well A on 2024-01-01 (before timestamp)
         timeline.add_segment_event(
@@ -1146,8 +1150,8 @@ class TestScheduleGeneration:
 
         # Get both well paths
         well_paths = project.well_paths()
-        well_path_a = [wp for wp in well_paths if "A" in wp.name][0]
-        well_path_b = [wp for wp in well_paths if "B" in wp.name][0]
+        well_path_a = next(wp for wp in well_paths if "A" in wp.name)
+        well_path_b = next(wp for wp in well_paths if "B" in wp.name)
 
         # Add segment + perforation for well A at 2024-01-01 (depth 2000-2200)
         timeline.add_segment_event(
@@ -1495,7 +1499,7 @@ class TestScheduleGeneration:
 
         # Get well path
         well_paths = project.well_paths()
-        well_path = [wp for wp in well_paths if "A" in wp.name][0]
+        well_path = next(wp for wp in well_paths if "A" in wp.name)
 
         # Add segment event (installed early) - should generate WELSEGS
         timeline.add_segment_event(
@@ -1662,7 +1666,7 @@ class TestScheduleGeneration:
 
         # Verify well B (index 1) does NOT appear in schedule
         well_paths = project.well_paths()
-        well_path_b = [wp for wp in well_paths if "B" in wp.name][0]
+        well_path_b = next(wp for wp in well_paths if "B" in wp.name)
 
         # Check that well B doesn't appear in either format (with or without spaces)
         well_b_name_in_schedule = well_path_b.name.replace(" ", "")
@@ -2166,7 +2170,7 @@ class TestScheduleGeneration:
         """
         project, case, timeline = project_with_case_and_well
         well_paths = project.well_paths()
-        well_path_a = [wp for wp in well_paths if "A" in wp.name][0]
+        well_path_a = next(wp for wp in well_paths if "A" in wp.name)
 
         timeline.add_segment_event(
             event_date="2024-01-01",
@@ -2227,8 +2231,8 @@ class TestScheduleGeneration:
         """
         project, case, timeline = project_with_case_and_well
         well_paths = project.well_paths()
-        well_path_a = [wp for wp in well_paths if "A" in wp.name][0]
-        well_path_b = [wp for wp in well_paths if "B" in wp.name][0]
+        well_path_a = next(wp for wp in well_paths if "A" in wp.name)
+        well_path_b = next(wp for wp in well_paths if "B" in wp.name)
 
         # Well A: segment + perforation + AICD valve -> WSEGAICD.
         timeline.add_segment_event(
@@ -2493,7 +2497,7 @@ class TestKeywordEvents:
 
     def test_add_well_keyword_event_wconhist(self, project_with_case_and_well):
         """Test adding a WCONHIST keyword event."""
-        project, case, timeline = project_with_case_and_well
+        project, _case, timeline = project_with_case_and_well
         well_path = project.well_paths()[0]
 
         # Create a WCONHIST event
@@ -2516,7 +2520,7 @@ class TestKeywordEvents:
 
     def test_add_well_keyword_event_weltarg(self, project_with_case_and_well):
         """Test adding a WELTARG keyword event."""
-        project, case, timeline = project_with_case_and_well
+        project, _case, timeline = project_with_case_and_well
         well_path = project.well_paths()[0]
 
         # Create a WELTARG event
@@ -2535,7 +2539,7 @@ class TestKeywordEvents:
 
     def test_add_well_keyword_event_wrftplt(self, project_with_case_and_well):
         """Test adding a WRFTPLT keyword event."""
-        project, case, timeline = project_with_case_and_well
+        project, _case, timeline = project_with_case_and_well
         well_path = project.well_paths()[0]
 
         # Create a WRFTPLT event
@@ -2555,7 +2559,7 @@ class TestKeywordEvents:
 
     def test_keyword_event_type_inference(self, project_with_case_and_well):
         """Test that add_well_keyword_event correctly infers types from Python values."""
-        project, case, timeline = project_with_case_and_well
+        project, _case, timeline = project_with_case_and_well
         well_path = project.well_paths()[0]
 
         # Create event with mixed types: str, int, float, bool
@@ -2721,7 +2725,7 @@ class TestKeywordEvents:
 
     def test_invalid_keyword_data_unsupported_type(self, project_with_case_and_well):
         """Test error handling for unsupported data types in keyword events."""
-        project, case, timeline = project_with_case_and_well
+        project, _case, timeline = project_with_case_and_well
         well_path = project.well_paths()[0]
 
         # Try to create a keyword event with an unsupported type (list)
@@ -2951,7 +2955,7 @@ class TestScheduleKeywordEvents:
 
     def test_add_keyword_event_rptrst(self, project_with_case_and_well):
         """Test adding a RPTRST schedule keyword event (not tied to a well)."""
-        project, case, timeline = project_with_case_and_well
+        _project, _case, timeline = project_with_case_and_well
 
         # Create a RPTRST event (report restart settings)
         event = timeline.add_keyword_event(
@@ -2967,7 +2971,7 @@ class TestScheduleKeywordEvents:
 
     def test_add_keyword_event_gruptree(self, project_with_case_and_well):
         """Test adding a GRUPTREE schedule keyword event."""
-        project, case, timeline = project_with_case_and_well
+        _project, _case, timeline = project_with_case_and_well
 
         # Create a GRUPTREE event (group tree definition)
         event = timeline.add_keyword_event(
@@ -2983,7 +2987,7 @@ class TestScheduleKeywordEvents:
 
     def test_add_keyword_event_rptsched(self, project_with_case_and_well):
         """Test adding a RPTSCHED schedule keyword event."""
-        project, case, timeline = project_with_case_and_well
+        _project, _case, timeline = project_with_case_and_well
 
         # Create a RPTSCHED event (report schedule settings)
         event = timeline.add_keyword_event(
@@ -3198,7 +3202,7 @@ class TestScheduleKeywordEvents:
 
     def test_keyword_event_type_inference(self, project_with_case_and_well):
         """Test that add_keyword_event correctly infers types from Python values."""
-        project, case, timeline = project_with_case_and_well
+        _project, _case, timeline = project_with_case_and_well
 
         # Create event with mixed types: str, int, float, bool
         event = timeline.add_keyword_event(
@@ -3304,7 +3308,7 @@ class TestScheduleGenerationWithoutCase:
         assert "WARNING" not in schedule
 
     def test_perforation_without_case_is_skipped_with_warning(self, project_with_well):
-        project, well_path, timeline = project_with_well
+        _project, well_path, timeline = project_with_well
 
         timeline.add_perf_event(
             event_date="2024-01-01",
@@ -3356,8 +3360,8 @@ class TestTimelineQueries:
         )
         timeline = project.descendants(rips.WellPathCollection)[0].event_timeline()
         well_paths = project.well_paths()
-        well_a = [wp for wp in well_paths if "A" in wp.name][0]
-        well_b = [wp for wp in well_paths if "B" in wp.name][0]
+        well_a = next(wp for wp in well_paths if "A" in wp.name)
+        well_b = next(wp for wp in well_paths if "B" in wp.name)
 
         timeline.add_segment_event(
             event_date="2024-01-01",

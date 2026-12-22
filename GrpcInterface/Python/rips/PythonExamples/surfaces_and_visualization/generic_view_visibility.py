@@ -36,7 +36,5 @@ polygon = polygon_collection.create_polygon(
 view.set_polygon_visible(polygon=polygon, visible=True)
 
 print(
-    "Generic view '{}' now shows surface '{}' and polygon '{}'".format(
-        view.address(), surface.surface_user_description, polygon.name
-    )
+    f"Generic view '{view.address()}' now shows surface '{surface.surface_user_description}' and polygon '{polygon.name}'"
 )

@@ -8,6 +8,7 @@
 ####################################################################################
 
 import rips
+import sys
 
 
 def point_in_polygon_2d(px, py, polygon_xy):
@@ -38,7 +39,7 @@ resinsight = rips.Instance.find()
 cases = resinsight.project.cases()
 if not cases:
     print("No cases found in the project")
-    exit()
+    sys.exit()
 
 case = cases[0]
 print(f"Using case: {case.name}")
@@ -55,7 +56,7 @@ if not polygons:
         "No polygons found in the project. "
         "Please create polygons in ResInsight before running this script."
     )
-    exit()
+    sys.exit()
 
 print(f"Found {len(polygons)} polygon(s) in the project:")
 for i, p in enumerate(polygons):

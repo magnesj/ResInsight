@@ -6,7 +6,7 @@ import fnmatch
 import tempfile
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
 from typing import Any, Literal, get_args
 
@@ -170,7 +170,7 @@ def create_server(connect: Callable[[], rips.Instance]) -> MCPServer:
                     t.hour,
                     t.minute,
                     t.second,
-                    tzinfo=timezone.utc,
+                    tzinfo=UTC,
                 ).isoformat()
                 for t in case.time_steps()
             ]
@@ -248,9 +248,7 @@ def create_server(connect: Callable[[], rips.Instance]) -> MCPServer:
                 "count": len(values),
                 "points": [
                     {
-                        "time": datetime.fromtimestamp(
-                            times[i], timezone.utc
-                        ).isoformat(),
+                        "time": datetime.fromtimestamp(times[i], UTC).isoformat(),
                         "value": values[i],
                     }
                     for i in _spread_indices(min(len(values), len(times)), max_points)
