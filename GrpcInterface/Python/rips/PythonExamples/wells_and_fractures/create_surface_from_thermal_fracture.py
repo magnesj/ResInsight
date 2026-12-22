@@ -20,17 +20,14 @@ def generate_surface_from_file(path):
     surf = cloud.delaunay_2d()
 
     # Read properties names from header data
-    f = open(path)
-    header = f.readline()
+    with open(path) as f:
+        header = f.readline()
     properties = header.strip().split(" ")
 
     return (surf, point_cloud_data, properties)
 
 
 def export_surface_as_ts_file(surf, point_cloud, properties, path):
-    # open text file
-    text_file = open(path, "w")
-
     # write GOCAD header
     top_header = """GOCAD TSurf 1
 HEADER {
@@ -50,30 +47,30 @@ END_ORIGINAL_COORDINATE_SYSTEM
 TFACE
 """
 
-    text_file.write(top_header)
-    text_file.write(properties_str)
-    text_file.write(bottom_header)
+    with open(path, "w") as text_file:
+        text_file.write(top_header)
+        text_file.write(properties_str)
+        text_file.write(bottom_header)
 
-    i = 1
-    num_rows, num_props = point_cloud.shape
-    for row in range(num_rows):
-        x = point_cloud[row, 0]
-        y = point_cloud[row, 1]
-        z = point_cloud[row, 2]
-        txt = f"PVRTX {i} {x:.3f} {y:.3f} {z:.3f} "
-        for property_index in range(num_props):
-            txt += f"{point_cloud[row, property_index]:.3f} "
-        txt += "\n"
-        text_file.write(txt)
-        i += 1
+        i = 1
+        num_rows, num_props = point_cloud.shape
+        for row in range(num_rows):
+            x = point_cloud[row, 0]
+            y = point_cloud[row, 1]
+            z = point_cloud[row, 2]
+            txt = f"PVRTX {i} {x:.3f} {y:.3f} {z:.3f} "
+            for property_index in range(num_props):
+                txt += f"{point_cloud[row, property_index]:.3f} "
+            txt += "\n"
+            text_file.write(txt)
+            i += 1
 
-    mysurface = surf.faces.reshape(-1, 4)
-    for p in mysurface:
-        txt = f"TRGL {p[1] + 1} {p[2] + 1} {p[3] + 1}\n"
-        text_file.write(txt)
+        mysurface = surf.faces.reshape(-1, 4)
+        for p in mysurface:
+            txt = f"TRGL {p[1] + 1} {p[2] + 1} {p[3] + 1}\n"
+            text_file.write(txt)
 
-    text_file.write("END")
-    text_file.close()
+        text_file.write("END")
 
 
 # Connect to ResInsight instance

@@ -179,8 +179,8 @@ class Instance:
         if not resinsight_executable:
             filename = Path(sys.prefix) / "share" / "rips" / "rips_config.json"
             if filename.is_file():
-                f = open(filename)
-                data = json.load(f)
+                with open(filename) as f:
+                    data = json.load(f)
                 resinsight_executable = data["resinsight_executable"]
                 if resinsight_executable:
                     logger.info(
