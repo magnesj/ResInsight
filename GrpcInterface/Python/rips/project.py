@@ -37,7 +37,7 @@ from .resinsight_classes import (
     WellPath,
 )
 
-from typing import Optional, List, Tuple
+from typing import Optional
 
 
 @add_method(Project)
@@ -88,7 +88,7 @@ def close(self) -> None:
 
 
 @add_method(Project)
-def selected_cases(self) -> List[Case]:
+def selected_cases(self) -> list[Case]:
     """Get a list of all grid cases selected in the project tree
 
     Returns:
@@ -102,7 +102,7 @@ def selected_cases(self) -> List[Case]:
 
 
 @add_method(Project)
-def cases(self: Project) -> List[Reservoir]:
+def cases(self: Project) -> list[Reservoir]:
     """Get a list of all grid cases in the project
 
     Returns:
@@ -502,9 +502,9 @@ def create_corner_point_grid(
     nx: int,
     ny: int,
     nz: int,
-    coord: List[float],
-    zcorn: List[float],
-    actnum: List[int],
+    coord: list[float],
+    zcorn: list[float],
+    actnum: list[int],
 ):
     """Creates a corner point grid from given parameters.
 
@@ -590,7 +590,7 @@ _KEY_VALUE_EIGHT_BYTE_ELEMENT_TYPES = {
 }
 
 
-def _key_value_element_type(dtype: object) -> Tuple[int, str]:
+def _key_value_element_type(dtype: object) -> tuple[int, str]:
     # Accepts a numpy dtype, a numpy scalar type or a dtype name, without importing numpy
     if isinstance(dtype, type):
         name = dtype.__name__
@@ -726,7 +726,7 @@ def remove_key_values(self, key):
 
 
 @add_method(Project)
-def summary_ensembles(self: Project) -> List[SummaryEnsemble]:
+def summary_ensembles(self: Project) -> list[SummaryEnsemble]:
     """Get all summary ensembles in the project
 
     Returns:

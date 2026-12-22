@@ -9,7 +9,7 @@ in place so views referencing it keep their binding. When the property is
 shown in a 3D view, the legend's item names are used as the category labels.
 """
 
-from typing import Dict, List, Optional
+from typing import Optional
 
 from .pdmobject import add_method
 from .project import Project
@@ -18,7 +18,7 @@ from .resinsight_classes import Case, ColorLegend, ColorLegendItem
 
 # Palette of distinct colors used when the caller does not supply colors.
 # Mirrors RiaColorTables::categoryColors() in the C++ code.
-_DEFAULT_PALETTE: List[str] = [
+_DEFAULT_PALETTE: list[str] = [
     "#803e75",
     "#d41c84",
     "#f6768e",
@@ -46,8 +46,8 @@ _DEFAULT_PALETTE: List[str] = [
 def set_discrete_property_category_names(
     self: Case,
     property_name: str,
-    value_names: Dict[int, str],
-    value_colors: Optional[Dict[int, str]] = None,
+    value_names: dict[int, str],
+    value_colors: Optional[dict[int, str]] = None,
     legend_name: Optional[str] = None,
 ) -> Optional[ColorLegend]:
     """Bind integer values of a discrete grid property to text labels.
@@ -133,7 +133,7 @@ def _find_default_legend(case: Case, property_name: str) -> Optional[ColorLegend
 def discrete_property_category_names(
     self: Case,
     property_name: str,
-) -> Dict[int, str]:
+) -> dict[int, str]:
     """Return the integer-value to label mapping for a discrete property.
 
     Inverse of set_discrete_property_category_names. Returns an empty
@@ -159,7 +159,7 @@ def discrete_property_category_names(
 def discrete_property_category_colors(
     self: Case,
     property_name: str,
-) -> Dict[int, str]:
+) -> dict[int, str]:
     """Return the integer-value to color mapping for a discrete property.
 
     Inverse of the value_colors argument to

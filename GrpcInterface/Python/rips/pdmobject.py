@@ -16,7 +16,7 @@ import Commands_pb2_grpc
 
 from .exception import RipsError
 
-from typing import Any, Callable, TypeVar, Union, List, Optional, Type
+from typing import Any, Callable, TypeVar, Union, Optional
 from typing_extensions import ParamSpec
 
 # TypeVar for generic return types in PdmObjectBase methods
@@ -172,7 +172,7 @@ class PdmObjectBase:
             self.__custom_init__(self._pb2_object, self._channel)
         self.update()
 
-    def warnings(self) -> List[str]:
+    def warnings(self) -> list[str]:
         return self.__warnings
 
     def has_warnings(self) -> bool:
@@ -240,7 +240,7 @@ class PdmObjectBase:
                 print("   " + snake_kw)
 
     Value = Union[bool, str, float, int, "ValueArray"]
-    ValueArray = List[Value]
+    ValueArray = list[Value]
 
     def __convert_from_grpc_value(self, value: str) -> Value:
         if value.lower() == "false":
@@ -416,9 +416,9 @@ class PdmObjectBase:
 
     def __from_pb2_to_resinsight_classes(
         self,
-        pb2_object_list: List[PdmObject_pb2.PdmObject],
-        super_class_definition: Type[PdmObjectT],
-    ) -> List[PdmObjectT]:
+        pb2_object_list: list[PdmObject_pb2.PdmObject],
+        super_class_definition: type[PdmObjectT],
+    ) -> list[PdmObjectT]:
         pdm_object_list = []
         from .generated.generated_classes import class_from_keyword
 
@@ -435,7 +435,7 @@ class PdmObjectBase:
             pdm_object_list.append(pdm_object)
         return pdm_object_list
 
-    def descendants(self, class_definition: Type[PdmObjectT]) -> List[PdmObjectT]:
+    def descendants(self, class_definition: type[PdmObjectT]) -> list[PdmObjectT]:
         """Get a list of all project tree descendants matching the class keyword
         Arguments:
             class_definition[class]: A class definition matching the type of class wanted
@@ -458,8 +458,8 @@ class PdmObjectBase:
             raise e
 
     def children(
-        self, child_field: str, class_definition: Type[PdmObjectT]
-    ) -> List[PdmObjectT]:
+        self, child_field: str, class_definition: type[PdmObjectT]
+    ) -> list[PdmObjectT]:
         """Get a list of all direct project tree children inside the provided child_field
         Arguments:
             child_field[str]: A field name
@@ -478,7 +478,7 @@ class PdmObjectBase:
             raise e
 
     def add_new_object(
-        self, class_definition: Type[PdmObjectT], child_field: str = ""
+        self, class_definition: type[PdmObjectT], child_field: str = ""
     ) -> Optional[PdmObjectT]:
         """Create and add an object to the specified child field
         Arguments:
@@ -514,7 +514,7 @@ class PdmObjectBase:
                 return None
             raise e
 
-    def ancestor(self, class_definition: Type[PdmObjectT]) -> Optional[PdmObjectT]:
+    def ancestor(self, class_definition: type[PdmObjectT]) -> Optional[PdmObjectT]:
         """Find the first ancestor that matches the provided class_keyword
         Arguments:
             class_definition[class]: A class definition matching the type of class wanted
@@ -634,7 +634,7 @@ class PdmObjectBase:
             raise
 
     def _call_pdm_method_return_value(
-        self, method_name: str, class_definition: Type[PdmObjectT], **kwargs: Any
+        self, method_name: str, class_definition: type[PdmObjectT], **kwargs: Any
     ) -> PdmObjectT:
         pb2_params = PdmObject_pb2.PdmObject(class_keyword=method_name)
         for key, value in kwargs.items():
@@ -669,7 +669,7 @@ class PdmObjectBase:
             raise
 
     def _call_pdm_method_return_optional_value(
-        self, method_name: str, class_definition: Type[PdmObjectT], **kwargs: Any
+        self, method_name: str, class_definition: type[PdmObjectT], **kwargs: Any
     ) -> Optional[PdmObjectT]:
         pb2_params = PdmObject_pb2.PdmObject(class_keyword=method_name)
         for key, value in kwargs.items():

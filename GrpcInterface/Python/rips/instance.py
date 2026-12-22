@@ -33,7 +33,7 @@ from .grpc_retry_interceptor import RetryOnRpcErrorClientInterceptor
 from .generated.generated_classes import CommandRouter
 from .exception import RipsError
 
-from typing import Callable, List, Optional, Tuple
+from typing import Callable, Optional
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
@@ -143,7 +143,7 @@ class Instance:
         console: bool = False,
         launch_port: int = 0,
         init_timeout: int = 300,
-        command_line_parameters: List[str] = [],
+        command_line_parameters: list[str] = [],
         enable_heartbeat: bool = True,
     ) -> Instance:
         """Launch a new Instance of ResInsight. This requires the environment variable
@@ -206,7 +206,7 @@ class Instance:
         logger.info("Trying to launch %s", resinsight_executable)
         with tempfile.TemporaryDirectory() as tmp_dir_path:
             port_number_file = tmp_dir_path + "/portnumber.txt"
-            parameters: List[str] = [
+            parameters: list[str] = [
                 resinsight_executable,
                 "--server",
                 str(requested_port),
@@ -275,7 +275,7 @@ class Instance:
     def __execute_command(self, **command_params):
         return self.commands.Execute(Commands_pb2.CommandParams(**command_params))
 
-    def __check_version(self) -> Tuple[bool, bool]:
+    def __check_version(self) -> tuple[bool, bool]:
         try:
             major_version_ok = self.major_version() == int(
                 RiaVersionInfo.RESINSIGHT_MAJOR_VERSION

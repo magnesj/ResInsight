@@ -6,7 +6,7 @@ in a timeline-based event system. Events can be perforation events, valve events
 segment changes, well state changes, and production/injection control changes.
 """
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Optional
 from datetime import date, datetime
 
 from .pdmobject import add_method
@@ -41,7 +41,7 @@ def add_well_keyword_event(
     event_date: str | date | datetime,
     well_path: Any,
     keyword_name: str,
-    keyword_data: Dict[str, Any],
+    keyword_data: dict[str, Any],
 ) -> WellEventKeyword:
     """Add a well keyword event with arbitrary keyword data.
 
@@ -175,7 +175,7 @@ def add_keyword_event(
     self: WellEventTimeline,
     event_date: str | date | datetime,
     keyword_name: str,
-    keyword_data: Dict[str, Any],
+    keyword_data: dict[str, Any],
 ) -> KeywordEvent:
     """Add a schedule-level keyword event (not tied to a specific well path).
 
@@ -332,7 +332,7 @@ def add_insert_date_event(
 def generate_schedule_text(
     self: WellEventTimeline,
     eclipse_case: Optional[EclipseCase] = None,
-    export_msw_for_wells: List[WellPath] = [],
+    export_msw_for_wells: list[WellPath] = [],
     first_date_as_comment: bool = True,
     align_columns: bool = False,
 ) -> str:
@@ -437,9 +437,9 @@ def event_dates(
     self: WellEventTimeline,
     start_date: Optional[str | date | datetime] = None,
     end_date: Optional[str | date | datetime] = None,
-    wells: Optional[List[WellPath]] = None,
-    event_types: Optional[List[str]] = None,
-) -> List[datetime]:
+    wells: Optional[list[WellPath]] = None,
+    event_types: Optional[list[str]] = None,
+) -> list[datetime]:
     """Return the sorted, unique dates of the timeline events matching all filters.
 
     The full timeline is queried; set_timestamp() does not limit the result.
@@ -482,8 +482,8 @@ def earliest_event_date(
     self: WellEventTimeline,
     start_date: Optional[str | date | datetime] = None,
     end_date: Optional[str | date | datetime] = None,
-    wells: Optional[List[WellPath]] = None,
-    event_types: Optional[List[str]] = None,
+    wells: Optional[list[WellPath]] = None,
+    event_types: Optional[list[str]] = None,
 ) -> Optional[datetime]:
     """Return the earliest date of the timeline events matching all filters,
     or None when no event matches. See event_dates() for the arguments."""
@@ -496,8 +496,8 @@ def latest_event_date(
     self: WellEventTimeline,
     start_date: Optional[str | date | datetime] = None,
     end_date: Optional[str | date | datetime] = None,
-    wells: Optional[List[WellPath]] = None,
-    event_types: Optional[List[str]] = None,
+    wells: Optional[list[WellPath]] = None,
+    event_types: Optional[list[str]] = None,
 ) -> Optional[datetime]:
     """Return the latest date of the timeline events matching all filters, or
     None when no event matches. See event_dates() for the arguments."""
@@ -510,8 +510,8 @@ def wells_with_events(
     self: WellEventTimeline,
     start_date: Optional[str | date | datetime] = None,
     end_date: Optional[str | date | datetime] = None,
-    event_types: Optional[List[str]] = None,
-) -> List[WellPath]:
+    event_types: Optional[list[str]] = None,
+) -> list[WellPath]:
     """Return the well paths with timeline events matching all filters, sorted
     by name. See event_dates() for the arguments.
 
@@ -534,7 +534,7 @@ def wells_with_events(
     if collection is None:
         raise ValueError("Cannot resolve event wells without a well path collection")
     matching_names = set(names)
-    well_paths_by_name: Dict[str, WellPath] = {}
+    well_paths_by_name: dict[str, WellPath] = {}
     for well_path in collection.descendants(WellPath):
         if well_path.name not in matching_names:
             continue
@@ -548,7 +548,7 @@ def wells_with_events(
 
 
 @add_method(WellEventTimeline)
-def wells_with_msw_events(self: WellEventTimeline) -> List[WellPath]:
+def wells_with_msw_events(self: WellEventTimeline) -> list[WellPath]:
     """Return the well paths with SEGMENT, VALVE or SEGMENTSPEC events, sorted
     by name.
 

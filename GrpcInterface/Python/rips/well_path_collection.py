@@ -1,7 +1,7 @@
 import math
 import uuid
 import grpc
-from typing import List, Optional, Union, cast
+from typing import Optional, Union, cast
 
 import SimulatorTables_pb2
 import SimulatorTables_pb2_grpc
@@ -24,8 +24,8 @@ def __custom_init__(
 def import_well_path_from_points(
     self: WellPathCollection,
     name: str,
-    coordinates: List[List[float]],
-    measured_depths: Optional[List[float]] = None,
+    coordinates: list[list[float]],
+    measured_depths: Optional[list[float]] = None,
 ) -> object:
     """Create a well path from a list of XYZ coordinates.
 
@@ -133,7 +133,7 @@ def import_well_path_from_points(
 @add_method(WellPathCollection)
 def completion_data_unified(
     self: WellPathCollection,
-    wells: Optional[Union[List[WellPath], List[str]]] = None,
+    wells: Optional[Union[list[WellPath], list[str]]] = None,
     case_id: Optional[int] = None,
 ) -> SimulatorTables_pb2.SimulatorTableData:
     """Get unified completion data for multiple wells.
@@ -170,7 +170,7 @@ def completion_data_unified(
         well_names = [wp.name for wp in self.well_paths()]
     elif all(isinstance(w, str) for w in wells):
         # List of well names
-        well_names = cast(List[str], wells)
+        well_names = cast(list[str], wells)
     elif all(hasattr(w, "name") for w in wells):
         # List of WellPath objects
         well_names = [w.name for w in wells if hasattr(w, "name")]

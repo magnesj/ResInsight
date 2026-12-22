@@ -205,7 +205,7 @@ import difflib
 import os
 import re
 from dataclasses import dataclass, field, replace
-from typing import Any, Callable, Dict, List, Optional, Set, Tuple, Union
+from typing import Any, Callable, Optional, Union
 
 from .exception import RipsError
 
@@ -263,7 +263,7 @@ class SimulatorEventsParseError(Exception):
         self,
         message: Optional[str] = None,
         loc: Optional[SourceLoc] = None,
-        errors: Optional[List[ParseIssue]] = None,
+        errors: Optional[list[ParseIssue]] = None,
     ) -> None:
         if errors is not None:
             self.errors = list(errors)
@@ -387,12 +387,12 @@ class FilterNode:
     """An ``AND``/``OR`` (any number of children) or ``NOT`` (one child) node."""
 
     op: str
-    children: Tuple[Union["FilterNode", FilterTerm], ...]
+    children: tuple[Union["FilterNode", FilterTerm], ...]
     # Expanded node count, kept so named references cannot blow up unnoticed.
     size: int = 1
     depth: int = 1
 
-    def leaves(self) -> Tuple[FilterTerm, ...]:
+    def leaves(self) -> tuple[FilterTerm, ...]:
         return tuple(
             leaf
             for child in self.children
@@ -408,7 +408,7 @@ class FilterExpr:
     raw: str
 
     @property
-    def terms(self) -> Tuple[FilterTerm, ...]:
+    def terms(self) -> tuple[FilterTerm, ...]:
         return (self.root,) if isinstance(self.root, FilterTerm) else self.root.leaves()
 
     def __str__(self) -> str:
@@ -476,7 +476,7 @@ class SimulatorEvent:
 
     event_type: str
     event_date: datetime.datetime
-    attributes: Dict[str, AttrValue]
+    attributes: dict[str, AttrValue]
     loc: SourceLoc
     filter: Optional[EventFilter] = None
     well_spec: Optional[WellSpecState] = None
@@ -494,7 +494,7 @@ class WellBlock:
     """A ``WELL`` block header followed by its events."""
 
     well_name: str
-    events: List[SimulatorEvent] = field(default_factory=list)
+    events: list[SimulatorEvent] = field(default_factory=list)
     loc: SourceLoc = SourceLoc(0, "")
 
 
@@ -503,7 +503,7 @@ class GroupBlock:
     """A ``GROUP`` block header followed by its keyword events."""
 
     group_name: str
-    events: List[SimulatorEvent] = field(default_factory=list)
+    events: list[SimulatorEvent] = field(default_factory=list)
     loc: SourceLoc = SourceLoc(0, "")
 
 
@@ -530,16 +530,16 @@ class SimulatorEventsDocument:
 
     version: str
     unit_system: str = "METRIC"
-    variables: Dict[str, SimulatorEventValue] = field(default_factory=dict)
-    wells: List[WellBlock] = field(default_factory=list)
-    groups: List[GroupBlock] = field(default_factory=list)
-    schedule_events: List[SimulatorEvent] = field(default_factory=list)
-    insert_date_events: List[SimulatorEvent] = field(default_factory=list)
-    warnings: List[ParseWarning] = field(default_factory=list)
+    variables: dict[str, SimulatorEventValue] = field(default_factory=dict)
+    wells: list[WellBlock] = field(default_factory=list)
+    groups: list[GroupBlock] = field(default_factory=list)
+    schedule_events: list[SimulatorEvent] = field(default_factory=list)
+    insert_date_events: list[SimulatorEvent] = field(default_factory=list)
+    warnings: list[ParseWarning] = field(default_factory=list)
     source: Optional[str] = None
 
     @property
-    def insert_dates(self) -> List[datetime.datetime]:
+    def insert_dates(self) -> list[datetime.datetime]:
         """The dates of the expanded ``INSERT_DATE`` events, in document order."""
         return [event.event_date for event in self.insert_date_events]
 
@@ -547,10 +547,10 @@ class SimulatorEventsDocument:
         self,
         start_date: Optional[datetime.datetime] = None,
         end_date: Optional[datetime.datetime] = None,
-        wells: Optional[List[str]] = None,
-        groups: Optional[List[str]] = None,
-        event_types: Optional[List[str]] = None,
-    ) -> List[SimulatorEvent]:
+        wells: Optional[list[str]] = None,
+        groups: Optional[list[str]] = None,
+        event_types: Optional[list[str]] = None,
+    ) -> list[SimulatorEvent]:
         """Return events for the selected owners, filtered by date and type.
 
         Events are sorted by date. Equal dates keep their document order (WELL
@@ -578,7 +578,7 @@ class SimulatorEventsDocument:
         group_names = set(groups or [])
         type_names = {name.upper() for name in event_types or []}
 
-        candidates: List[SimulatorEvent] = []
+        candidates: list[SimulatorEvent] = []
         if not group_names or well_names:
             for well in self.wells:
                 if not well_names or well.well_name in well_names:
@@ -600,7 +600,7 @@ class SimulatorEventsDocument:
         ]
         return sorted(selected, key=lambda event: event.event_date)
 
-    def event_dates(self, **filters: Any) -> List[datetime.datetime]:
+    def event_dates(self, **filters: Any) -> list[datetime.datetime]:
         """Return the sorted, unique dates of the events matching ``filters``.
 
         Accepts the same keyword arguments as :meth:`events`.
@@ -625,8 +625,8 @@ class SimulatorEventsDocument:
         self,
         start_date: Optional[datetime.datetime] = None,
         end_date: Optional[datetime.datetime] = None,
-        event_types: Optional[List[str]] = None,
-    ) -> List[str]:
+        event_types: Optional[list[str]] = None,
+    ) -> list[str]:
         """Return the sorted names of the wells with events matching the filters.
 
         See :meth:`events` for the filter semantics.
@@ -644,7 +644,7 @@ class SimulatorEventsDocument:
             }
         )
 
-    def wells_with_msw_events(self) -> List[str]:
+    def wells_with_msw_events(self) -> list[str]:
         """Return the sorted names of wells with ``SEGMENT``, ``VALVE`` or
         ``SEGMENTSPEC`` events.
 
@@ -658,8 +658,8 @@ class SimulatorEventsDocument:
         self,
         start_date: Optional[datetime.datetime] = None,
         end_date: Optional[datetime.datetime] = None,
-        event_types: Optional[List[str]] = None,
-    ) -> List[str]:
+        event_types: Optional[list[str]] = None,
+    ) -> list[str]:
         """Return the sorted names of the groups with events matching the
         filters. See :meth:`events` for the filter semantics.
         """
@@ -702,9 +702,9 @@ def _event_message(event: SimulatorEvent, message: str) -> str:
 
 
 def _set_event_scopes(
-    wells: List[WellBlock],
-    groups: List[GroupBlock],
-    schedule_events: List[SimulatorEvent],
+    wells: list[WellBlock],
+    groups: list[GroupBlock],
+    schedule_events: list[SimulatorEvent],
 ) -> None:
     """Attach enclosing block information to parsed events."""
     for well in wells:
@@ -795,7 +795,7 @@ _DURATION_COMPONENT_RE = re.compile(r"(?P<number>\d+(?:\.\d+)?)(?P<unit>[A-Za-z]
 _TIME_OF_DAY_RE = re.compile(r"\d{2}:\d{2}:\d{2}(?:\.\d+)?")
 # Duration units in the order they must appear, with their length in seconds
 # (None for the calendar-relative month).
-_DURATION_UNITS: Tuple[Tuple[str, Optional[int]], ...] = (
+_DURATION_UNITS: tuple[tuple[str, Optional[int]], ...] = (
     ("mon", None),
     ("d", 86400),
     ("h", 3600),
@@ -822,7 +822,7 @@ def parse_simulator_events_file(
         return parse_simulator_events(handle.read(), source=source)
 
 
-def _source_labels(paths: List[Union[str, "os.PathLike[str]"]]) -> List[str]:
+def _source_labels(paths: list[Union[str, "os.PathLike[str]"]]) -> list[str]:
     """Return file names as labels, falling back to full paths when ambiguous."""
     names = [os.path.basename(os.fspath(path)) for path in paths]
     if len(set(names)) == len(names):
@@ -831,7 +831,7 @@ def _source_labels(paths: List[Union[str, "os.PathLike[str]"]]) -> List[str]:
 
 
 def parse_simulator_events_files(
-    paths: List[Union[str, "os.PathLike[str]"]],
+    paths: list[Union[str, "os.PathLike[str]"]],
 ) -> SimulatorEventsDocument:
     """Parse several SIMEVENTS files and merge them into one document.
 
@@ -839,8 +839,8 @@ def parse_simulator_events_files(
     :class:`SimulatorEventsParseError` reports the errors of all files. Source
     locations carry the file name. See :func:`merge_simulator_events_documents`.
     """
-    documents: List[SimulatorEventsDocument] = []
-    errors: List[ParseIssue] = []
+    documents: list[SimulatorEventsDocument] = []
+    errors: list[ParseIssue] = []
     for path, label in zip(paths, _source_labels(paths)):
         try:
             documents.append(parse_simulator_events_file(path, source=label))
@@ -856,12 +856,12 @@ def parse_simulator_events_files(
     return merge_simulator_events_documents(documents)
 
 
-def _version_key(version: str) -> Tuple[int, ...]:
+def _version_key(version: str) -> tuple[int, ...]:
     return tuple(int(part) for part in version.split("."))
 
 
 def merge_simulator_events_documents(
-    documents: List[SimulatorEventsDocument],
+    documents: list[SimulatorEventsDocument],
 ) -> SimulatorEventsDocument:
     """Combine several parsed documents into one, in the given order.
 
@@ -946,16 +946,16 @@ def parse_simulator_events(
     """
     version: Optional[str] = None
     unit_holder = ["METRIC"]  # mutable so _parse_line can update it
-    variables: Dict[str, SimulatorEventValue] = {}
-    wells: List[WellBlock] = []
-    groups: List[GroupBlock] = []
-    schedule_events: List[SimulatorEvent] = []
-    report_specs: List[_ReportSpec] = []
-    warnings: List[ParseWarning] = []
-    errors: List[ParseIssue] = []
+    variables: dict[str, SimulatorEventValue] = {}
+    wells: list[WellBlock] = []
+    groups: list[GroupBlock] = []
+    schedule_events: list[SimulatorEvent] = []
+    report_specs: list[_ReportSpec] = []
+    warnings: list[ParseWarning] = []
+    errors: list[ParseIssue] = []
     # Event lines append to the current sink: a WellBlock's event list or the
     # document-level schedule_events list.
-    current_events: Optional[List[SimulatorEvent]] = None
+    current_events: Optional[list[SimulatorEvent]] = None
 
     source_lines = text.splitlines()
     line_index = 0
@@ -1100,11 +1100,11 @@ def _report_occurrence(
 
 
 def _expand_report_specs(
-    report_specs: List[_ReportSpec],
-    wells: List[WellBlock],
-    groups: List[GroupBlock],
-    schedule_events: List[SimulatorEvent],
-) -> Tuple[List[SimulatorEvent], List[ParseIssue]]:
+    report_specs: list[_ReportSpec],
+    wells: list[WellBlock],
+    groups: list[GroupBlock],
+    schedule_events: list[SimulatorEvent],
+) -> tuple[list[SimulatorEvent], list[ParseIssue]]:
     """Expand every ``INSERT_DATE`` spec into one event per occurrence.
 
     Each occurrence is a copy of the source event, so an attached ``COMMENT``
@@ -1125,8 +1125,8 @@ def _expand_report_specs(
         }
         return replace(spec.event, event_date=event_date, attributes=attributes)
 
-    events: List[SimulatorEvent] = []
-    issues: List[ParseIssue] = []
+    events: list[SimulatorEvent] = []
+    issues: list[ParseIssue] = []
     for spec in report_specs:
         if spec.every is None:
             events.append(occurrence_event(spec, spec.start))
@@ -1164,12 +1164,12 @@ def _expand_report_specs(
 
 
 def _restart_validation_issues(
-    wells: List[WellBlock],
-    groups: List[GroupBlock],
-    schedule_events: List[SimulatorEvent],
-) -> List[ParseIssue]:
+    wells: list[WellBlock],
+    groups: list[GroupBlock],
+    schedule_events: list[SimulatorEvent],
+) -> list[ParseIssue]:
     """Validate placement, cardinality and shape of RESTART events."""
-    issues: List[ParseIssue] = []
+    issues: list[ParseIssue] = []
     for well_block in wells:
         for event in well_block.events:
             if event.event_type.upper() == "RESTART":
@@ -1213,11 +1213,11 @@ def _restart_validation_issues(
 
 
 def _duplicate_timestamp_issues(
-    wells: List[WellBlock], event_type: str
-) -> List[ParseIssue]:
+    wells: list[WellBlock], event_type: str
+) -> list[ParseIssue]:
     """Reject multiple events of a type for one well at the same timestamp."""
-    seen: Dict[Tuple[str, datetime.datetime], SimulatorEvent] = {}
-    issues: List[ParseIssue] = []
+    seen: dict[tuple[str, datetime.datetime], SimulatorEvent] = {}
+    issues: list[ParseIssue] = []
     for well in wells:
         for event in well.events:
             if event.event_type.upper() != event_type:
@@ -1237,7 +1237,7 @@ def _duplicate_timestamp_issues(
     return issues
 
 
-def _wellspec_validation_issues(wells: List[WellBlock]) -> List[ParseIssue]:
+def _wellspec_validation_issues(wells: list[WellBlock]) -> list[ParseIssue]:
     """Reject multiple WELSPECS events for one well at the same timestamp, and
     the pressure components moved to SEGMENTSPEC."""
     issues = _duplicate_timestamp_issues(wells, "WELSPECS")
@@ -1257,7 +1257,7 @@ def _wellspec_validation_issues(wells: List[WellBlock]) -> List[ParseIssue]:
     return issues
 
 
-def _segmentspec_validation_issues(wells: List[WellBlock]) -> List[ParseIssue]:
+def _segmentspec_validation_issues(wells: list[WellBlock]) -> list[ParseIssue]:
     """Validate SEGMENTSPEC attributes and reject multiple SEGMENTSPEC events
     for one well at the same timestamp."""
     issues = _duplicate_timestamp_issues(wells, "SEGMENTSPEC")
@@ -1266,7 +1266,7 @@ def _segmentspec_validation_issues(wells: List[WellBlock]) -> List[ParseIssue]:
             if event.event_type.upper() != "SEGMENTSPEC":
                 continue
             attrs = event.attributes
-            problems: List[str] = []
+            problems: list[str] = []
             unknown = set(attrs) - _SEGMENTSPEC_KNOWN
             if unknown:
                 problems.append(
@@ -1294,23 +1294,23 @@ def _segmentspec_validation_issues(wells: List[WellBlock]) -> List[ParseIssue]:
     return issues
 
 
-def _choice_list(values: Tuple[str, ...]) -> str:
+def _choice_list(values: tuple[str, ...]) -> str:
     """Return ``A, B or C`` for an error message."""
     return ", ".join(values[:-1]) + f" or {values[-1]}"
 
 
-def _segment_validation_issues(wells: List[WellBlock]) -> List[ParseIssue]:
+def _segment_validation_issues(wells: list[WellBlock]) -> list[ParseIssue]:
     """Validate the segment-length attributes of SEGMENT events.
 
     Lengths must be positive numbers, a fixed length cannot be combined with
     min/max lengths, and the min length cannot exceed the max length.
     """
-    issues: List[ParseIssue] = []
+    issues: list[ParseIssue] = []
     for well in wells:
         for event in well.events:
             if event.event_type.upper() != "SEGMENT":
                 continue
-            lengths: Dict[str, float] = {}
+            lengths: dict[str, float] = {}
             for name in _SEGMENT_LENGTH_KWARGS:
                 attr = event.attributes.get(name)
                 if attr is None:
@@ -1396,15 +1396,15 @@ def _check_version(version: str, loc: SourceLoc) -> None:
 def _parse_line(
     line: str,
     loc: SourceLoc,
-    variables: Dict[str, SimulatorEventValue],
-    wells: List[WellBlock],
-    groups: List[GroupBlock],
-    schedule_events: List[SimulatorEvent],
-    report_specs: List[_ReportSpec],
-    warnings: List[ParseWarning],
-    current_events: Optional[List[SimulatorEvent]],
-    unit_holder: List[str],
-) -> Optional[List[SimulatorEvent]]:
+    variables: dict[str, SimulatorEventValue],
+    wells: list[WellBlock],
+    groups: list[GroupBlock],
+    schedule_events: list[SimulatorEvent],
+    report_specs: list[_ReportSpec],
+    warnings: list[ParseWarning],
+    current_events: Optional[list[SimulatorEvent]],
+    unit_holder: list[str],
+) -> Optional[list[SimulatorEvent]]:
     """Dispatch one non-header line; returns the current event sink."""
     first = line.split(None, 1)[0]
 
@@ -1585,7 +1585,7 @@ def _legacy_insert_date_message(line: str) -> str:
 
 
 def _insert_date_spec(
-    event: SimulatorEvent, variables: Dict[str, SimulatorEventValue]
+    event: SimulatorEvent, variables: dict[str, SimulatorEventValue]
 ) -> _ReportSpec:
     """Build the report specification for an ``INSERT_DATE`` schedule event.
 
@@ -1655,8 +1655,8 @@ def _unrecognized_line_message(line: str, first: str) -> str:
 def _declare(
     name: str,
     value: SimulatorEventValue,
-    variables: Dict[str, SimulatorEventValue],
-    warnings: List[ParseWarning],
+    variables: dict[str, SimulatorEventValue],
+    warnings: list[ParseWarning],
     loc: SourceLoc,
 ) -> None:
     existing = variables.get(name)
@@ -1674,7 +1674,7 @@ def _declare(
 def _lookup_var(
     name: str,
     expected_kind: str,
-    variables: Dict[str, SimulatorEventValue],
+    variables: dict[str, SimulatorEventValue],
     loc: SourceLoc,
 ) -> SimulatorEventValue:
     """Resolve a typed variable reference; the single typed-error site."""
@@ -1717,7 +1717,7 @@ def _parse_duration_literal(text: str, loc: SourceLoc) -> Duration:
             f"expected <number><unit> components with units {_DURATION_UNIT_LIST}"
         )
 
-    components: List[Tuple[str, str]] = []
+    components: list[tuple[str, str]] = []
     pos = 0
     while pos < len(body):
         match = _DURATION_COMPONENT_RE.match(body, pos)
@@ -1772,7 +1772,7 @@ def _parse_duration_literal(text: str, loc: SourceLoc) -> Duration:
 
 
 def _eval_term(
-    term: str, variables: Dict[str, SimulatorEventValue], loc: SourceLoc
+    term: str, variables: dict[str, SimulatorEventValue], loc: SourceLoc
 ) -> Duration:
     """Evaluate one term: a duration literal or a DURATION variable."""
     # Identifiers never start with a sign or a digit, so this stays unambiguous.
@@ -1784,7 +1784,7 @@ def _eval_term(
 
 
 def _eval_terms(
-    terms: str, variables: Dict[str, SimulatorEventValue], loc: SourceLoc
+    terms: str, variables: dict[str, SimulatorEventValue], loc: SourceLoc
 ) -> Duration:
     """Evaluate a signed chain of duration terms to a net :class:`Duration`."""
     total = Duration()
@@ -1814,7 +1814,7 @@ def _parse_iso_datetime(base: str, loc: SourceLoc) -> datetime.datetime:
 
 
 def _eval_date_expr(
-    base: str, terms: str, variables: Dict[str, SimulatorEventValue], loc: SourceLoc
+    base: str, terms: str, variables: dict[str, SimulatorEventValue], loc: SourceLoc
 ) -> datetime.datetime:
     """Evaluate an ISO datetime or DATE variable plus optional signed duration terms."""
     if base[0].isdigit():
@@ -1827,7 +1827,7 @@ def _eval_date_expr(
 
 
 def _eval_duration_expr(
-    base: str, terms: str, variables: Dict[str, SimulatorEventValue], loc: SourceLoc
+    base: str, terms: str, variables: dict[str, SimulatorEventValue], loc: SourceLoc
 ) -> Duration:
     """Evaluate a duration literal or DURATION variable plus optional signed terms."""
     return _eval_term(base, variables, loc) + _eval_terms(terms, variables, loc)
@@ -1839,14 +1839,14 @@ _MAX_FILTER_NODES = 1000
 _MAX_FILTER_DEPTH = 50
 
 
-def _make_filter_node(op: str, children: Tuple[Any, ...]) -> FilterNode:
+def _make_filter_node(op: str, children: tuple[Any, ...]) -> FilterNode:
     size = 1 + sum(c.size if isinstance(c, FilterNode) else 1 for c in children)
     depth = 1 + max((c.depth if isinstance(c, FilterNode) else 0) for c in children)
     return FilterNode(op, children, size, depth)
 
 
 def _parse_filter_expr(
-    text: str, loc: SourceLoc, variables: Dict[str, SimulatorEventValue]
+    text: str, loc: SourceLoc, variables: dict[str, SimulatorEventValue]
 ) -> FilterExpr:
     """Parse a filter expression: ``NOT`` > ``AND`` > ``OR``, with parentheses.
 
@@ -1935,7 +1935,7 @@ def _parse_filter_expr(
     return FilterExpr(root=root, raw=stripped)
 
 
-def _max_syntactic_depth(tokens: List[str]) -> int:
+def _max_syntactic_depth(tokens: list[str]) -> int:
     """Return the deepest recursion the parser needs: open parentheses plus NOT runs."""
     deepest = parens = nots = 0
     for token in tokens:
@@ -2005,7 +2005,7 @@ def _ends_in_quote(line: str, in_quote: bool) -> bool:
 def _strip_comment(line: str) -> str:
     """Remove a ``#`` comment, honoring double-quoted spans."""
     in_quote = False
-    result: List[str] = []
+    result: list[str] = []
     for char in line:
         if char == '"':
             in_quote = not in_quote
@@ -2025,8 +2025,8 @@ def _is_raw_text_header(line: str) -> bool:
 
 def _parse_raw_text_event(
     line: str,
-    body_lines: List[str],
-    variables: Dict[str, SimulatorEventValue],
+    body_lines: list[str],
+    variables: dict[str, SimulatorEventValue],
     loc: SourceLoc,
 ) -> SimulatorEvent:
     """Parse and validate a RAW_TEXT header and attach its unparsed body."""
@@ -2093,7 +2093,7 @@ def _parse_raw_text_event(
 
 
 def _parse_event_line(
-    line: str, variables: Dict[str, SimulatorEventValue], loc: SourceLoc
+    line: str, variables: dict[str, SimulatorEventValue], loc: SourceLoc
 ) -> SimulatorEvent:
     match = _EVENT_RE.match(line)
     if match is None:
@@ -2128,7 +2128,7 @@ def _parse_event_line(
 
 
 def _resolve_event_filter(
-    attr: AttrValue, variables: Dict[str, SimulatorEventValue], loc: SourceLoc
+    attr: AttrValue, variables: dict[str, SimulatorEventValue], loc: SourceLoc
 ) -> EventFilter:
     """Resolve a PERFORATION FILTER attribute to a declared or inline filter."""
     if attr.quoted:
@@ -2144,8 +2144,8 @@ def _resolve_event_filter(
     return EventFilter(name=attr.raw, expr=value.value)
 
 
-def _parse_attributes(attr_str: str, loc: SourceLoc) -> Dict[str, AttrValue]:
-    attributes: Dict[str, AttrValue] = {}
+def _parse_attributes(attr_str: str, loc: SourceLoc) -> dict[str, AttrValue]:
+    attributes: dict[str, AttrValue] = {}
     pos = 0
     for match in _ATTR_RE.finditer(attr_str):
         gap = attr_str[pos : match.start()]
@@ -2201,8 +2201,8 @@ class ApplyReport:
 
     events_applied: int = 0
     events_skipped: int = 0
-    warnings: List[str] = field(default_factory=list)
-    errors: List[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+    errors: list[str] = field(default_factory=list)
 
 
 def _record_event_exception(
@@ -2277,7 +2277,7 @@ _WELLSPEC_KNOWN = {
     "COMMENT",
 }
 # SEGMENTSPEC enum attributes and their accepted values.
-_SEGMENTSPEC_CHOICES: Dict[str, Tuple[str, ...]] = {
+_SEGMENTSPEC_CHOICES: dict[str, tuple[str, ...]] = {
     "PRESSURE_COMPONENTS": _PRESSURE_COMPONENTS,
     "LENGTH_DEPTH": ("INC", "ABS"),
     "ISEG": ("EXPORTED", "SIMULATOR"),
@@ -2323,7 +2323,7 @@ def apply_simulator_events_file(
 
 
 def apply_simulator_events_files(
-    paths: List[Union[str, "os.PathLike[str]"]],
+    paths: list[Union[str, "os.PathLike[str]"]],
     timeline: Any,
     project: Any,
     *,
@@ -2371,11 +2371,11 @@ def coalesce_simulator_events_document(
     result = copy.deepcopy(document)
 
     def merge_events(
-        events: List[SimulatorEvent], *, inherit_history: bool = False
-    ) -> List[SimulatorEvent]:
-        merged: List[SimulatorEvent] = []
-        by_key: Dict[Tuple[datetime.datetime, str], SimulatorEvent] = {}
-        attribute_locs: Dict[Tuple[datetime.datetime, str], Dict[str, SourceLoc]] = {}
+        events: list[SimulatorEvent], *, inherit_history: bool = False
+    ) -> list[SimulatorEvent]:
+        merged: list[SimulatorEvent] = []
+        by_key: dict[tuple[datetime.datetime, str], SimulatorEvent] = {}
+        attribute_locs: dict[tuple[datetime.datetime, str], dict[str, SourceLoc]] = {}
         for event in events:
             event_type = event.event_type.upper()
             if event_type in _NON_COALESCING_EVENT_TYPES:
@@ -2415,7 +2415,7 @@ def coalesce_simulator_events_document(
             existing.loc = event.loc
 
         if inherit_history:
-            history: Dict[str, Dict[str, AttrValue]] = {}
+            history: dict[str, dict[str, AttrValue]] = {}
             for event in sorted(merged, key=lambda item: item.event_date):
                 event_type = event.event_type.upper()
                 if event_type in _NON_COALESCING_EVENT_TYPES:
@@ -2432,9 +2432,9 @@ def coalesce_simulator_events_document(
 
         return merged
 
-    def merge_well_blocks(blocks: List[WellBlock]) -> List[WellBlock]:
-        merged_blocks: List[WellBlock] = []
-        by_name: Dict[str, WellBlock] = {}
+    def merge_well_blocks(blocks: list[WellBlock]) -> list[WellBlock]:
+        merged_blocks: list[WellBlock] = []
+        by_name: dict[str, WellBlock] = {}
         for block in blocks:
             block_events = block.events
             existing = by_name.get(block.well_name)
@@ -2447,9 +2447,9 @@ def coalesce_simulator_events_document(
             block.events = merge_events(block.events, inherit_history=True)
         return merged_blocks
 
-    def merge_group_blocks(blocks: List[GroupBlock]) -> List[GroupBlock]:
-        merged_blocks: List[GroupBlock] = []
-        by_name: Dict[str, GroupBlock] = {}
+    def merge_group_blocks(blocks: list[GroupBlock]) -> list[GroupBlock]:
+        merged_blocks: list[GroupBlock] = []
+        by_name: dict[str, GroupBlock] = {}
         for block in blocks:
             block_events = block.events
             existing = by_name.get(block.group_name)
@@ -2462,10 +2462,10 @@ def coalesce_simulator_events_document(
             block.events = merge_events(block.events)
         return merged_blocks
 
-    def merge_insert_date_events(events: List[SimulatorEvent]) -> List[SimulatorEvent]:
+    def merge_insert_date_events(events: list[SimulatorEvent]) -> list[SimulatorEvent]:
         """Drop repeated occurrences of the same date and comment."""
-        merged: List[SimulatorEvent] = []
-        seen: Set[Tuple[datetime.datetime, str]] = set()
+        merged: list[SimulatorEvent] = []
+        seen: set[tuple[datetime.datetime, str]] = set()
         for event in events:
             comment = event.attributes.get("COMMENT")
             key = (event.event_date, "" if comment is None else str(comment.value))
@@ -2488,7 +2488,7 @@ def _enum_text(value: Any) -> str:
 
 
 def _prepare_wellspec_events(
-    events: List[SimulatorEvent], completion_settings: Any, report: ApplyReport
+    events: list[SimulatorEvent], completion_settings: Any, report: ApplyReport
 ) -> None:
     """Validate WELSPECS attributes and resolve partial updates chronologically."""
     state = WellSpecState(
@@ -2522,7 +2522,7 @@ def _prepare_wellspec_events(
             continue
 
         next_state = copy.copy(state)
-        errors: List[str] = []
+        errors: list[str] = []
         if "GROUP" in attrs:
             value = attrs["GROUP"].value
             if not isinstance(value, str) or not value:
@@ -2559,7 +2559,7 @@ def _prepare_wellspec_events(
 
 
 def _prepare_segmentspec_events(
-    events: List[SimulatorEvent], segment_collection: Any
+    events: list[SimulatorEvent], segment_collection: Any
 ) -> None:
     """Resolve SEGMENTSPEC partial updates chronologically.
 
@@ -2699,11 +2699,11 @@ class _FilterContext:
     """Per-apply-run state for materializing filter expressions on a case."""
 
     case: Any
-    resolved_types: Dict[FilterTerm, str] = field(default_factory=dict)
-    combined_by_key: Dict[Tuple[Optional[str], Any], Any] = field(default_factory=dict)
-    properties_by_type: Dict[str, List[str]] = field(default_factory=dict)
+    resolved_types: dict[FilterTerm, str] = field(default_factory=dict)
+    combined_by_key: dict[tuple[Optional[str], Any], Any] = field(default_factory=dict)
+    properties_by_type: dict[str, list[str]] = field(default_factory=dict)
 
-    def available(self, result_type: str) -> List[str]:
+    def available(self, result_type: str) -> list[str]:
         if result_type not in self.properties_by_type:
             try:
                 names = list(self.case.available_properties(result_type))
@@ -2723,7 +2723,7 @@ def _prepare_filter_context(
     Resolves every filter term's result type up front so a missing result
     raises before any event has been applied.
     """
-    filtered_events: List[Tuple[SimulatorEvent, EventFilter]] = []
+    filtered_events: list[tuple[SimulatorEvent, EventFilter]] = []
     for well in document.wells:
         for event in well.events:
             if event.filter is not None:
@@ -2741,7 +2741,7 @@ def _prepare_filter_context(
         )
 
     ctx = _FilterContext(case=case)
-    missing: List[str] = []
+    missing: list[str] = []
     for event, event_filter in filtered_events:
         label = event_filter.name or event_filter.expr.raw
         for term in event_filter.expr.terms:
@@ -2837,7 +2837,7 @@ def _materialize_filter(ctx: _FilterContext, event_filter: EventFilter) -> Any:
     while isinstance(root, FilterNode) and root.op == "NOT":
         root, exclude = root.children[0], not exclude
     group_op = "AND"
-    children: Tuple[Union[FilterNode, FilterTerm], ...] = (root,)
+    children: tuple[Union[FilterNode, FilterTerm], ...] = (root,)
     if isinstance(root, FilterNode) and root.op in ("AND", "OR"):
         group_op, children = root.op, root.children
     combined = ctx.case.data_filter_collection().add_combined_filter(
@@ -2951,7 +2951,7 @@ def _apply_schedule_event(
         report.events_skipped += 1
         return
 
-    keyword_data: Dict[str, Any] = {}
+    keyword_data: dict[str, Any] = {}
     for key, attr in event.attributes.items():
         if key == "COMMENT":
             continue
@@ -3000,10 +3000,10 @@ def _validate_policy(value: str, name: str) -> None:
 def _check_completion_attrs(
     event: SimulatorEvent,
     type_name: str,
-    known: Set[str],
-    required: Tuple[str, ...],
+    known: set[str],
+    required: tuple[str, ...],
     report: ApplyReport,
-    ignored: Set[str] = _COMPLETION_IGNORED,
+    ignored: set[str] = _COMPLETION_IGNORED,
 ) -> bool:
     """Validate a completion event's attributes; False means skip the event."""
     attrs = event.attributes
@@ -3053,7 +3053,7 @@ def _apply_perforation(
 
     attrs = event.attributes
     try:
-        kwargs: Dict[str, Any] = {
+        kwargs: dict[str, Any] = {
             "event_date": _iso_event_date(event.event_date),
             "well_path": well_path,
             "start_md": float(_as_number(attrs["MDSTART"], event.loc)),
@@ -3095,7 +3095,7 @@ def _apply_segment(
     try:
         start_md = float(_as_number(attrs["MDSTART"], event.loc))
         end_md = float(_as_number(attrs["MDEND"], event.loc))
-        kwargs: Dict[str, Any] = {
+        kwargs: dict[str, Any] = {
             "event_date": _iso_event_date(event.event_date),
             "well_path": well_path,
             "start_md": start_md,
@@ -3107,7 +3107,7 @@ def _apply_segment(
             )
         if "ROUGHNESS" in attrs:
             kwargs["roughness"] = float(_as_number(attrs["ROUGHNESS"], event.loc))
-        lengths: Dict[str, float] = {}
+        lengths: dict[str, float] = {}
         for name, kwarg in _SEGMENT_LENGTH_KWARGS.items():
             if name in attrs:
                 lengths[kwarg] = float(_as_number(attrs[name], event.loc))
@@ -3165,7 +3165,7 @@ def _apply_valve(
 
     attrs = event.attributes
     try:
-        kwargs: Dict[str, Any] = {
+        kwargs: dict[str, Any] = {
             "event_date": _iso_event_date(event.event_date),
             "well_path": well_path,
             "measured_depth": float(_as_number(attrs["MD"], event.loc)),
@@ -3263,9 +3263,9 @@ def _apply_keyword(
     timeline: Any,
     report: ApplyReport,
     keyword_name: str,
-    field_map: Dict[str, str],
+    field_map: dict[str, str],
 ) -> None:
-    keyword_data: Dict[str, Any] = {"WELL": well_path.name}
+    keyword_data: dict[str, Any] = {"WELL": well_path.name}
     for key, attr in event.attributes.items():
         if key == "COMMENT":
             continue
@@ -3339,7 +3339,7 @@ _EventDispatch = Callable[
 # Built-in event types. Any other event type inside a WELL block is passed
 # through as a generic Eclipse well keyword (unless it looks like a typo of a
 # built-in, which is governed by the on_unknown_event policy).
-_EVENT_DISPATCH: Dict[str, _EventDispatch] = {
+_EVENT_DISPATCH: dict[str, _EventDispatch] = {
     "PERFORATION": _apply_perforation,
     "SEGMENT": _apply_segment,
     "VALVE": _apply_valve,
@@ -3408,7 +3408,7 @@ def _apply_to_running_instance(document: SimulatorEventsDocument) -> int:
     return 1 if report.errors else 0
 
 
-def _cli(argv: Optional[List[str]] = None) -> int:
+def _cli(argv: Optional[list[str]] = None) -> int:
     import argparse
 
     arg_parser = argparse.ArgumentParser(
@@ -3427,7 +3427,7 @@ def _cli(argv: Optional[List[str]] = None) -> int:
         help="apply the events to a running ResInsight instance after validating",
     )
     args = arg_parser.parse_args(argv)
-    files: List[str] = args.files
+    files: list[str] = args.files
     label = ", ".join(files)
 
     try:

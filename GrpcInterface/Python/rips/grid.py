@@ -10,7 +10,7 @@ import Grid_pb2
 import Grid_pb2_grpc
 import Definitions_pb2
 
-from typing import Optional, List
+from typing import Optional
 from grpc import Channel
 
 from .case import Case
@@ -58,7 +58,7 @@ class Grid:
         for chunk in chunks:
             yield chunk
 
-    def cell_centers(self) -> List[Definitions_pb2.Vec3d]:
+    def cell_centers(self) -> list[Definitions_pb2.Vec3d]:
         """The cell center for all cells in given grid
 
         Returns:

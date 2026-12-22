@@ -1,7 +1,6 @@
 import logging
 import os
 import sys
-from typing import List
 
 # Configure null handler to prevent "No handler found" warnings
 logging.getLogger("rips").addHandler(logging.NullHandler())
@@ -35,7 +34,7 @@ from . import summary_ensemble as summary_ensemble  # noqa: F401, E402
 from . import nested_collection as nested_collection  # noqa: F401, E402
 from . import formation_filter as formation_filter  # noqa: F401, E402
 
-__all__: List[str] = []
+__all__: list[str] = []
 for key in class_dict():  # noqa: F405
     __all__.append(key)
 
