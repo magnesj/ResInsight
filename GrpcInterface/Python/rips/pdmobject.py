@@ -552,8 +552,7 @@ class PdmObjectBase:
         generator = self._call_get_method_async(method_name)
         for chunk in generator:
             data = getattr(chunk, chunk.WhichOneof("data"))
-            for value in data.data:
-                all_values.append(value)
+            all_values.extend(data.data)
         return all_values
 
     def __generate_set_method_chunks(self, array, method_request):

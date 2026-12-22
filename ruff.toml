@@ -19,4 +19,5 @@ extend-select = [
     "RUF015", # unnecessary-iterable-allocation-for-first-element
     "PIE808", # unnecessary-range-start
     "PIE790", # unnecessary-placeholder
+    "PERF402", # manual-list-copy
 ]

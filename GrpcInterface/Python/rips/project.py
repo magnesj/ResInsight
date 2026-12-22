@@ -704,8 +704,7 @@ def key_values(self, key, dtype="float32"):
     all_values = []
     generator = self.key_values_async(key, dtype)
     for chunk in generator:
-        for value in getattr(chunk, field):
-            all_values.append(value)
+        all_values.extend(getattr(chunk, field))
     return all_values
 
 

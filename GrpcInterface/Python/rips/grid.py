@@ -65,8 +65,7 @@ class Grid:
         centers = []
         chunks = self.cell_centers_async()
         for chunk in chunks:
-            for center in chunk.centers:
-                centers.append(center)
+            centers.extend(chunk.centers)
         return centers
 
     def cell_corners_async(self):
@@ -91,8 +90,7 @@ class Grid:
         corners = []
         chunks = self.cell_corners_async()
         for chunk in chunks:
-            for center in chunk.cells:
-                corners.append(center)
+            corners.extend(chunk.cells)
         return corners
 
     def property_data_index_from_ijk(self, i: int, j: int, k: int) -> int:

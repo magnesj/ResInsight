@@ -278,8 +278,7 @@ def cell_info_for_active_cells(
     )
     received_active_cells = []
     for active_cell_chunk in active_cell_info_chunks:
-        for active_cell in active_cell_chunk.data:
-            received_active_cells.append(active_cell)
+        received_active_cells.extend(active_cell_chunk.data)
     return received_active_cells
 
 
@@ -716,8 +715,7 @@ def active_cell_property(
         property_type, property_name, time_step, porosity_model
     )
     for chunk in generator:
-        for value in chunk.values:
-            all_values.append(value)
+        all_values.extend(chunk.values)
     return all_values
 
 
@@ -778,8 +776,7 @@ def selected_cell_property(
         property_type, property_name, time_step, porosity_model
     )
     for chunk in generator:
-        for value in chunk.values:
-            all_values.append(value)
+        all_values.extend(chunk.values)
     return all_values
 
 
@@ -844,8 +841,7 @@ def grid_property(
         property_type, property_name, time_step, grid_index, porosity_model
     )
     for chunk in generator:
-        for value in chunk.values:
-            all_values.append(value)
+        all_values.extend(chunk.values)
     return all_values
 
 
@@ -1088,8 +1084,7 @@ def active_cell_centers(
     cell_centers = []
     generator = self.active_cell_centers_async(porosity_model)
     for chunk in generator:
-        for value in chunk.centers:
-            cell_centers.append(value)
+        cell_centers.extend(chunk.centers)
     return cell_centers
 
 
@@ -1140,8 +1135,7 @@ def active_cell_corners(
     cell_corners = []
     generator = self.active_cell_corners_async(porosity_model)
     for chunk in generator:
-        for value in chunk.cells:
-            cell_corners.append(value)
+        cell_corners.extend(chunk.cells)
     return cell_corners
 
 
@@ -1166,8 +1160,7 @@ def selected_cells(self) -> list[Case_pb2.SelectedCell]:
     cells = []
     generator = self.selected_cells_async()
     for chunk in generator:
-        for value in chunk.cells:
-            cells.append(value)
+        cells.extend(chunk.cells)
     return cells
 
 
@@ -1222,8 +1215,7 @@ def nnc_connections(self) -> list[NNCProperties_pb2.NNCConnection]:
     connections = []
     generator = self.nnc_connections_async()
     for chunk in generator:
-        for value in chunk.connections:
-            connections.append(value)
+        connections.extend(chunk.connections)
     return connections
 
 
@@ -1247,8 +1239,7 @@ def __nnc_values_generator_to_list(
     """Converts a NNC values generator to a list."""
     vals = []
     for chunk in generator:
-        for value in chunk.values:
-            vals.append(value)
+        vals.extend(chunk.values)
     return vals
 
 

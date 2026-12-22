@@ -30,9 +30,7 @@ porv_chunks = case.active_cell_property_async(
 # Read the static result into an array, so we don't have to transfer it for each iteration
 # Note we use the async method even if we synchronise here, because we need the values chunked
 # ... to match the soil chunks
-porv_array = []
-for porv_chunk in porv_chunks:
-    porv_array.append(porv_chunk)
+porv_array = list(porv_chunks)
 
 for i in range(len(timeStepInfo)):
     # Get a generator object for the SOIL property for time step i
