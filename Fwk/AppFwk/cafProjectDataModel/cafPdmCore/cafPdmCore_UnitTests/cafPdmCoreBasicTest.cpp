@@ -1,4 +1,7 @@
 
+// Must be included before cafPdmDataValueField.h, to test that a file can include both. See cafPdmField.h
+#include "cafPdmField.h"
+
 #include "gtest/gtest.h"
 
 #include "Parent.h"
@@ -7,7 +10,6 @@
 #include "cafPdmChildArrayField.h"
 #include "cafPdmChildField.h"
 #include "cafPdmDataValueField.h"
-#include "cafPdmField.h"
 #include "cafPdmFieldCapability.h"
 #include "cafPdmObjectHandle.h"
 #include "cafPdmProxyValueField.h"
@@ -16,7 +18,10 @@
 #include "cafPdmValueField.h"
 
 #include <memory>
+#include <type_traits>
 #include <vector>
+
+static_assert( !std::is_same_v<caf::PdmField<int>, caf::PdmDataValueField<int>> );
 
 class DemoPdmObject : public caf::PdmObjectHandle
 {
@@ -1214,6 +1219,15 @@ TEST( PdmFieldHandleTest, ManyCapabilities )
     }
     EXPECT_EQ( 4, ownedDeleteCount );
     EXPECT_EQ( 0, notOwnedDeleteCount );
+
+    // The same capability is registered both without and with ownership
+    {
+        caf::PdmDataValueField<int> field;
+        auto*                       capability = new CountingCapability( ownedDeleteCount );
+        field.addCapability( capability, false );
+        field.addCapability( capability, true );
+    }
+    EXPECT_EQ( 5, ownedDeleteCount );
 }
 
 //--------------------------------------------------------------------------------------------------

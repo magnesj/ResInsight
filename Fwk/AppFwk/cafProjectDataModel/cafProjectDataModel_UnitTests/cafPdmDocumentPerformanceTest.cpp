@@ -46,6 +46,7 @@
 #include "cafPdmPtrField.h"
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cstdio>
 #include <limits>
@@ -185,11 +186,19 @@ double measureSeconds( Function&& function )
 //--------------------------------------------------------------------------------------------------
 /// The property name is the format read by scripts/performance/run_perf_tests.py
 //--------------------------------------------------------------------------------------------------
-void recordTime( const std::string& metricName, double secondsPerDocument, size_t objectCount )
+void recordSeconds( const std::string& metricName, double seconds )
 {
     char text[32];
-    snprintf( text, sizeof( text ), "%.9g", secondsPerDocument );
+    snprintf( text, sizeof( text ), "%.9g", seconds );
     ::testing::Test::RecordProperty( "perf." + metricName + ".s", text );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void recordTime( const std::string& metricName, double secondsPerDocument, size_t objectCount )
+{
+    recordSeconds( metricName, secondsPerDocument );
 
     printf( "[PERF] %-8s %8zu objects : %10.3f ms per document, %7.3f us per object\n",
             metricName.c_str(),
@@ -265,6 +274,10 @@ class FieldLookupObject : public caf::PdmObjectHandle
 public:
     explicit FieldLookupObject( const std::vector<QString>& keywords )
     {
+        // Same as in CAF_PDM_InitObject
+        static std::atomic<size_t> fieldCount{ 0 };
+        caf::PdmFieldCapacityScope capacityScope( this, fieldCount );
+
         for ( int i = 0; i < FIELD_COUNT; i++ )
         {
             addField( &m_fields[i], keywords[i] );
@@ -318,11 +331,17 @@ void measureFieldLookup()
         ASSERT_EQ( size_t( objectCount * FIELD_COUNT ), foundCount );
     }
 
-    const double nanosecondsPerField = 1.0e9 / ( objectCount * FIELD_COUNT );
+    const double createSecondsPerField = createSeconds / ( objectCount * FIELD_COUNT );
+    const double findSecondsPerField   = findSeconds / ( objectCount * FIELD_COUNT );
+
+    const std::string suffix = "_" + std::to_string( FIELD_COUNT ) + "_fields";
+    recordSeconds( "create" + suffix, createSecondsPerField );
+    recordSeconds( "find" + suffix, findSecondsPerField );
+
     printf( "[PERF] %3d fields : create %7.1f ns per field, find %7.1f ns per field\n",
             FIELD_COUNT,
-            createSeconds * nanosecondsPerField,
-            findSeconds * nanosecondsPerField );
+            createSecondsPerField * 1.0e9,
+            findSecondsPerField * 1.0e9 );
 }
 } // namespace
 

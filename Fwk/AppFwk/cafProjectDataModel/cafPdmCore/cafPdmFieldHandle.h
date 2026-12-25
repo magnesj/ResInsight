@@ -83,7 +83,7 @@ private:
     {
         std::vector<QString>             m_keywordAliases;
         std::vector<PdmFieldCapability*> m_additionalCapabilities;
-        std::vector<PdmFieldCapability*> m_capabilitiesNotOwned;
+        std::vector<size_t>              m_notOwnedIndices; // Index in capabilities()
         std::function<QString()>         m_customValidationCallback;
     };
     DynamicData& getOrCreateDynamicData();

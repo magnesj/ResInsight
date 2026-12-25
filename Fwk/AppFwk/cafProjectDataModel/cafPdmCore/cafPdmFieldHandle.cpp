@@ -1,5 +1,6 @@
 #include "cafPdmFieldHandle.h"
 
+#include "cafAssert.h"
 #include "cafPdmFieldCapability.h"
 
 #include <algorithm>
@@ -28,10 +29,12 @@ bool PdmFieldHandle::hasChildren() const
 //--------------------------------------------------------------------------------------------------
 PdmFieldHandle::~PdmFieldHandle()
 {
-    auto deleteIfOwned = [this]( PdmFieldCapability* capability )
+    size_t index         = 0;
+    auto   deleteIfOwned = [this, &index]( PdmFieldCapability* capability )
     {
-        if ( m_dynamicData && std::ranges::count( m_dynamicData->m_capabilitiesNotOwned, capability ) > 0 ) return;
-        delete capability;
+        const bool isOwned = !m_dynamicData || std::ranges::count( m_dynamicData->m_notOwnedIndices, index ) == 0;
+        if ( isOwned ) delete capability;
+        index++;
     };
 
     std::ranges::for_each( m_capabilities, deleteIfOwned );
@@ -53,7 +56,9 @@ PdmFieldHandle::DynamicData& PdmFieldHandle::getOrCreateDynamicData()
 //--------------------------------------------------------------------------------------------------
 void PdmFieldHandle::addCapability( PdmFieldCapability* capability, bool takeOwnership )
 {
-    if ( !takeOwnership ) getOrCreateDynamicData().m_capabilitiesNotOwned.push_back( capability );
+    CAF_ASSERT( capability );
+
+    if ( !takeOwnership ) getOrCreateDynamicData().m_notOwnedIndices.push_back( capabilities().size() );
 
     for ( PdmFieldCapability*& entry : m_capabilities )
     {

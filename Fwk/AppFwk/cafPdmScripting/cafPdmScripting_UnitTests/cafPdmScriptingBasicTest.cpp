@@ -65,3 +65,50 @@ TEST( PdmScriptingTest, CheckIsVector )
     // auto xmlCap = obj.xmlCapability();
     // auto string = xmlCap->writeObjectToXmlString();
 }
+
+namespace
+{
+int  uiArgumentCount = 0;
+auto uiArgument( const QString& text )
+{
+    uiArgumentCount++;
+    return text;
+}
+} // namespace
+
+class UiArgumentsObj : public caf::PdmObject
+{
+    CAF_PDM_HEADER_INIT;
+
+public:
+    UiArgumentsObj()
+    {
+        CAF_PDM_InitScriptableObject( "Object", "", "", uiArgument( "Object description" ) );
+        CAF_PDM_InitScriptableField( &m_value, "MyValue", 0, "Value", "", uiArgument( "Tooltip" ), uiArgument( "Description" ) );
+    }
+
+    caf::PdmField<int> m_value;
+};
+CAF_PDM_SOURCE_INIT( UiArgumentsObj, "UiArgumentsObj" );
+
+//--------------------------------------------------------------------------------------------------
+/// The optional arguments are evaluated once, and not for each object
+//--------------------------------------------------------------------------------------------------
+TEST( PdmScriptingTest, OptionalMacroArguments )
+{
+    UiArgumentsObj first;
+    UiArgumentsObj second;
+    EXPECT_EQ( 3, uiArgumentCount );
+
+    for ( auto* object : { &first, &second } )
+    {
+        EXPECT_EQ( QString( "Object description" ), object->uiCapability()->uiWhatsThis() );
+
+        auto* fieldUi = object->m_value.uiCapability();
+        EXPECT_EQ( caf::PdmAbstractFieldScriptingCapability::helpString( "Tooltip", "MyValue" ), fieldUi->uiToolTip() );
+        EXPECT_EQ( QString( "Description" ), fieldUi->uiWhatsThis() );
+    }
+
+    EXPECT_EQ( QString( "Object description" ),
+               caf::PdmObjectScriptingCapabilityRegister::scriptClassComment( "UiArgumentsObj" ) );
+}

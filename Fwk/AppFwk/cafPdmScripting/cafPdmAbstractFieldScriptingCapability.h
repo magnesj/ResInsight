@@ -38,6 +38,9 @@
 #include "cafPdmFieldCapability.h"
 #include <QString>
 
+#include <array>
+#include <initializer_list>
+
 class QTextStream;
 
 namespace caf
@@ -68,6 +71,9 @@ public:
                                bool                      allowExtraCharacters = true )                                                 = 0;
 
     static QString helpString( const QString& existingTooltip, const QString& keyword );
+
+    /// The optional arguments of the PDM init macros, with the help string added to the tooltip
+    static std::array<QString, 3> uiArguments( std::initializer_list<QString> arguments, const QString& keyword );
 
     virtual QStringList enumScriptTexts() const;
     virtual QString     dataType() const;

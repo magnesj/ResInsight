@@ -56,7 +56,17 @@
 #include <windows.h>
 #elif defined( __GLIBC__ )
 #include <malloc.h>
-#if __GLIBC_PREREQ( 2, 33 )
+
+// The sanitizers replace the allocator, and mallinfo2 has no information about the memory in use
+#if defined( __SANITIZE_ADDRESS__ ) || defined( __SANITIZE_THREAD__ )
+#define CAF_HAS_SANITIZER_ALLOCATOR
+#elif defined( __has_feature )
+#if __has_feature( address_sanitizer ) || __has_feature( thread_sanitizer ) || __has_feature( memory_sanitizer )
+#define CAF_HAS_SANITIZER_ALLOCATOR
+#endif
+#endif
+
+#if __GLIBC_PREREQ( 2, 33 ) && !defined( CAF_HAS_SANITIZER_ALLOCATOR )
 #define CAF_HAS_MALLINFO2
 #endif
 #endif

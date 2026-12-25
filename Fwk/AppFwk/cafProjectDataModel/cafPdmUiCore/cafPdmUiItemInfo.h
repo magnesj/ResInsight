@@ -40,6 +40,7 @@
 
 #include <QColor>
 
+#include <array>
 #include <initializer_list>
 #include <memory>
 #include <optional>
@@ -85,8 +86,8 @@ public:
     static PdmUiItemInfo
         create( const QString& uiName, std::initializer_list<QString> arguments, const QString& extraDebugText = "" );
 
-    /// Returns an empty string if the argument is not given
-    static QString argument( std::initializer_list<QString> arguments, size_t index );
+    /// The optional arguments of the PDM init macros. Arguments not given are empty strings.
+    static std::array<QString, 3> arguments( std::initializer_list<QString> arguments );
 
     std::unique_ptr<QIcon> icon() const;
     const IconProvider&    iconProvider() const;

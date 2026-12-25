@@ -37,6 +37,7 @@
 
 #include "cafPdmFieldHandle.h"
 #include "cafPdmPythonGenerator.h"
+#include "cafPdmUiItemInfo.h"
 
 #include <QStringList>
 
@@ -97,6 +98,18 @@ QString PdmAbstractFieldScriptingCapability::helpString( const QString& existing
 
     if ( !existingTooltip.isEmpty() ) return existingTooltip + "\n\n" + helpString;
     return helpString;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::array<QString, 3> PdmAbstractFieldScriptingCapability::uiArguments( std::initializer_list<QString> arguments,
+                                                                         const QString&                 keyword )
+{
+    auto  result  = caf::PdmUiItemInfo::arguments( arguments );
+    auto& toolTip = result[1];
+    toolTip       = helpString( toolTip, keyword );
+    return result;
 }
 
 //--------------------------------------------------------------------------------------------------
