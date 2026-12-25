@@ -44,11 +44,22 @@
 #include "cafUpdateEditorsScheduler.h"
 #include <QIcon>
 
+#include <map>
+
 namespace caf
 {
 //==================================================================================================
 /// PdmUiItem
 //==================================================================================================
+
+struct PdmUiItem::DynamicData
+{
+    std::set<PdmUiEditorHandle*>     m_editors;
+    std::map<QString, PdmUiItemInfo> m_configItemInfos;
+
+    // Map-based attributes: uiConfigName -> (attributeKey -> value)
+    std::map<QString, std::map<QString, QVariant>> m_attributeMaps;
+};
 
 bool PdmUiItem::sm_showExtraDebugText = false;
 
@@ -75,7 +86,7 @@ const QString PdmUiItem::uiName( const QString& uiConfigName ) const
 //--------------------------------------------------------------------------------------------------
 void PdmUiItem::setUiName( const QString& uiName, const QString& uiConfigName /*= ""*/ )
 {
-    m_configItemInfos[uiConfigName].m_uiName = uiName;
+    getOrCreateConfigInfo( uiConfigName ).m_uiName = uiName;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -114,7 +125,7 @@ const IconProvider PdmUiItem::uiIconProvider( const QString& uiConfigName ) cons
 //--------------------------------------------------------------------------------------------------
 void PdmUiItem::setUiIcon( const IconProvider& uiIconProvider, const QString& uiConfigName /*= ""*/ )
 {
-    m_configItemInfos[uiConfigName].m_iconProvider = uiIconProvider;
+    getOrCreateConfigInfo( uiConfigName ).m_iconProvider = uiIconProvider;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -146,7 +157,7 @@ const QColor PdmUiItem::uiContentTextColor( const QString& uiConfigName ) const
 //--------------------------------------------------------------------------------------------------
 void PdmUiItem::setUiContentTextColor( const QColor& color, const QString& uiConfigName /*= ""*/ )
 {
-    m_configItemInfos[uiConfigName].m_contentTextColor = color;
+    getOrCreateConfigInfo( uiConfigName ).m_contentTextColor = color;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -195,7 +206,7 @@ const QString PdmUiItem::uiToolTip( const QString& uiConfigName ) const
 //--------------------------------------------------------------------------------------------------
 void PdmUiItem::setUiToolTip( const QString& uiToolTip, const QString& uiConfigName /*= ""*/ )
 {
-    m_configItemInfos[uiConfigName].m_toolTip = uiToolTip;
+    getOrCreateConfigInfo( uiConfigName ).m_toolTip = uiToolTip;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -219,7 +230,7 @@ const QString PdmUiItem::uiWhatsThis( const QString& uiConfigName ) const
 //--------------------------------------------------------------------------------------------------
 void PdmUiItem::setUiWhatsThis( const QString& uiWhatsThis, const QString& uiConfigName /*= ""*/ )
 {
-    m_configItemInfos[uiConfigName].m_whatsThis = uiWhatsThis;
+    getOrCreateConfigInfo( uiConfigName ).m_whatsThis = uiWhatsThis;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -243,7 +254,7 @@ bool PdmUiItem::isUiHidden( const QString& uiConfigName ) const
 //--------------------------------------------------------------------------------------------------
 void PdmUiItem::setUiHidden( bool isHidden, const QString& uiConfigName /*= ""*/ )
 {
-    m_configItemInfos[uiConfigName].m_isHidden = isHidden;
+    getOrCreateConfigInfo( uiConfigName ).m_isHidden = isHidden;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -259,6 +270,14 @@ bool PdmUiItem::isUiTreeHidden( const QString& uiConfigName ) const
     if ( defInfo && defInfo->m_isTreeHidden.has_value() ) return defInfo->m_isTreeHidden.value();
     if ( sttInfo && sttInfo->m_isTreeHidden.has_value() ) return sttInfo->m_isTreeHidden.value();
 
+    return isUiTreeHiddenByDefault();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool PdmUiItem::isUiTreeHiddenByDefault() const
+{
     return false;
 }
 
@@ -267,7 +286,7 @@ bool PdmUiItem::isUiTreeHidden( const QString& uiConfigName ) const
 //--------------------------------------------------------------------------------------------------
 void PdmUiItem::setUiTreeHidden( bool isTreeHidden, const QString& uiConfigName /*= ""*/ )
 {
-    m_configItemInfos[uiConfigName].m_isTreeHidden = isTreeHidden;
+    getOrCreateConfigInfo( uiConfigName ).m_isTreeHidden = isTreeHidden;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -291,7 +310,7 @@ bool PdmUiItem::isUiTreeChildrenHidden( const QString& uiConfigName ) const
 //--------------------------------------------------------------------------------------------------
 void PdmUiItem::setUiTreeChildrenHidden( bool isTreeChildrenHidden, const QString& uiConfigName /*= ""*/ )
 {
-    m_configItemInfos[uiConfigName].m_isTreeChildrenHidden = isTreeChildrenHidden;
+    getOrCreateConfigInfo( uiConfigName ).m_isTreeChildrenHidden = isTreeChildrenHidden;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -315,7 +334,7 @@ bool PdmUiItem::isUiReadOnly( const QString& uiConfigName /*= ""*/ ) const
 //--------------------------------------------------------------------------------------------------
 void PdmUiItem::setUiReadOnly( bool isReadOnly, const QString& uiConfigName /*= ""*/ )
 {
-    m_configItemInfos[uiConfigName].m_isReadOnly = isReadOnly;
+    getOrCreateConfigInfo( uiConfigName ).m_isReadOnly = isReadOnly;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -342,7 +361,7 @@ bool PdmUiItem::notifyAllFieldsInMultiFieldChangedEvents( const QString& uiConfi
 //--------------------------------------------------------------------------------------------------
 void PdmUiItem::setNotifyAllFieldsInMultiFieldChangedEvents( bool enable, const QString& uiConfigName /*= "" */ )
 {
-    m_configItemInfos[uiConfigName].m_notifyAllFieldsInMultiFieldChangedEvents = enable;
+    getOrCreateConfigInfo( uiConfigName ).m_notifyAllFieldsInMultiFieldChangedEvents = enable;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -366,7 +385,7 @@ QString PdmUiItem::uiEditorTypeName( const QString& uiConfigName ) const
 //--------------------------------------------------------------------------------------------------
 void PdmUiItem::setUiEditorTypeName( const QString& editorTypeName, const QString& uiConfigName /*= ""*/ )
 {
-    m_configItemInfos[uiConfigName].m_editorTypeName = editorTypeName;
+    getOrCreateConfigInfo( uiConfigName ).m_editorTypeName = editorTypeName;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -390,7 +409,7 @@ QString PdmUiItem::ui3dEditorTypeName( const QString& uiConfigName ) const
 //--------------------------------------------------------------------------------------------------
 void PdmUiItem::setUi3dEditorTypeName( const QString& editorTypeName, const QString& uiConfigName /*= ""*/ )
 {
-    m_configItemInfos[uiConfigName].m_3dEditorTypeName = editorTypeName;
+    getOrCreateConfigInfo( uiConfigName ).m_3dEditorTypeName = editorTypeName;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -422,7 +441,7 @@ PdmUiItemInfo::LabelPosition PdmUiItem::uiLabelPosition( const QString& uiConfig
 //--------------------------------------------------------------------------------------------------
 void PdmUiItem::setUiLabelPosition( PdmUiItemInfo::LabelPosition position, const QString& uiConfigName /*= ""*/ )
 {
-    m_configItemInfos[uiConfigName].m_labelPosition = position;
+    getOrCreateConfigInfo( uiConfigName ).m_labelPosition = position;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -449,7 +468,7 @@ bool PdmUiItem::isCustomContextMenuEnabled( const QString& uiConfigName /*= ""*/
 //--------------------------------------------------------------------------------------------------
 void PdmUiItem::setCustomContextMenuEnabled( bool enableCustomContextMenu, const QString& uiConfigName /*= ""*/ )
 {
-    m_configItemInfos[uiConfigName].m_isCustomContextMenuEnabled = enableCustomContextMenu;
+    getOrCreateConfigInfo( uiConfigName ).m_isCustomContextMenuEnabled = enableCustomContextMenu;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -458,12 +477,10 @@ void PdmUiItem::setCustomContextMenuEnabled( bool enableCustomContextMenu, const
 
 const PdmUiItemInfo* PdmUiItem::configInfo( const QString& uiConfigName ) const
 {
-    if ( uiConfigName == "" || uiConfigName.isNull() ) return nullptr;
+    if ( !m_dynamicData || uiConfigName.isEmpty() ) return nullptr;
 
-    std::map<QString, PdmUiItemInfo>::const_iterator it;
-    it = m_configItemInfos.find( uiConfigName );
-
-    if ( it != m_configItemInfos.end() ) return &( it->second );
+    auto it = m_dynamicData->m_configItemInfos.find( uiConfigName );
+    if ( it != m_dynamicData->m_configItemInfos.end() ) return &( it->second );
 
     return nullptr;
 }
@@ -474,12 +491,30 @@ const PdmUiItemInfo* PdmUiItem::configInfo( const QString& uiConfigName ) const
 
 const PdmUiItemInfo* PdmUiItem::defaultInfo() const
 {
-    std::map<QString, PdmUiItemInfo>::const_iterator it;
-    it = m_configItemInfos.find( "" );
+    if ( !m_dynamicData ) return nullptr;
 
-    if ( it != m_configItemInfos.end() ) return &( it->second );
+    auto it = m_dynamicData->m_configItemInfos.find( "" );
+    if ( it != m_dynamicData->m_configItemInfos.end() ) return &( it->second );
 
     return nullptr;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+PdmUiItemInfo& PdmUiItem::getOrCreateConfigInfo( const QString& uiConfigName )
+{
+    return getOrCreateDynamicData().m_configItemInfos[uiConfigName];
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+PdmUiItem::DynamicData& PdmUiItem::getOrCreateDynamicData()
+{
+    if ( !m_dynamicData ) m_dynamicData = std::make_unique<DynamicData>();
+
+    return *m_dynamicData;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -489,7 +524,9 @@ void PdmUiItem::updateConnectedEditors() const
 {
     // Updating an editor can delete and recreate editors of this item, so iterate guarded copies. QPointer is used as
     // a new editor may reuse the address of a deleted one.
-    std::vector<QPointer<PdmUiEditorHandle>> editors( m_editors.begin(), m_editors.end() );
+    if ( !m_dynamicData ) return;
+
+    std::vector<QPointer<PdmUiEditorHandle>> editors( m_dynamicData->m_editors.begin(), m_dynamicData->m_editors.end() );
     for ( const auto& editor : editors )
     {
         if ( editor && hasEditor( editor ) ) editor->updateUi();
@@ -521,7 +558,9 @@ PdmUiItem::~PdmUiItem()
 {
     UpdateEditorsScheduler::unscheduleDeletedItem( this );
 
-    std::vector<QPointer<PdmUiEditorHandle>> editors( m_editors.begin(), m_editors.end() );
+    if ( !m_dynamicData ) return;
+
+    std::vector<QPointer<PdmUiEditorHandle>> editors( m_dynamicData->m_editors.begin(), m_dynamicData->m_editors.end() );
     for ( const auto& editor : editors )
     {
         editor->m_pdmItem = nullptr;
@@ -557,13 +596,9 @@ void PdmUiItem::updateUiIconFromState( bool isActive, const QString& uiConfigNam
 //--------------------------------------------------------------------------------------------------
 std::vector<PdmUiEditorHandle*> PdmUiItem::connectedEditors() const
 {
-    std::vector<PdmUiEditorHandle*> editors;
-    for ( auto e : m_editors )
-    {
-        editors.push_back( e );
-    }
+    if ( !m_dynamicData ) return {};
 
-    return editors;
+    return { m_dynamicData->m_editors.begin(), m_dynamicData->m_editors.end() };
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -571,7 +606,7 @@ std::vector<PdmUiEditorHandle*> PdmUiItem::connectedEditors() const
 //--------------------------------------------------------------------------------------------------
 bool PdmUiItem::hasEditor( PdmUiEditorHandle* editor ) const
 {
-    return m_editors.count( editor ) > 0;
+    return m_dynamicData && m_dynamicData->m_editors.contains( editor );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -603,7 +638,7 @@ void PdmUiItem::setUiItemInfo( PdmUiItemInfo* itemInfo )
 //--------------------------------------------------------------------------------------------------
 void PdmUiItem::removeFieldEditor( PdmUiEditorHandle* fieldView )
 {
-    m_editors.erase( fieldView );
+    if ( m_dynamicData ) m_dynamicData->m_editors.erase( fieldView );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -611,7 +646,7 @@ void PdmUiItem::removeFieldEditor( PdmUiEditorHandle* fieldView )
 //--------------------------------------------------------------------------------------------------
 void PdmUiItem::addFieldEditor( PdmUiEditorHandle* fieldView )
 {
-    m_editors.insert( fieldView );
+    getOrCreateDynamicData().m_editors.insert( fieldView );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -619,11 +654,13 @@ void PdmUiItem::addFieldEditor( PdmUiEditorHandle* fieldView )
 //--------------------------------------------------------------------------------------------------
 QVariant PdmUiItem::attributeVariant( const QString& key, const QString& uiConfigName ) const
 {
+    if ( !m_dynamicData ) return QVariant();
+
     // Check config-specific attributes first
     if ( !uiConfigName.isEmpty() )
     {
-        auto configIt = m_attributeMaps.find( uiConfigName );
-        if ( configIt != m_attributeMaps.end() )
+        auto configIt = m_dynamicData->m_attributeMaps.find( uiConfigName );
+        if ( configIt != m_dynamicData->m_attributeMaps.end() )
         {
             auto attrIt = configIt->second.find( key );
             if ( attrIt != configIt->second.end() )
@@ -634,8 +671,8 @@ QVariant PdmUiItem::attributeVariant( const QString& key, const QString& uiConfi
     }
 
     // Fall back to default config ("")
-    auto defaultIt = m_attributeMaps.find( "" );
-    if ( defaultIt != m_attributeMaps.end() )
+    auto defaultIt = m_dynamicData->m_attributeMaps.find( "" );
+    if ( defaultIt != m_dynamicData->m_attributeMaps.end() )
     {
         auto attrIt = defaultIt->second.find( key );
         if ( attrIt != defaultIt->second.end() )
@@ -650,10 +687,20 @@ QVariant PdmUiItem::attributeVariant( const QString& key, const QString& uiConfi
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+void PdmUiItem::setAttributeVariant( const QString& key, const QVariant& value, const QString& uiConfigName )
+{
+    getOrCreateDynamicData().m_attributeMaps[uiConfigName][key] = value;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 void PdmUiItem::removeAttribute( const QString& key, const QString& uiConfigName )
 {
-    auto configIt = m_attributeMaps.find( uiConfigName );
-    if ( configIt != m_attributeMaps.end() )
+    if ( !m_dynamicData ) return;
+
+    auto configIt = m_dynamicData->m_attributeMaps.find( uiConfigName );
+    if ( configIt != m_dynamicData->m_attributeMaps.end() )
     {
         configIt->second.erase( key );
     }
@@ -664,11 +711,13 @@ void PdmUiItem::removeAttribute( const QString& key, const QString& uiConfigName
 //--------------------------------------------------------------------------------------------------
 std::list<QString> PdmUiItem::attributeNames( const QString& uiConfigName ) const
 {
+    if ( !m_dynamicData ) return {};
+
     std::list<QString> result;
 
     // Start with default config attributes
-    auto defaultIt = m_attributeMaps.find( "" );
-    if ( defaultIt != m_attributeMaps.end() )
+    auto defaultIt = m_dynamicData->m_attributeMaps.find( "" );
+    if ( defaultIt != m_dynamicData->m_attributeMaps.end() )
     {
         for ( const auto& [key, value] : defaultIt->second )
         {
@@ -679,8 +728,8 @@ std::list<QString> PdmUiItem::attributeNames( const QString& uiConfigName ) cons
     // Add config-specific attributes (avoid duplicates)
     if ( !uiConfigName.isEmpty() )
     {
-        auto configIt = m_attributeMaps.find( uiConfigName );
-        if ( configIt != m_attributeMaps.end() )
+        auto configIt = m_dynamicData->m_attributeMaps.find( uiConfigName );
+        if ( configIt != m_dynamicData->m_attributeMaps.end() )
         {
             for ( const auto& [key, value] : configIt->second )
             {

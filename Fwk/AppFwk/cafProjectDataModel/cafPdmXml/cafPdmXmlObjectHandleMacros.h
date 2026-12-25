@@ -46,7 +46,8 @@ public:                                                                         
     }                                                                                                                                          \
     QString ClassName::classKeywordStatic()                                                                                                    \
     {                                                                                                                                          \
-        return classKeywordAliases().front();                                                                                                  \
+        static const QString sharedKeyword = classKeywordAliases().front();                                                                    \
+        return sharedKeyword;                                                                                                                  \
     }                                                                                                                                          \
     std::vector<QString> ClassName::classKeywordAliases()                                                                                      \
     {                                                                                                                                          \
@@ -79,5 +80,6 @@ public:                                                                         
         this->isInheritedFromPdmXmlSerializable();                                                                                      \
                                                                                                                                         \
         addXmlCapabilityToField( ( field ) );                                                                                           \
-        addField( ( field ), ( keyword ) );                                                                                             \
+        static const QString pdmFieldKeyword( keyword );                                                                                \
+        addField( ( field ), pdmFieldKeyword );                                                                                         \
     }

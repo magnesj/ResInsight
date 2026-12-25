@@ -6,6 +6,7 @@
 
 #include <QString>
 
+#include <atomic>
 #include <map>
 #include <set>
 #include <vector>
@@ -134,9 +135,11 @@ protected:
 private:
     PDM_DISABLE_COPY_AND_ASSIGN( PdmObjectHandle );
 
+    PdmFieldHandle* findFieldNoAlias( const QString& keyword ) const;
+
     // Fields
-    std::vector<PdmFieldHandle*>       m_fields;
-    std::map<QString, PdmFieldHandle*> m_fieldKeywords;
+    friend class PdmFieldCapacityScope;
+    std::vector<PdmFieldHandle*> m_fields;
 
     // Capabilities
     std::vector<std::pair<PdmObjectCapability*, bool>> m_capabilities;
@@ -180,6 +183,23 @@ private:
     bool m_isInsideInitAfterRead;
 
     mutable PdmUiObjectHandle* m_uiCapability;
+};
+
+//==================================================================================================
+/// Allocates memory for all fields of an object at once. The number of fields is known from earlier instances of the
+/// same class. Placed in the constructor by CAF_PDM_InitObject, and fieldCount is shared by all instances of the class.
+//==================================================================================================
+class PdmFieldCapacityScope
+{
+public:
+    PdmFieldCapacityScope( PdmObjectHandle* object, std::atomic<size_t>& fieldCount );
+    ~PdmFieldCapacityScope();
+
+private:
+    PDM_DISABLE_COPY_AND_ASSIGN( PdmFieldCapacityScope );
+
+    PdmObjectHandle*     m_object;
+    std::atomic<size_t>& m_fieldCount;
 };
 } // namespace caf
 

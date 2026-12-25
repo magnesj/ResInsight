@@ -63,26 +63,21 @@ class PdmObjectCapability;
 
 /// InitObject sets up the user interface related information for the object
 /// Placed in the constructor of your PdmObject
+/// Place it before the first CAF_PDM_InitField, as memory for the fields is allocated here
 /// Note that classKeyword() is not virtual in the constructor of the PdmObject
 /// This is expected and fine.
 
-#define CAF_PDM_InitObject( uiName, ... )                                                              \
-    {                                                                                                  \
-        const std::vector<QString> arguments = { __VA_ARGS__ };                                        \
-        QString                    iconResourceName;                                                   \
-        QString                    toolTip;                                                            \
-        QString                    whatsThis;                                                          \
-        if ( !arguments.empty() ) iconResourceName = arguments[0];                                     \
-        if ( arguments.size() > 1 ) toolTip = arguments[1];                                            \
-        if ( arguments.size() > 2 ) whatsThis = arguments[2];                                          \
-                                                                                                       \
-        this->isInheritedFromPdmUiObject();                                                            \
-        this->isInheritedFromPdmXmlSerializable();                                                     \
-        this->registerClassKeyword( classKeyword() );                                                  \
-                                                                                                       \
-        static caf::PdmUiItemInfo objDescr( uiName, QString( iconResourceName ), toolTip, whatsThis ); \
-        this->setUiItemInfo( &objDescr );                                                              \
-    }
+#define CAF_PDM_InitObject( uiName, ... )                                                           \
+    {                                                                                               \
+        this->isInheritedFromPdmUiObject();                                                         \
+        this->isInheritedFromPdmXmlSerializable();                                                  \
+        this->registerClassKeyword( classKeyword() );                                               \
+                                                                                                    \
+        static caf::PdmUiItemInfo objDescr = caf::PdmUiItemInfo::create( uiName, { __VA_ARGS__ } ); \
+        this->setUiItemInfo( &objDescr );                                                           \
+    }                                                                                               \
+    static std::atomic<size_t> pdmFieldCount{ 0 };                                                  \
+    caf::PdmFieldCapacityScope pdmFieldCapacityScope( this, pdmFieldCount );
 
 /// InitField sets the file keyword for the field,
 /// adds the field to the internal data structure in the PdmObject,
@@ -93,13 +88,6 @@ class PdmObjectCapability;
 
 #define CAF_PDM_InitField( field, keyword, default, uiName, ... )                                                                       \
     {                                                                                                                                   \
-        const std::vector<QString> arguments = { __VA_ARGS__ };                                                                         \
-        QString                    iconResourceName;                                                                                    \
-        QString                    toolTip;                                                                                             \
-        QString                    whatsThis;                                                                                           \
-        if ( !arguments.empty() ) iconResourceName = arguments[0];                                                                      \
-        if ( arguments.size() > 1 ) toolTip = arguments[1];                                                                             \
-        if ( arguments.size() > 2 ) whatsThis = arguments[2];                                                                           \
         CAF_PDM_VERIFY_XML_KEYWORD( keyword )                                                                                           \
                                                                                                                                         \
         static bool chekingThePresenceOfHeaderAndSourceInitMacros =                                                                     \
@@ -113,8 +101,9 @@ class PdmObjectCapability;
         configureCapabilities( field );                                                                                                 \
         registerClassWithField( classKeyword(), field );                                                                                \
                                                                                                                                         \
-        static caf::PdmUiItemInfo objDescr( uiName, QString( iconResourceName ), toolTip, whatsThis, keyword );                         \
-        addFieldUi( field, keyword, default, &objDescr );                                                                               \
+        static const QString      pdmFieldKeyword( keyword );                                                                           \
+        static caf::PdmUiItemInfo objDescr = caf::PdmUiItemInfo::create( uiName, { __VA_ARGS__ }, pdmFieldKeyword );                    \
+        addFieldUi( field, pdmFieldKeyword, default, &objDescr );                                                                       \
     }
 
 /// InitFieldNoDefault does the same as InitField but omits the default value.
@@ -123,13 +112,6 @@ class PdmObjectCapability;
 
 #define CAF_PDM_InitFieldNoDefault( field, keyword, uiName, ... )                                                                       \
     {                                                                                                                                   \
-        const std::vector<QString> arguments = { __VA_ARGS__ };                                                                         \
-        QString                    iconResourceName;                                                                                    \
-        QString                    toolTip;                                                                                             \
-        QString                    whatsThis;                                                                                           \
-        if ( !arguments.empty() ) iconResourceName = arguments[0];                                                                      \
-        if ( arguments.size() > 1 ) toolTip = arguments[1];                                                                             \
-        if ( arguments.size() > 2 ) whatsThis = arguments[2];                                                                           \
         CAF_PDM_VERIFY_XML_KEYWORD( keyword )                                                                                           \
                                                                                                                                         \
         static bool checkingThePresenceOfHeaderAndSourceInitMacros =                                                                    \
@@ -143,8 +125,9 @@ class PdmObjectCapability;
         configureCapabilities( field );                                                                                                 \
         registerClassWithField( classKeyword(), field );                                                                                \
                                                                                                                                         \
-        static caf::PdmUiItemInfo objDescr( uiName, QString( iconResourceName ), toolTip, whatsThis, keyword );                         \
-        addFieldUiNoDefault( field, keyword, &objDescr );                                                                               \
+        static const QString      pdmFieldKeyword( keyword );                                                                           \
+        static caf::PdmUiItemInfo objDescr = caf::PdmUiItemInfo::create( uiName, { __VA_ARGS__ }, pdmFieldKeyword );                    \
+        addFieldUiNoDefault( field, pdmFieldKeyword, &objDescr );                                                                       \
     }
 
 } // End of namespace caf

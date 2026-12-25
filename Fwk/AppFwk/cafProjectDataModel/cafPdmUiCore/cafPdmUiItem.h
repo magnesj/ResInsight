@@ -42,6 +42,7 @@
 
 #include <list>
 #include <map>
+#include <memory>
 #include <optional>
 #include <set>
 #include <string>
@@ -160,13 +161,13 @@ public:
         if constexpr ( isCStringPointer || isCharArray )
         {
             // Convert C-style strings to QString for proper Qt string handling
-            m_attributeMaps[uiConfigName][key] = QString( value );
+            setAttributeVariant( key, QString( value ), uiConfigName );
         }
         else
         {
             // Store all other types (int, double, function pointers, etc.) in QVariant
             // QVariant handles type-safe storage and retrieval of various types
-            m_attributeMaps[uiConfigName][key] = QVariant::fromValue( value );
+            setAttributeVariant( key, QVariant::fromValue( value ), uiConfigName );
         }
     }
 
@@ -218,21 +219,25 @@ public: // Pdm-Private only
     void removeFieldEditor( PdmUiEditorHandle* fieldView );
     void addFieldEditor( PdmUiEditorHandle* fieldView );
 
-protected:
-    std::set<PdmUiEditorHandle*> m_editors;
-
 private:
+    // Used if no tree visibility is set on the item. Override instead of calling setUiTreeHidden() in the constructor,
+    // as that would allocate dynamic data for every item.
+    virtual bool isUiTreeHiddenByDefault() const;
+
     QVariant attributeVariant( const QString& key, const QString& uiConfigName = "" ) const;
+    void     setAttributeVariant( const QString& key, const QVariant& value, const QString& uiConfigName );
 
-private:
+    PdmUiItemInfo& getOrCreateConfigInfo( const QString& uiConfigName );
+
     const PdmUiItemInfo* defaultInfo() const;
     const PdmUiItemInfo* configInfo( const QString& uiConfigName ) const;
 
-    PdmUiItemInfo*                   m_staticItemInfo;
-    std::map<QString, PdmUiItemInfo> m_configItemInfos;
+    // Data most items never use. Allocated on first write.
+    struct DynamicData;
+    DynamicData& getOrCreateDynamicData();
 
-    // Map-based attributes: uiConfigName -> (attributeKey -> value)
-    std::map<QString, std::map<QString, QVariant>> m_attributeMaps;
+    PdmUiItemInfo*               m_staticItemInfo;
+    std::unique_ptr<DynamicData> m_dynamicData;
 
     static bool sm_showExtraDebugText;
 };

@@ -1,4 +1,7 @@
 
+// Must be included before cafPdmDataValueField.h, to test that a file can include both. See cafPdmField.h
+#include "cafPdmField.h"
+
 #include "gtest/gtest.h"
 
 #include "Parent.h"
@@ -7,6 +10,7 @@
 #include "cafPdmChildArrayField.h"
 #include "cafPdmChildField.h"
 #include "cafPdmDataValueField.h"
+#include "cafPdmFieldCapability.h"
 #include "cafPdmObjectHandle.h"
 #include "cafPdmProxyValueField.h"
 #include "cafPdmPtrField.h"
@@ -14,7 +18,10 @@
 #include "cafPdmValueField.h"
 
 #include <memory>
+#include <type_traits>
 #include <vector>
+
+static_assert( !std::is_same_v<caf::PdmField<int>, caf::PdmDataValueField<int>> );
 
 class DemoPdmObject : public caf::PdmObjectHandle
 {
@@ -1161,4 +1168,91 @@ TEST( BaseTest, CustomValidationCallback )
     // Both pass
     obj->m_rangedValue.setValue( 50 );
     EXPECT_TRUE( obj->m_rangedValue.isValid() );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The first capabilities are stored in the field, and the rest in dynamically allocated memory
+//--------------------------------------------------------------------------------------------------
+TEST( PdmFieldHandleTest, ManyCapabilities )
+{
+    class CountingCapability : public caf::PdmFieldCapability
+    {
+    public:
+        CountingCapability( int& deleteCount )
+            : m_deleteCount( deleteCount )
+        {
+        }
+        ~CountingCapability() override { m_deleteCount++; }
+
+    private:
+        int& m_deleteCount;
+    };
+    class LastCapability : public CountingCapability
+    {
+        using CountingCapability::CountingCapability;
+    };
+
+    int                ownedDeleteCount    = 0;
+    int                notOwnedDeleteCount = 0;
+    CountingCapability notOwned( notOwnedDeleteCount );
+    {
+        caf::PdmDataValueField<int> field;
+        EXPECT_TRUE( field.capabilities().empty() );
+        EXPECT_EQ( nullptr, field.capability<CountingCapability>() );
+
+        std::vector<caf::PdmFieldCapability*> expected;
+        expected.push_back( new CountingCapability( ownedDeleteCount ) );
+        expected.push_back( &notOwned );
+        expected.push_back( new CountingCapability( ownedDeleteCount ) );
+        expected.push_back( new CountingCapability( ownedDeleteCount ) );
+        auto* last = new LastCapability( ownedDeleteCount );
+        expected.push_back( last );
+
+        for ( auto* capability : expected )
+        {
+            field.addCapability( capability, capability != &notOwned );
+        }
+
+        EXPECT_EQ( expected, field.capabilities() );
+        EXPECT_EQ( expected.front(), field.capability<CountingCapability>() );
+        EXPECT_EQ( last, field.capability<LastCapability>() );
+    }
+    EXPECT_EQ( 4, ownedDeleteCount );
+    EXPECT_EQ( 0, notOwnedDeleteCount );
+
+    // The same capability is registered both without and with ownership
+    {
+        caf::PdmDataValueField<int> field;
+        auto*                       capability = new CountingCapability( ownedDeleteCount );
+        field.addCapability( capability, false );
+        field.addCapability( capability, true );
+    }
+    EXPECT_EQ( 5, ownedDeleteCount );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// A keyword is preferred to an alias, also when the field with the alias is registered first
+//--------------------------------------------------------------------------------------------------
+TEST( PdmObjectHandleTest, FindFieldFromKeywordAndAlias )
+{
+    class AliasObject : public caf::PdmObjectHandle
+    {
+    public:
+        AliasObject()
+        {
+            addField( &m_first, "First" );
+            addField( &m_second, "Second" );
+            m_first.registerKeywordAlias( "OldFirst" );
+            m_first.registerKeywordAlias( "Second" );
+        }
+
+        caf::PdmDataValueField<int> m_first;
+        caf::PdmDataValueField<int> m_second;
+    };
+
+    AliasObject object;
+    EXPECT_EQ( &object.m_first, object.findField( "First" ) );
+    EXPECT_EQ( &object.m_first, object.findField( "OldFirst" ) );
+    EXPECT_EQ( &object.m_second, object.findField( "Second" ) );
+    EXPECT_EQ( nullptr, object.findField( "Unknown" ) );
 }

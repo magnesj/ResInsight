@@ -43,6 +43,7 @@ set(PROJECT_FILES
     cafPdmPtrArrayFieldHandle.h
     cafPdmPtrField.h
     cafPdmPtrField.inl
+    cafPdmRangeTraits.h
     cafPdmReferenceHelper.cpp
     cafPdmReferenceHelper.h
     cafPdmUiFieldHandleInterface.h

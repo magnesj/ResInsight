@@ -42,19 +42,12 @@
 
 class QTextStream;
 
-#define CAF_PDM_InitScriptableObject( uiName, ... )                                               \
-    std::vector<QString> arguments = { __VA_ARGS__ };                                             \
-    QString              iconResourceName;                                                        \
-    QString              toolTip;                                                                 \
-    QString              whatsThis;                                                               \
-    if ( !arguments.empty() ) iconResourceName = arguments[0];                                    \
-    if ( arguments.size() > 1 ) toolTip = arguments[1];                                           \
-    if ( arguments.size() > 2 ) whatsThis = arguments[2];                                         \
-                                                                                                  \
-    CAF_PDM_InitObject( uiName, iconResourceName, toolTip, whatsThis );                           \
-    caf::PdmObjectScriptingCapabilityRegister::registerScriptClassNameAndComment( classKeyword(), \
-                                                                                  classKeyword(), \
-                                                                                  whatsThis );
+#define CAF_PDM_InitScriptableObject( uiName, ... )                                                          \
+    static const auto pdmObjectUiArguments = caf::PdmUiItemInfo::arguments( { __VA_ARGS__ } );               \
+    CAF_PDM_InitObject( uiName, pdmObjectUiArguments[0], pdmObjectUiArguments[1], pdmObjectUiArguments[2] ); \
+    caf::PdmObjectScriptingCapabilityRegister::registerScriptClassNameAndComment( classKeyword(),            \
+                                                                                  classKeyword(),            \
+                                                                                  pdmObjectUiArguments[2] );
 
 #define CAF_PDM_InitScriptableObjectWithNameAndComment( uiName, iconResourceName, toolTip, whatsThis, scriptClassName, scriptComment ) \
     CAF_PDM_InitObject( uiName, iconResourceName, toolTip, whatsThis );                                                                \

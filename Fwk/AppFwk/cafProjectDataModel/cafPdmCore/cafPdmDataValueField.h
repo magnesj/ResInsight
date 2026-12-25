@@ -41,10 +41,13 @@
 
 #include "cafAssert.h"
 #include "cafPdmFieldTraits.h"
+#include "cafPdmRangeTraits.h"
 #include "cafPdmUiFieldHandleInterface.h"
 
 #include <QVariant>
 
+#include <algorithm>
+#include <memory>
 #include <optional>
 #include <type_traits>
 #include <typeinfo>
@@ -73,15 +76,8 @@ public:
     {
     };
 
-    // Type trait to detect std::pair<bool, ArithmeticType>
-    template <typename T>
-    struct is_bool_arithmetic_pair : public std::false_type
-    {
-    };
-    template <typename T>
-    struct is_bool_arithmetic_pair<std::pair<bool, T>> : public std::integral_constant<bool, std::is_arithmetic<T>::value>
-    {
-    };
+    static constexpr bool isRangeSupported = PdmRangeTraits<DataType>::isSupported;
+    using RangeLimitType                   = typename PdmRangeTraits<DataType>::LimitType;
 
     typedef DataType FieldDataType;
     PdmDataValueField()
@@ -145,83 +141,43 @@ public:
     bool operator==( const DataType& fieldValue ) const { return m_fieldValue == fieldValue; }
     bool operator!=( const DataType& fieldValue ) const { return m_fieldValue != fieldValue; }
 
-    // Range validation - only available for arithmetic types
-    template <typename T = DataType>
-    typename std::enable_if<std::is_arithmetic<T>::value>::type setRange( const DataType& minValue, const DataType& maxValue )
+    // Range validation - only available for numbers and std::pair<bool, number>
+    void setRange( const RangeLimitType& minValue, const RangeLimitType& maxValue )
+        requires( isRangeSupported )
     {
-        m_minValue = std::min( minValue, maxValue );
-        m_maxValue = std::max( minValue, maxValue );
+        Range& range     = getOrCreateRange();
+        range.m_minValue = std::min( minValue, maxValue );
+        range.m_maxValue = std::max( minValue, maxValue );
     }
 
-    template <typename T = DataType>
-    typename std::enable_if<std::is_arithmetic<T>::value>::type clearRange()
+    void clearRange()
+        requires( isRangeSupported )
     {
-        m_minValue.reset();
-        m_maxValue.reset();
+        m_range.reset();
     }
 
-    template <typename T = DataType>
-    typename std::enable_if<std::is_arithmetic<T>::value>::type setMinValue( const DataType& minValue )
+    void setMinValue( const RangeLimitType& minValue )
+        requires( isRangeSupported )
     {
-        m_minValue = minValue;
+        getOrCreateRange().m_minValue = minValue;
     }
 
-    template <typename T = DataType>
-    typename std::enable_if<std::is_arithmetic<T>::value>::type setMaxValue( const DataType& maxValue )
+    void setMaxValue( const RangeLimitType& maxValue )
+        requires( isRangeSupported )
     {
-        m_maxValue = maxValue;
+        getOrCreateRange().m_maxValue = maxValue;
     }
 
-    template <typename T = DataType>
-    typename std::enable_if<std::is_arithmetic<T>::value>::type clearMinValue()
+    void clearMinValue()
+        requires( isRangeSupported )
     {
-        m_minValue.reset();
+        if ( m_range ) m_range->m_minValue.reset();
     }
 
-    template <typename T = DataType>
-    typename std::enable_if<std::is_arithmetic<T>::value>::type clearMaxValue()
+    void clearMaxValue()
+        requires( isRangeSupported )
     {
-        m_maxValue.reset();
-    }
-
-    // Range validation for std::pair<bool, ArithmeticType> - validates the second (value) element
-    template <typename T = DataType>
-    typename std::enable_if<is_bool_arithmetic_pair<T>::value>::type
-        setRange( const typename T::second_type& minValue, const typename T::second_type& maxValue )
-    {
-        m_minValue = DataType( false, std::min( minValue, maxValue ) );
-        m_maxValue = DataType( false, std::max( minValue, maxValue ) );
-    }
-
-    template <typename T = DataType>
-    typename std::enable_if<is_bool_arithmetic_pair<T>::value>::type setMinValue( const typename T::second_type& minValue )
-    {
-        m_minValue = DataType( false, minValue );
-    }
-
-    template <typename T = DataType>
-    typename std::enable_if<is_bool_arithmetic_pair<T>::value>::type setMaxValue( const typename T::second_type& maxValue )
-    {
-        m_maxValue = DataType( false, maxValue );
-    }
-
-    template <typename T = DataType>
-    typename std::enable_if<is_bool_arithmetic_pair<T>::value>::type clearRange()
-    {
-        m_minValue.reset();
-        m_maxValue.reset();
-    }
-
-    template <typename T = DataType>
-    typename std::enable_if<is_bool_arithmetic_pair<T>::value>::type clearMinValue()
-    {
-        m_minValue.reset();
-    }
-
-    template <typename T = DataType>
-    typename std::enable_if<is_bool_arithmetic_pair<T>::value>::type clearMaxValue()
-    {
-        m_maxValue.reset();
+        if ( m_range ) m_range->m_maxValue.reset();
     }
 
     // Override validate from PdmFieldHandle
@@ -230,36 +186,17 @@ public:
     // Clamp value to range if defined
     DataType clampValue( const DataType& value ) const
     {
-        if constexpr ( std::is_arithmetic<DataType>::value )
+        DataType clampedValue = value;
+        if constexpr ( isRangeSupported )
         {
-            DataType clampedValue = value;
-            if ( m_minValue.has_value() && clampedValue < m_minValue.value() )
+            if ( m_range )
             {
-                clampedValue = m_minValue.value();
+                auto& number = PdmRangeTraits<DataType>::number( clampedValue );
+                if ( m_range->m_minValue && number < *m_range->m_minValue ) number = *m_range->m_minValue;
+                if ( m_range->m_maxValue && number > *m_range->m_maxValue ) number = *m_range->m_maxValue;
             }
-            if ( m_maxValue.has_value() && clampedValue > m_maxValue.value() )
-            {
-                clampedValue = m_maxValue.value();
-            }
-            return clampedValue;
         }
-        else if constexpr ( is_bool_arithmetic_pair<DataType>::value )
-        {
-            DataType clampedValue = value;
-            if ( m_minValue.has_value() && clampedValue.second < m_minValue.value().second )
-            {
-                clampedValue.second = m_minValue.value().second;
-            }
-            if ( m_maxValue.has_value() && clampedValue.second > m_maxValue.value().second )
-            {
-                clampedValue.second = m_maxValue.value().second;
-            }
-            return clampedValue;
-        }
-        else
-        {
-            return value;
-        }
+        return clampedValue;
     }
 
 protected:
@@ -276,9 +213,25 @@ public:
 protected:
     DataType m_defaultFieldValue;
 
-    // Range validation members
-    std::optional<DataType> m_minValue;
-    std::optional<DataType> m_maxValue;
+private:
+    struct Range
+    {
+        std::optional<RangeLimitType> m_minValue;
+        std::optional<RangeLimitType> m_maxValue;
+    };
+    struct NoRange
+    {
+    };
+
+    Range& getOrCreateRange()
+        requires( isRangeSupported )
+    {
+        if ( !m_range ) m_range = std::make_unique<Range>();
+        return *m_range;
+    }
+
+    // Most fields have no range, so the limits are allocated on first use. Takes no space for types without range support.
+    CAF_NO_UNIQUE_ADDRESS std::conditional_t<isRangeSupported, std::unique_ptr<Range>, NoRange> m_range;
 };
 
 //--------------------------------------------------------------------------------------------------
@@ -313,26 +266,19 @@ void caf::PdmDataValueField<DataType>::setValueWithFieldChanged( const DataType&
 template <typename DataType>
 QString caf::PdmDataValueField<DataType>::validate() const
 {
-    if constexpr ( std::is_arithmetic<DataType>::value )
+    if constexpr ( isRangeSupported )
     {
-        if ( m_minValue.has_value() && m_fieldValue < m_minValue.value() )
+        if ( m_range )
         {
-            return QString( "Value %1 is below minimum %2" ).arg( m_fieldValue ).arg( m_minValue.value() );
-        }
-        if ( m_maxValue.has_value() && m_fieldValue > m_maxValue.value() )
-        {
-            return QString( "Value %1 exceeds maximum %2" ).arg( m_fieldValue ).arg( m_maxValue.value() );
-        }
-    }
-    else if constexpr ( is_bool_arithmetic_pair<DataType>::value )
-    {
-        if ( m_minValue.has_value() && m_fieldValue.second < m_minValue.value().second )
-        {
-            return QString( "Value %1 is below minimum %2" ).arg( m_fieldValue.second ).arg( m_minValue.value().second );
-        }
-        if ( m_maxValue.has_value() && m_fieldValue.second > m_maxValue.value().second )
-        {
-            return QString( "Value %1 exceeds maximum %2" ).arg( m_fieldValue.second ).arg( m_maxValue.value().second );
+            const auto& number = PdmRangeTraits<DataType>::number( m_fieldValue );
+            if ( m_range->m_minValue && number < *m_range->m_minValue )
+            {
+                return QString( "Value %1 is below minimum %2" ).arg( number ).arg( *m_range->m_minValue );
+            }
+            if ( m_range->m_maxValue && number > *m_range->m_maxValue )
+            {
+                return QString( "Value %1 exceeds maximum %2" ).arg( number ).arg( *m_range->m_maxValue );
+            }
         }
     }
     return executeCustomValidation();

@@ -38,6 +38,8 @@
 
 #include <QIcon>
 
+#include <algorithm>
+
 namespace caf
 {
 //--------------------------------------------------------------------------------------------------
@@ -72,6 +74,27 @@ PdmUiItemInfo::PdmUiItemInfo( const QString& uiName,
     , m_extraDebugText( extraDebugText )
     , m_labelPosition( LabelPosition::LEFT )
 {
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+PdmUiItemInfo
+    PdmUiItemInfo::create( const QString& uiName, std::initializer_list<QString> arguments, const QString& extraDebugText )
+{
+    const auto [iconResourceName, toolTip, whatsThis] = PdmUiItemInfo::arguments( arguments );
+
+    return PdmUiItemInfo( uiName, iconResourceName, toolTip, whatsThis, extraDebugText );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::array<QString, 3> PdmUiItemInfo::arguments( std::initializer_list<QString> arguments )
+{
+    std::array<QString, 3> result;
+    std::copy_n( arguments.begin(), std::min( arguments.size(), result.size() ), result.begin() );
+    return result;
 }
 
 //--------------------------------------------------------------------------------------------------

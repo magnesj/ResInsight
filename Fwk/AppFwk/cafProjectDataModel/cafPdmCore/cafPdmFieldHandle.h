@@ -2,7 +2,10 @@
 
 #include "cafPdmBase.h"
 #include <QString>
+#include <array>
 #include <functional>
+#include <memory>
+#include <utility>
 #include <vector>
 
 namespace caf
@@ -44,10 +47,7 @@ public:
     virtual std::vector<PdmObjectHandle*> ptrReferencedObjects() const { return {}; }
 
     // Capabilities
-    void addCapability( PdmFieldCapability* capability, bool takeOwnership )
-    {
-        m_capabilities.push_back( std::make_pair( capability, takeOwnership ) );
-    }
+    void addCapability( PdmFieldCapability* capability, bool takeOwnership );
 
     std::vector<caf::PdmFieldCapability*> capabilities() const;
 
@@ -76,12 +76,22 @@ private:
     PdmObjectHandle* m_ownerObject;
     QString          m_ownerClass;
 
-    QString              m_keyword;
-    std::vector<QString> m_keywordAliases;
+    QString m_keyword;
 
-    std::vector<std::pair<PdmFieldCapability*, bool>> m_capabilities;
+    // Data most fields never use. Allocated on first write.
+    struct DynamicData
+    {
+        std::vector<QString>             m_keywordAliases;
+        std::vector<PdmFieldCapability*> m_additionalCapabilities;
+        std::vector<size_t>              m_notOwnedIndices; // Index in capabilities()
+        std::function<QString()>         m_customValidationCallback;
+    };
+    DynamicData& getOrCreateDynamicData();
 
-    std::function<QString()> m_customValidationCallback;
+    // Room for the user interface, XML and scripting capabilities. Unused entries at the end are null, and
+    // DynamicData::m_additionalCapabilities is used when the array is full.
+    std::array<PdmFieldCapability*, 3> m_capabilities{};
+    std::unique_ptr<DynamicData>       m_dynamicData;
 };
 
 //--------------------------------------------------------------------------------------------------
@@ -90,12 +100,7 @@ private:
 template <typename CapabilityType>
 CapabilityType* PdmFieldHandle::capability()
 {
-    for ( size_t i = 0; i < m_capabilities.size(); ++i )
-    {
-        CapabilityType* capability = dynamic_cast<CapabilityType*>( m_capabilities[i].first );
-        if ( capability ) return capability;
-    }
-    return NULL;
+    return const_cast<CapabilityType*>( std::as_const( *this ).capability<CapabilityType>() );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -104,12 +109,20 @@ CapabilityType* PdmFieldHandle::capability()
 template <typename CapabilityType>
 const CapabilityType* PdmFieldHandle::capability() const
 {
-    for ( size_t i = 0; i < m_capabilities.size(); ++i )
+    for ( PdmFieldCapability* candidate : m_capabilities )
     {
-        const CapabilityType* capability = dynamic_cast<CapabilityType*>( m_capabilities[i].first );
-        if ( capability ) return capability;
+        if ( auto capability = dynamic_cast<CapabilityType*>( candidate ) ) return capability;
     }
-    return NULL;
+
+    if ( m_dynamicData )
+    {
+        for ( PdmFieldCapability* candidate : m_dynamicData->m_additionalCapabilities )
+        {
+            if ( auto capability = dynamic_cast<CapabilityType*>( candidate ) ) return capability;
+        }
+    }
+
+    return nullptr;
 }
 
 } // End of namespace caf

@@ -33,7 +33,8 @@ PdmObjectHandle::~PdmObjectHandle()
 //--------------------------------------------------------------------------------------------------
 QString PdmObjectHandle::classKeywordStatic()
 {
-    return classKeywordAliases().front();
+    static const QString sharedKeyword = classKeywordAliases().front();
+    return sharedKeyword;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -184,16 +185,11 @@ void PdmObjectHandle::addField( PdmFieldHandle* field, const QString& keyword )
 
     CAF_ASSERT( !keyword.isEmpty() );
 
-    auto it = m_fieldKeywords.find( keyword );
-    if ( it != m_fieldKeywords.end() )
-    {
-        // This should never happen, as the keyword is unique.
-        CAF_ASSERT( false );
-    }
+    // The keyword must be unique
+    CAF_ASSERT( !findFieldNoAlias( keyword ) );
 
     field->setKeyword( keyword );
     m_fields.push_back( field );
-    m_fieldKeywords[keyword] = field;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -209,19 +205,24 @@ caf::PdmObjectHandle* PdmObjectHandle::doCopyObject() const
 //--------------------------------------------------------------------------------------------------
 [[nodiscard]] PdmFieldHandle* PdmObjectHandle::findField( const QString& keyword ) const
 {
-    auto fieldIt = m_fieldKeywords.find( keyword );
-    if ( fieldIt != m_fieldKeywords.end() )
+    if ( auto field = findFieldNoAlias( keyword ) ) return field;
+
+    for ( auto field : m_fields )
     {
-        return fieldIt->second;
+        if ( field->matchesKeywordAlias( keyword ) ) return field;
     }
 
-    std::vector<PdmFieldHandle*> fields = this->fields();
-    for ( const auto field : fields )
+    return nullptr;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+PdmFieldHandle* PdmObjectHandle::findFieldNoAlias( const QString& keyword ) const
+{
+    for ( auto field : m_fields )
     {
-        if ( field->matchesKeyword( keyword ) )
-        {
-            return field;
-        }
+        if ( field->m_keyword == keyword ) return field;
     }
 
     return nullptr;
@@ -300,6 +301,29 @@ std::map<QString, QString> PdmObjectHandle::validate( const QString& configName 
 bool PdmObjectHandle::isValid( const QString& configName ) const
 {
     return validate( configName ).empty();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+PdmFieldCapacityScope::PdmFieldCapacityScope( PdmObjectHandle* object, std::atomic<size_t>& fieldCount )
+    : m_object( object )
+    , m_fieldCount( fieldCount )
+{
+    m_object->m_fields.reserve( m_fieldCount.load( std::memory_order_relaxed ) );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+PdmFieldCapacityScope::~PdmFieldCapacityScope()
+{
+    const size_t fieldCount = m_object->m_fields.size();
+
+    size_t previous = m_fieldCount.load( std::memory_order_relaxed );
+    while ( previous < fieldCount && !m_fieldCount.compare_exchange_weak( previous, fieldCount, std::memory_order_relaxed ) )
+    {
+    }
 }
 
 // These two functions can be used when PdmCore is used standalone without PdmUi/PdmXml

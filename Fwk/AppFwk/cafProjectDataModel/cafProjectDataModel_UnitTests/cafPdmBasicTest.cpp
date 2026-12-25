@@ -1032,3 +1032,25 @@ TEST( BaseTest, CopyObject )
     auto objectCopy = std::unique_ptr<SimpleObj>( ihd1->copyObject<SimpleObj>() );
     EXPECT_EQ( testValue, objectCopy->m_doubleMember );
 }
+
+//--------------------------------------------------------------------------------------------------
+/// Child fields are hidden in the tree view unless something else is specified
+//--------------------------------------------------------------------------------------------------
+TEST( BaseTest, ChildFieldTreeVisibility )
+{
+    InheritedDemoObj obj;
+
+    auto childArray = obj.m_simpleObjectsField.uiCapability();
+    EXPECT_TRUE( childArray->isUiTreeHidden() );
+    EXPECT_TRUE( childArray->isUiTreeHidden( "config" ) );
+    EXPECT_FALSE( childArray->isUiHidden() );
+
+    childArray->setUiTreeHidden( false, "config" );
+    EXPECT_FALSE( childArray->isUiTreeHidden( "config" ) );
+    EXPECT_TRUE( childArray->isUiTreeHidden() );
+
+    childArray->setUiTreeHidden( false );
+    EXPECT_FALSE( childArray->isUiTreeHidden() );
+
+    EXPECT_FALSE( obj.m_texts.uiCapability()->isUiTreeHidden() );
+}

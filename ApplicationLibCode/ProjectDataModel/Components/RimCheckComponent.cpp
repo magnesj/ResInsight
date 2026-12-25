@@ -31,7 +31,8 @@ RimCheckComponent::RimCheckComponent( caf::PdmObject* owner )
                                           QString(),
                                           "IsChecked" );
 
-    RimComponentFieldTools::initScriptableField( owner, &m_isChecked, "IsChecked", true, &uiItemInfo );
+    static const QString keyword( "IsChecked" );
+    RimComponentFieldTools::initScriptableField( owner, &m_isChecked, keyword, true, &uiItemInfo );
     m_isChecked.uiCapability()->setUiHidden( true );
 }
 
