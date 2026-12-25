@@ -124,86 +124,66 @@ constexpr bool allowLowercaseScriptKeywords = false;
                    "Keyword used for scripting must be in compatible formatted camel casing starting with an " \
                    "uppercase letter" );
 
-#define CAF_PDM_InitScriptableField( field, keyword, default, uiName, ... )                          \
-    {                                                                                                \
-        std::vector<QString> arguments = { __VA_ARGS__ };                                            \
-        QString              iconResourceName;                                                       \
-        QString              toolTip;                                                                \
-        QString              whatsThis;                                                              \
-        if ( !arguments.empty() ) iconResourceName = arguments[0];                                   \
-        if ( arguments.size() > 1 ) toolTip = arguments[1];                                          \
-        if ( arguments.size() > 2 ) whatsThis = arguments[2];                                        \
-                                                                                                     \
-        CAF_PDM_InitField( field,                                                                    \
-                           keyword,                                                                  \
-                           default,                                                                  \
-                           uiName,                                                                   \
-                           iconResourceName,                                                         \
-                           caf::PdmAbstractFieldScriptingCapability::helpString( toolTip, keyword ), \
-                           whatsThis );                                                              \
-        CAF_PDM_CheckScriptableKeyword( keyword );                                                   \
-        caf::AddScriptingCapabilityToField( field, keyword );                                        \
+#define CAF_PDM_InitScriptableField( field, keyword, default, uiName, ... )                                                     \
+    {                                                                                                                           \
+        CAF_PDM_InitField( field,                                                                                               \
+                           keyword,                                                                                             \
+                           default,                                                                                             \
+                           uiName,                                                                                              \
+                           caf::PdmUiItemInfo::argument( { __VA_ARGS__ }, 0 ),                                                  \
+                           caf::PdmAbstractFieldScriptingCapability::helpString( caf::PdmUiItemInfo::argument( { __VA_ARGS__ }, \
+                                                                                                               1 ),             \
+                                                                                 keyword ),                                     \
+                           caf::PdmUiItemInfo::argument( { __VA_ARGS__ }, 2 ) );                                                \
+        CAF_PDM_CheckScriptableKeyword( keyword );                                                                              \
+        static const QString pdmScriptFieldName( keyword );                                                                     \
+        caf::AddScriptingCapabilityToField( field, pdmScriptFieldName );                                                        \
     }
 
-#define CAF_PDM_InitScriptableFieldNoDefault( field, keyword, uiName, ... )                                   \
-    {                                                                                                         \
-        std::vector<QString> arguments = { __VA_ARGS__ };                                                     \
-        QString              iconResourceName;                                                                \
-        QString              toolTip;                                                                         \
-        QString              whatsThis;                                                                       \
-        if ( !arguments.empty() ) iconResourceName = arguments[0];                                            \
-        if ( arguments.size() > 1 ) toolTip = arguments[1];                                                   \
-        if ( arguments.size() > 2 ) whatsThis = arguments[2];                                                 \
-                                                                                                              \
-        CAF_PDM_InitFieldNoDefault( field,                                                                    \
-                                    keyword,                                                                  \
-                                    uiName,                                                                   \
-                                    iconResourceName,                                                         \
-                                    caf::PdmAbstractFieldScriptingCapability::helpString( toolTip, keyword ), \
-                                    whatsThis );                                                              \
-        CAF_PDM_CheckScriptableKeyword( keyword );                                                            \
-        caf::AddScriptingCapabilityToField( field, keyword );                                                 \
+#define CAF_PDM_InitScriptableFieldNoDefault( field, keyword, uiName, ... )                                                              \
+    {                                                                                                                                    \
+        CAF_PDM_InitFieldNoDefault( field,                                                                                               \
+                                    keyword,                                                                                             \
+                                    uiName,                                                                                              \
+                                    caf::PdmUiItemInfo::argument( { __VA_ARGS__ }, 0 ),                                                  \
+                                    caf::PdmAbstractFieldScriptingCapability::helpString( caf::PdmUiItemInfo::argument( { __VA_ARGS__ }, \
+                                                                                                                        1 ),             \
+                                                                                          keyword ),                                     \
+                                    caf::PdmUiItemInfo::argument( { __VA_ARGS__ }, 2 ) );                                                \
+        CAF_PDM_CheckScriptableKeyword( keyword );                                                                                       \
+        static const QString pdmScriptFieldName( keyword );                                                                              \
+        caf::AddScriptingCapabilityToField( field, pdmScriptFieldName );                                                                 \
     }
 
-#define CAF_PDM_InitScriptableFieldWithScriptKeyword( field, keyword, scriptKeyword, default, uiName, ... ) \
-    {                                                                                                       \
-        std::vector<QString> arguments = { __VA_ARGS__ };                                                   \
-        QString              iconResourceName;                                                              \
-        QString              toolTip;                                                                       \
-        QString              whatsThis;                                                                     \
-        if ( !arguments.empty() ) iconResourceName = arguments[0];                                          \
-        if ( arguments.size() > 1 ) toolTip = arguments[1];                                                 \
-        if ( arguments.size() > 2 ) whatsThis = arguments[2];                                               \
-                                                                                                            \
-        CAF_PDM_InitField( field,                                                                           \
-                           keyword,                                                                         \
-                           default,                                                                         \
-                           uiName,                                                                          \
-                           iconResourceName,                                                                \
-                           caf::PdmAbstractFieldScriptingCapability::helpString( toolTip, scriptKeyword ),  \
-                           whatsThis );                                                                     \
-        CAF_PDM_CheckScriptableKeyword( scriptKeyword );                                                    \
-        caf::AddScriptingCapabilityToField( field, scriptKeyword );                                         \
+#define CAF_PDM_InitScriptableFieldWithScriptKeyword( field, keyword, scriptKeyword, default, uiName, ... )                     \
+    {                                                                                                                           \
+        CAF_PDM_InitField( field,                                                                                               \
+                           keyword,                                                                                             \
+                           default,                                                                                             \
+                           uiName,                                                                                              \
+                           caf::PdmUiItemInfo::argument( { __VA_ARGS__ }, 0 ),                                                  \
+                           caf::PdmAbstractFieldScriptingCapability::helpString( caf::PdmUiItemInfo::argument( { __VA_ARGS__ }, \
+                                                                                                               1 ),             \
+                                                                                 scriptKeyword ),                               \
+                           caf::PdmUiItemInfo::argument( { __VA_ARGS__ }, 2 ) );                                                \
+        CAF_PDM_CheckScriptableKeyword( scriptKeyword );                                                                        \
+        static const QString pdmScriptFieldName( scriptKeyword );                                                               \
+        caf::AddScriptingCapabilityToField( field, pdmScriptFieldName );                                                        \
     }
 
-#define CAF_PDM_InitScriptableFieldWithScriptKeywordNoDefault( field, keyword, scriptKeyword, uiName, ... )         \
-    {                                                                                                               \
-        std::vector<QString> arguments = { __VA_ARGS__ };                                                           \
-        QString              iconResourceName;                                                                      \
-        QString              toolTip;                                                                               \
-        QString              whatsThis;                                                                             \
-        if ( !arguments.empty() ) iconResourceName = arguments[0];                                                  \
-        if ( arguments.size() > 1 ) toolTip = arguments[1];                                                         \
-        if ( arguments.size() > 2 ) whatsThis = arguments[2];                                                       \
-                                                                                                                    \
-        CAF_PDM_InitFieldNoDefault( field,                                                                          \
-                                    keyword,                                                                        \
-                                    uiName,                                                                         \
-                                    iconResourceName,                                                               \
-                                    caf::PdmAbstractFieldScriptingCapability::helpString( toolTip, scriptKeyword ), \
-                                    whatsThis );                                                                    \
-        CAF_PDM_CheckScriptableKeyword( scriptKeyword );                                                            \
-        caf::AddScriptingCapabilityToField( field, scriptKeyword );                                                 \
+#define CAF_PDM_InitScriptableFieldWithScriptKeywordNoDefault( field, keyword, scriptKeyword, uiName, ... )                              \
+    {                                                                                                                                    \
+        CAF_PDM_InitFieldNoDefault( field,                                                                                               \
+                                    keyword,                                                                                             \
+                                    uiName,                                                                                              \
+                                    caf::PdmUiItemInfo::argument( { __VA_ARGS__ }, 0 ),                                                  \
+                                    caf::PdmAbstractFieldScriptingCapability::helpString( caf::PdmUiItemInfo::argument( { __VA_ARGS__ }, \
+                                                                                                                        1 ),             \
+                                                                                          scriptKeyword ),                               \
+                                    caf::PdmUiItemInfo::argument( { __VA_ARGS__ }, 2 ) );                                                \
+        CAF_PDM_CheckScriptableKeyword( scriptKeyword );                                                                                 \
+        static const QString pdmScriptFieldName( scriptKeyword );                                                                        \
+        caf::AddScriptingCapabilityToField( field, pdmScriptFieldName );                                                                 \
     }
 
 namespace caf

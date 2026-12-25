@@ -31,7 +31,8 @@ RimNotesComponent::RimNotesComponent( caf::PdmObject* owner )
                                           QString(),
                                           "Notes" );
 
-    RimComponentFieldTools::initScriptableField( owner, &m_notes, "Notes", QString(), &uiItemInfo );
+    static const QString keyword( "Notes" );
+    RimComponentFieldTools::initScriptableField( owner, &m_notes, keyword, QString(), &uiItemInfo );
     m_notes.uiCapability()->setUiHidden( true );
 }
 

@@ -40,6 +40,7 @@
 
 #include <QColor>
 
+#include <initializer_list>
 #include <memory>
 #include <optional>
 
@@ -79,6 +80,13 @@ public:
                    QString        toolTip        = "",
                    QString        whatsThis      = "",
                    QString        extraDebugText = "" );
+
+    /// Create from the optional arguments of the PDM init macros: icon resource name, tooltip and what's this
+    static PdmUiItemInfo
+        create( const QString& uiName, std::initializer_list<QString> arguments, const QString& extraDebugText = "" );
+
+    /// Returns an empty string if the argument is not given
+    static QString argument( std::initializer_list<QString> arguments, size_t index );
 
     std::unique_ptr<QIcon> icon() const;
     const IconProvider&    iconProvider() const;

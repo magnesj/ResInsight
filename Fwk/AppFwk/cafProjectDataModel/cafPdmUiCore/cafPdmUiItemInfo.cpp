@@ -77,6 +77,23 @@ PdmUiItemInfo::PdmUiItemInfo( const QString& uiName,
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+PdmUiItemInfo
+    PdmUiItemInfo::create( const QString& uiName, std::initializer_list<QString> arguments, const QString& extraDebugText )
+{
+    return PdmUiItemInfo( uiName, argument( arguments, 0 ), argument( arguments, 1 ), argument( arguments, 2 ), extraDebugText );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+QString PdmUiItemInfo::argument( std::initializer_list<QString> arguments, size_t index )
+{
+    return index < arguments.size() ? *( arguments.begin() + index ) : QString();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 std::unique_ptr<QIcon> PdmUiItemInfo::icon() const
 {
     return m_iconProvider.icon();

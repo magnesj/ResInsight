@@ -31,7 +31,8 @@ RimNameComponent::RimNameComponent( caf::PdmObject* owner )
                                           QString(),
                                           "Name" );
 
-    RimComponentFieldTools::initScriptableField( owner, &m_name, "Name", QString(), &uiItemInfo );
+    static const QString keyword( "Name" );
+    RimComponentFieldTools::initScriptableField( owner, &m_name, keyword, QString(), &uiItemInfo );
 }
 
 //--------------------------------------------------------------------------------------------------

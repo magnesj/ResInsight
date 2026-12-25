@@ -8,6 +8,14 @@
 
 namespace caf
 {
+/// Returns a string sharing the same buffer for all fields of the same type
+template <typename DataType>
+QString sharedPdmTypeName()
+{
+    static const QString typeName( typeid( DataType ).name() );
+    return typeName;
+}
+
 template <typename FieldType>
 class PdmFieldXmlCap : public PdmXmlFieldHandle
 {
@@ -26,7 +34,7 @@ public:
         : PdmXmlFieldHandle( field, giveOwnership )
     {
         m_field        = field;
-        m_dataTypeName = QString( "%1" ).arg( typeid( typename FieldType::FieldDataType ).name() );
+        m_dataTypeName = sharedPdmTypeName<typename FieldType::FieldDataType>();
     }
 
     // Xml Serializing
@@ -180,7 +188,7 @@ public:
     {
         m_field = field;
 
-        m_dataTypeName = QString( "%1" ).arg( typeid( DataType ).name() );
+        m_dataTypeName = sharedPdmTypeName<DataType>();
     }
 
     // Xml Serializing
@@ -206,7 +214,7 @@ public:
         : PdmXmlFieldHandle( field, giveOwnership )
     {
         m_field        = field;
-        m_dataTypeName = QString( "%1" ).arg( typeid( DataType ).name() );
+        m_dataTypeName = sharedPdmTypeName<DataType>();
 
         // Proxy fields should not be serialized by default
         // If needed, this can be overridden by the user by enabling IO on the field:

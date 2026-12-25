@@ -43,18 +43,11 @@
 class QTextStream;
 
 #define CAF_PDM_InitScriptableObject( uiName, ... )                                               \
-    std::vector<QString> arguments = { __VA_ARGS__ };                                             \
-    QString              iconResourceName;                                                        \
-    QString              toolTip;                                                                 \
-    QString              whatsThis;                                                               \
-    if ( !arguments.empty() ) iconResourceName = arguments[0];                                    \
-    if ( arguments.size() > 1 ) toolTip = arguments[1];                                           \
-    if ( arguments.size() > 2 ) whatsThis = arguments[2];                                         \
-                                                                                                  \
-    CAF_PDM_InitObject( uiName, iconResourceName, toolTip, whatsThis );                           \
+    CAF_PDM_InitObject( uiName, __VA_ARGS__ );                                                    \
+    static const QString pdmScriptComment = caf::PdmUiItemInfo::argument( { __VA_ARGS__ }, 2 );   \
     caf::PdmObjectScriptingCapabilityRegister::registerScriptClassNameAndComment( classKeyword(), \
                                                                                   classKeyword(), \
-                                                                                  whatsThis );
+                                                                                  pdmScriptComment );
 
 #define CAF_PDM_InitScriptableObjectWithNameAndComment( uiName, iconResourceName, toolTip, whatsThis, scriptClassName, scriptComment ) \
     CAF_PDM_InitObject( uiName, iconResourceName, toolTip, whatsThis );                                                                \

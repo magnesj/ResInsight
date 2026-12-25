@@ -33,7 +33,8 @@ PdmObjectHandle::~PdmObjectHandle()
 //--------------------------------------------------------------------------------------------------
 QString PdmObjectHandle::classKeywordStatic()
 {
-    return classKeywordAliases().front();
+    static const QString sharedKeyword = classKeywordAliases().front();
+    return sharedKeyword;
 }
 
 //--------------------------------------------------------------------------------------------------
