@@ -146,8 +146,8 @@ void printRow( const char* name, const HeapSnapshot& use )
 constexpr int FIELD_COUNT = 10;
 
 // Regression budgets for one field. Reduce these when the memory use is improved.
-constexpr double MAX_ALLOCATIONS_PER_FIELD = 4.0;
-constexpr double MAX_BYTES_PER_FIELD       = 450.0;
+constexpr double MAX_ALLOCATIONS_PER_FIELD = 2.5;
+constexpr double MAX_BYTES_PER_FIELD       = 350.0;
 
 //--------------------------------------------------------------------------------------------------
 /// Containers in MSVC debug builds do additional allocations to support iterator debugging

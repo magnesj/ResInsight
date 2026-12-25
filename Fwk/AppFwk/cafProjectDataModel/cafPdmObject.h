@@ -63,6 +63,7 @@ class PdmObjectCapability;
 
 /// InitObject sets up the user interface related information for the object
 /// Placed in the constructor of your PdmObject
+/// Place it before the first CAF_PDM_InitField, as memory for the fields is allocated here
 /// Note that classKeyword() is not virtual in the constructor of the PdmObject
 /// This is expected and fine.
 
@@ -74,7 +75,9 @@ class PdmObjectCapability;
                                                                                                     \
         static caf::PdmUiItemInfo objDescr = caf::PdmUiItemInfo::create( uiName, { __VA_ARGS__ } ); \
         this->setUiItemInfo( &objDescr );                                                           \
-    }
+    }                                                                                               \
+    static std::atomic<size_t> pdmFieldCount{ 0 };                                                  \
+    caf::PdmFieldCapacityScope pdmFieldCapacityScope( this, pdmFieldCount );
 
 /// InitField sets the file keyword for the field,
 /// adds the field to the internal data structure in the PdmObject,

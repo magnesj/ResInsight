@@ -1215,3 +1215,30 @@ TEST( PdmFieldHandleTest, ManyCapabilities )
     EXPECT_EQ( 4, ownedDeleteCount );
     EXPECT_EQ( 0, notOwnedDeleteCount );
 }
+
+//--------------------------------------------------------------------------------------------------
+/// A keyword is preferred to an alias, also when the field with the alias is registered first
+//--------------------------------------------------------------------------------------------------
+TEST( PdmObjectHandleTest, FindFieldFromKeywordAndAlias )
+{
+    class AliasObject : public caf::PdmObjectHandle
+    {
+    public:
+        AliasObject()
+        {
+            addField( &m_first, "First" );
+            addField( &m_second, "Second" );
+            m_first.registerKeywordAlias( "OldFirst" );
+            m_first.registerKeywordAlias( "Second" );
+        }
+
+        caf::PdmDataValueField<int> m_first;
+        caf::PdmDataValueField<int> m_second;
+    };
+
+    AliasObject object;
+    EXPECT_EQ( &object.m_first, object.findField( "First" ) );
+    EXPECT_EQ( &object.m_first, object.findField( "OldFirst" ) );
+    EXPECT_EQ( &object.m_second, object.findField( "Second" ) );
+    EXPECT_EQ( nullptr, object.findField( "Unknown" ) );
+}

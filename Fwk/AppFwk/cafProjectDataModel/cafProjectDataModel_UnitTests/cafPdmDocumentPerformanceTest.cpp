@@ -256,3 +256,82 @@ INSTANTIATE_TEST_SUITE_P( DocumentSizes,
                                              DocumentSize{ "Medium", 100, 98, 1 },
                                              DocumentSize{ "Large", 500, 98, 1 } ),
                           []( const auto& info ) { return std::string( info.param.name ); } );
+
+namespace
+{
+template <int FIELD_COUNT>
+class FieldLookupObject : public caf::PdmObjectHandle
+{
+public:
+    explicit FieldLookupObject( const std::vector<QString>& keywords )
+    {
+        for ( int i = 0; i < FIELD_COUNT; i++ )
+        {
+            addField( &m_fields[i], keywords[i] );
+        }
+    }
+
+private:
+    caf::PdmField<double> m_fields[FIELD_COUNT];
+};
+
+template <int FIELD_COUNT>
+void measureFieldLookup()
+{
+    std::vector<QString> keywords;
+    for ( int i = 0; i < FIELD_COUNT; i++ )
+    {
+        keywords.push_back( QString( "FieldKeyword%1" ).arg( i ) );
+    }
+
+    const int objectCount   = 1000;
+    double    createSeconds = std::numeric_limits<double>::infinity();
+    double    findSeconds   = std::numeric_limits<double>::infinity();
+
+    for ( int run = 0; run < 10; run++ )
+    {
+        std::vector<std::unique_ptr<FieldLookupObject<FIELD_COUNT>>> objects( objectCount );
+
+        createSeconds = std::min( createSeconds,
+                                  measureSeconds(
+                                      [&]()
+                                      {
+                                          for ( auto& object : objects )
+                                          {
+                                              object = std::make_unique<FieldLookupObject<FIELD_COUNT>>( keywords );
+                                          }
+                                      } ) );
+
+        size_t foundCount = 0;
+        findSeconds       = std::min( findSeconds,
+                                measureSeconds(
+                                    [&]()
+                                    {
+                                        for ( const auto& object : objects )
+                                        {
+                                            for ( const auto& keyword : keywords )
+                                            {
+                                                if ( object->findField( keyword ) ) foundCount++;
+                                            }
+                                        }
+                                    } ) );
+        ASSERT_EQ( size_t( objectCount * FIELD_COUNT ), foundCount );
+    }
+
+    const double nanosecondsPerField = 1.0e9 / ( objectCount * FIELD_COUNT );
+    printf( "[PERF] %3d fields : create %7.1f ns per field, find %7.1f ns per field\n",
+            FIELD_COUNT,
+            createSeconds * nanosecondsPerField,
+            findSeconds * nanosecondsPerField );
+}
+} // namespace
+
+//--------------------------------------------------------------------------------------------------
+/// Time used to register a field in an object, and to find a field from the keyword
+//--------------------------------------------------------------------------------------------------
+TEST( PdmFieldLookupPerformance, DISABLED_Perf_FindField )
+{
+    measureFieldLookup<10>();
+    measureFieldLookup<50>();
+    measureFieldLookup<100>();
+}
