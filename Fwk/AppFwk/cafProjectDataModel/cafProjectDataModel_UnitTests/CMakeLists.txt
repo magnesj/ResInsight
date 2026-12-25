@@ -20,6 +20,7 @@ include_directories(${CMAKE_CURRENT_SOURCE_DIR} # required for gtest-all.cpp
 
 set(PROJECT_FILES
     cafPdmBasicTest.cpp
+    cafPdmDocumentPerformanceTest.cpp
     cafPdmMemoryTest.cpp
     cafProjectDataModel_UnitTests.cpp
     cafUiTreeManagerTest.cpp

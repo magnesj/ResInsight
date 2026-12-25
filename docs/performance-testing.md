@@ -36,6 +36,10 @@ ResInsight-tests --gtest_also_run_disabled_tests --gtest_filter=*Perf_SyntheticG
 
 Use an optimized build. The numbers from a Debug build are not relevant.
 
+`cafProjectDataModel_UnitTests` has performance tests of the project data model framework. They are not part of the
+nightly run. Use the same script with `--exe build/cafProjectDataModel_UnitTests`. The executable waits for input before
+it exits, so redirect the input: `"" | python ...` in PowerShell, or `python ... < /dev/null` in bash.
+
 ## Compare two builds
 
 Run the tests with each build on the same machine, and compare the two result files:
