@@ -5,6 +5,9 @@
 #include "cafPdmUiFieldHandleInterface.h"
 #include "cafPdmUiItem.h"
 
+#include <functional>
+#include <memory>
+
 namespace caf
 {
 class PdmFieldHandle;
@@ -42,7 +45,7 @@ public:
     void setValueOptionsGenerator( const std::function<QList<PdmOptionItemInfo>()>& valueOptionsGenerator );
 
 protected:
-    std::function<QList<PdmOptionItemInfo>()> m_valueOptionsGenerator;
+    QList<PdmOptionItemInfo> generatedValueOptions() const;
 
 private:
     friend class PdmUiCommandSystemProxy;
@@ -55,12 +58,16 @@ private:
     void applyAutoValueAndUpdateEditors( bool notifyFieldChanged );
 
 private:
-    PdmFieldHandle* m_owner;
-    bool            m_isAutoAddingOptionFromValue;
+    // Data most fields never use. Allocated on first write.
+    struct DynamicFieldData;
+    DynamicFieldData& getOrCreateDynamicFieldData();
 
-    QVariant m_autoValue;
-    bool     m_useAutoValue;
-    bool     m_isAutoValueSupported;
+    PdmFieldHandle*                   m_owner;
+    std::unique_ptr<DynamicFieldData> m_dynamicFieldData;
+
+    bool m_isAutoAddingOptionFromValue;
+    bool m_useAutoValue;
+    bool m_isAutoValueSupported;
 };
 
 } // End of namespace caf

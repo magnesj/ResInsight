@@ -146,9 +146,8 @@ void printRow( const char* name, const HeapSnapshot& use )
 constexpr int FIELD_COUNT = 10;
 
 // Regression budgets for one field. Reduce these when the memory use is improved.
-constexpr double MAX_ALLOCATIONS_PER_FIELD       = 8.0;
-constexpr double MAX_ALLOCATIONS_PER_CHILD_FIELD = 9.0;
-constexpr double MAX_BYTES_PER_FIELD             = 1500.0;
+constexpr double MAX_ALLOCATIONS_PER_FIELD = 4.0;
+constexpr double MAX_BYTES_PER_FIELD       = 450.0;
 
 //--------------------------------------------------------------------------------------------------
 /// Containers in MSVC debug builds do additional allocations to support iterator debugging
@@ -263,7 +262,7 @@ namespace
 /// Average use for one field, where the cost of an object without fields is subtracted
 //--------------------------------------------------------------------------------------------------
 template <typename ObjectType>
-void measureField( const char* name, const HeapSnapshot& emptyObject, double maxAllocations = MAX_ALLOCATIONS_PER_FIELD )
+void measureField( const char* name, const HeapSnapshot& emptyObject )
 {
     const auto object = measureObject<ObjectType>( 1000 );
     ASSERT_TRUE( object.has_value() );
@@ -278,7 +277,7 @@ void measureField( const char* name, const HeapSnapshot& emptyObject, double max
     EXPECT_LE( field.bytes, MAX_BYTES_PER_FIELD ) << name;
     if ( field.count )
     {
-        EXPECT_LE( *field.count, maxAllocations ) << name;
+        EXPECT_LE( *field.count, MAX_ALLOCATIONS_PER_FIELD ) << name;
     }
 }
 } // namespace
@@ -340,8 +339,8 @@ TEST( PdmMemoryTest, MemoryPerField )
     measureField<MemoryTestString>( "field QString", *empty );
     measureField<MemoryTestAppEnum>( "field AppEnum", *empty );
     measureField<MemoryTestVector>( "field std::vector<double>", *empty );
-    measureField<MemoryTestChild>( "field PdmChildField", *empty, MAX_ALLOCATIONS_PER_CHILD_FIELD );
-    measureField<MemoryTestChildArray>( "field PdmChildArrayField", *empty, MAX_ALLOCATIONS_PER_CHILD_FIELD );
+    measureField<MemoryTestChild>( "field PdmChildField", *empty );
+    measureField<MemoryTestChildArray>( "field PdmChildArrayField", *empty );
     measureField<MemoryTestPtr>( "field PdmPtrField", *empty );
 }
 

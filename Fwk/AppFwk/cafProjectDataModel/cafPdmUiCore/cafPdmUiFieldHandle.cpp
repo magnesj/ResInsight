@@ -9,6 +9,12 @@
 
 namespace caf
 {
+struct PdmUiFieldHandle::DynamicFieldData
+{
+    std::function<QList<PdmOptionItemInfo>()> m_valueOptionsGenerator;
+    QVariant                                  m_autoValue;
+};
+
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
@@ -86,7 +92,8 @@ void PdmUiFieldHandle::notifyFieldChanged( const QVariant& oldFieldValue, const 
             // Updating a containing editor can delete and recreate field editors, so iterate guarded copies and skip
             // editors that are destroyed or no longer connected. QPointer is used as a new editor may reuse the
             // address of a deleted one.
-            std::vector<QPointer<PdmUiEditorHandle>> editorsForThisField( m_editors.begin(), m_editors.end() );
+            const auto                               editors = connectedEditors();
+            std::vector<QPointer<PdmUiEditorHandle>> editorsForThisField( editors.begin(), editors.end() );
             for ( const auto& editorForThisField : editorsForThisField )
             {
                 if ( !editorForThisField || !hasEditor( editorForThisField ) ) continue;
@@ -150,9 +157,9 @@ void PdmUiFieldHandle::enableAndSetAutoValue( const QVariant& autoValue )
 //--------------------------------------------------------------------------------------------------
 void PdmUiFieldHandle::setAutoValue( const QVariant& autoValue, bool notifyFieldChanged )
 {
-    if ( m_autoValue == autoValue ) return;
+    if ( this->autoValue() == autoValue ) return;
 
-    m_autoValue = autoValue;
+    getOrCreateDynamicFieldData().m_autoValue = autoValue;
 
     applyAutoValueAndUpdateEditors( notifyFieldChanged );
 }
@@ -162,7 +169,7 @@ void PdmUiFieldHandle::setAutoValue( const QVariant& autoValue, bool notifyField
 //--------------------------------------------------------------------------------------------------
 QVariant PdmUiFieldHandle::autoValue() const
 {
-    return m_autoValue;
+    return m_dynamicFieldData ? m_dynamicFieldData->m_autoValue : QVariant();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -250,7 +257,27 @@ void PdmUiFieldHandle::setAttributes( const std::vector<std::pair<QString, QStri
 //--------------------------------------------------------------------------------------------------
 void PdmUiFieldHandle::setValueOptionsGenerator( const std::function<QList<PdmOptionItemInfo>()>& valueOptionsGenerator )
 {
-    m_valueOptionsGenerator = valueOptionsGenerator;
+    getOrCreateDynamicFieldData().m_valueOptionsGenerator = valueOptionsGenerator;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+QList<PdmOptionItemInfo> PdmUiFieldHandle::generatedValueOptions() const
+{
+    if ( !m_dynamicFieldData || !m_dynamicFieldData->m_valueOptionsGenerator ) return {};
+
+    return m_dynamicFieldData->m_valueOptionsGenerator();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+PdmUiFieldHandle::DynamicFieldData& PdmUiFieldHandle::getOrCreateDynamicFieldData()
+{
+    if ( !m_dynamicFieldData ) m_dynamicFieldData = std::make_unique<DynamicFieldData>();
+
+    return *m_dynamicFieldData;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -274,10 +301,10 @@ bool PdmUiFieldHandle::isQVariantDataEqual( const QVariant& oldUiBasedQVariant, 
 //--------------------------------------------------------------------------------------------------
 void PdmUiFieldHandle::applyAutoValueAndUpdateEditors( bool notifyFieldChanged )
 {
-    if ( m_useAutoValue && m_autoValue.isValid() )
-    {
-        setValueFromUiEditor( m_autoValue, notifyFieldChanged );
-    }
+    if ( !m_useAutoValue ) return;
+
+    const QVariant value = autoValue();
+    if ( value.isValid() ) setValueFromUiEditor( value, notifyFieldChanged );
 }
 
 //--------------------------------------------------------------------------------------------------

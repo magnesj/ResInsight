@@ -7,6 +7,8 @@
 #include "cafPdmChildArrayField.h"
 #include "cafPdmChildField.h"
 #include "cafPdmDataValueField.h"
+#include "cafPdmField.h"
+#include "cafPdmFieldCapability.h"
 #include "cafPdmObjectHandle.h"
 #include "cafPdmProxyValueField.h"
 #include "cafPdmPtrField.h"
@@ -1161,4 +1163,55 @@ TEST( BaseTest, CustomValidationCallback )
     // Both pass
     obj->m_rangedValue.setValue( 50 );
     EXPECT_TRUE( obj->m_rangedValue.isValid() );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The first capabilities are stored in the field, and the rest in dynamically allocated memory
+//--------------------------------------------------------------------------------------------------
+TEST( PdmFieldHandleTest, ManyCapabilities )
+{
+    class CountingCapability : public caf::PdmFieldCapability
+    {
+    public:
+        CountingCapability( int& deleteCount )
+            : m_deleteCount( deleteCount )
+        {
+        }
+        ~CountingCapability() override { m_deleteCount++; }
+
+    private:
+        int& m_deleteCount;
+    };
+    class LastCapability : public CountingCapability
+    {
+        using CountingCapability::CountingCapability;
+    };
+
+    int                ownedDeleteCount    = 0;
+    int                notOwnedDeleteCount = 0;
+    CountingCapability notOwned( notOwnedDeleteCount );
+    {
+        caf::PdmDataValueField<int> field;
+        EXPECT_TRUE( field.capabilities().empty() );
+        EXPECT_EQ( nullptr, field.capability<CountingCapability>() );
+
+        std::vector<caf::PdmFieldCapability*> expected;
+        expected.push_back( new CountingCapability( ownedDeleteCount ) );
+        expected.push_back( &notOwned );
+        expected.push_back( new CountingCapability( ownedDeleteCount ) );
+        expected.push_back( new CountingCapability( ownedDeleteCount ) );
+        auto* last = new LastCapability( ownedDeleteCount );
+        expected.push_back( last );
+
+        for ( auto* capability : expected )
+        {
+            field.addCapability( capability, capability != &notOwned );
+        }
+
+        EXPECT_EQ( expected, field.capabilities() );
+        EXPECT_EQ( expected.front(), field.capability<CountingCapability>() );
+        EXPECT_EQ( last, field.capability<LastCapability>() );
+    }
+    EXPECT_EQ( 4, ownedDeleteCount );
+    EXPECT_EQ( 0, notOwnedDeleteCount );
 }

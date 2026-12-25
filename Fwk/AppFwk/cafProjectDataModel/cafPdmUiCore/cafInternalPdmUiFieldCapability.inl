@@ -202,9 +202,9 @@ QList<PdmOptionItemInfo> PdmFieldUiCap<FieldType>::valueOptions() const
     }
 
     // Check if the field can provide value option
-    if ( m_optionEntryCache.empty() && m_valueOptionsGenerator )
+    if ( m_optionEntryCache.empty() )
     {
-        m_optionEntryCache = m_valueOptionsGenerator();
+        m_optionEntryCache = generatedValueOptions();
     }
 
     // If we got no options, use the options defined by the type. Normally only caf::AppEnum type

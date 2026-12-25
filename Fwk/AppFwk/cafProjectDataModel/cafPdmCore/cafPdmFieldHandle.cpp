@@ -2,6 +2,8 @@
 
 #include "cafPdmFieldCapability.h"
 
+#include <algorithm>
+
 namespace caf
 {
 
@@ -26,10 +28,43 @@ bool PdmFieldHandle::hasChildren() const
 //--------------------------------------------------------------------------------------------------
 PdmFieldHandle::~PdmFieldHandle()
 {
-    for ( size_t i = 0; i < m_capabilities.size(); ++i )
+    auto deleteIfOwned = [this]( PdmFieldCapability* capability )
     {
-        if ( m_capabilities[i].second ) delete m_capabilities[i].first;
+        if ( m_dynamicData && std::ranges::count( m_dynamicData->m_capabilitiesNotOwned, capability ) > 0 ) return;
+        delete capability;
+    };
+
+    std::ranges::for_each( m_capabilities, deleteIfOwned );
+    if ( m_dynamicData ) std::ranges::for_each( m_dynamicData->m_additionalCapabilities, deleteIfOwned );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+PdmFieldHandle::DynamicData& PdmFieldHandle::getOrCreateDynamicData()
+{
+    if ( !m_dynamicData ) m_dynamicData = std::make_unique<DynamicData>();
+
+    return *m_dynamicData;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void PdmFieldHandle::addCapability( PdmFieldCapability* capability, bool takeOwnership )
+{
+    if ( !takeOwnership ) getOrCreateDynamicData().m_capabilitiesNotOwned.push_back( capability );
+
+    for ( PdmFieldCapability*& entry : m_capabilities )
+    {
+        if ( !entry )
+        {
+            entry = capability;
+            return;
+        }
     }
+
+    getOrCreateDynamicData().m_additionalCapabilities.push_back( capability );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -93,9 +128,15 @@ std::vector<caf::PdmFieldCapability*> PdmFieldHandle::capabilities() const
 {
     std::vector<caf::PdmFieldCapability*> allCapabilities;
 
-    for ( const auto& cap : m_capabilities )
+    for ( PdmFieldCapability* capability : m_capabilities )
     {
-        allCapabilities.push_back( cap.first );
+        if ( capability ) allCapabilities.push_back( capability );
+    }
+
+    if ( m_dynamicData )
+    {
+        const auto& additional = m_dynamicData->m_additionalCapabilities;
+        allCapabilities.insert( allCapabilities.end(), additional.begin(), additional.end() );
     }
 
     return allCapabilities;
@@ -106,7 +147,7 @@ std::vector<caf::PdmFieldCapability*> PdmFieldHandle::capabilities() const
 //--------------------------------------------------------------------------------------------------
 void PdmFieldHandle::registerKeywordAlias( const QString& alias )
 {
-    m_keywordAliases.push_back( alias );
+    getOrCreateDynamicData().m_keywordAliases.push_back( alias );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -114,7 +155,9 @@ void PdmFieldHandle::registerKeywordAlias( const QString& alias )
 //--------------------------------------------------------------------------------------------------
 bool PdmFieldHandle::matchesKeywordAlias( const QString& keyword ) const
 {
-    for ( const QString& alias : m_keywordAliases )
+    if ( !m_dynamicData ) return false;
+
+    for ( const QString& alias : m_dynamicData->m_keywordAliases )
     {
         if ( alias == keyword ) return true;
     }
@@ -126,7 +169,7 @@ bool PdmFieldHandle::matchesKeywordAlias( const QString& keyword ) const
 //--------------------------------------------------------------------------------------------------
 std::vector<QString> PdmFieldHandle::keywordAliases() const
 {
-    return m_keywordAliases;
+    return m_dynamicData ? m_dynamicData->m_keywordAliases : std::vector<QString>();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -143,7 +186,7 @@ QString PdmFieldHandle::validate() const
 //--------------------------------------------------------------------------------------------------
 void PdmFieldHandle::setCustomValidationCallback( std::function<QString()> callback )
 {
-    m_customValidationCallback = std::move( callback );
+    getOrCreateDynamicData().m_customValidationCallback = std::move( callback );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -151,9 +194,9 @@ void PdmFieldHandle::setCustomValidationCallback( std::function<QString()> callb
 //--------------------------------------------------------------------------------------------------
 QString PdmFieldHandle::executeCustomValidation() const
 {
-    if ( m_customValidationCallback )
+    if ( m_dynamicData && m_dynamicData->m_customValidationCallback )
     {
-        return m_customValidationCallback();
+        return m_dynamicData->m_customValidationCallback();
     }
     return QString();
 }
