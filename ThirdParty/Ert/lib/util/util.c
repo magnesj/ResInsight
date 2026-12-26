@@ -2649,21 +2649,9 @@ bool util_fmt_bit8(const char *filename ) {
 
 
 double util_file_difftime(const char *file1 , const char *file2) {
-  stat_type b1, b2;
-  int f1,f2;
-  time_t t1,t2;
-
-  f1 = open(file1 , O_RDONLY);
-  util_fstat(f1, &b1);
-  t1 = b1.st_mtime;
-  close(f1);
-
-  f2 = open(file2 , O_RDONLY);
-  util_fstat(f2, &b2);
-  t2 = b2.st_mtime;
-  close(f2);
-
-  return difftime(t1 , t2);
+  /* A file which cannot be opened, e.g. while another process replaces it, gets the time -1.
+     MSVC difftime() does not accept negative times, so subtract directly. */
+  return (double) (util_file_mtime(file1) - util_file_mtime(file2));
 }
 
 

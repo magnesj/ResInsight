@@ -18,6 +18,13 @@
 //
 /////////////////////////////////////////////////////////////////////////////////
 
+#include "gtest/gtest.h"
+
+#include "ert/util/util.h"
+
+#include <QFile>
+#include <QTemporaryDir>
+
 /*
 #include "ert/ecl/ecl_file.h"
 #include "gtest/gtest.h"
@@ -206,3 +213,21 @@ TEST(RigReservoirTest, ReadFaultsRecursively)
 }
 
 #endif
+
+//--------------------------------------------------------------------------------------------------
+/// The restart index can be unavailable while another process replaces it. libecl then has to treat
+/// it as outdated, not abort.
+//--------------------------------------------------------------------------------------------------
+TEST( ErtUtilTest, FileThatCannotBeOpenedIsOlder )
+{
+    QTemporaryDir tempDir;
+    QString       existingFile = tempDir.filePath( "result.UNRST" );
+    QFile         file( existingFile );
+    ASSERT_TRUE( file.open( QIODevice::WriteOnly ) );
+    file.close();
+
+    const auto existing = existingFile.toLocal8Bit();
+    const auto missing  = tempDir.filePath( "result.RESINSIGHT_IDX" ).toLocal8Bit();
+
+    EXPECT_GT( util_file_difftime( existing.data(), missing.data() ), 0.0 );
+}

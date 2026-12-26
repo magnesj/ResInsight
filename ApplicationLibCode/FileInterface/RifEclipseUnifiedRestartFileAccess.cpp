@@ -35,7 +35,37 @@
 #include "cafUtils.h"
 
 #include <QFileInfo>
+#include <QUuid>
+
+#include <filesystem>
 // #include "cvfTrace.h"
+
+namespace
+{
+//--------------------------------------------------------------------------------------------------
+/// Other ResInsight instances can read the index file while it is being written, and libecl aborts
+/// on a partially written file. Write to a temporary file, and rename it to replace the index file.
+//--------------------------------------------------------------------------------------------------
+void writeIndexFile( const ecl_file_type* ecl_file, const QString& indexFileName )
+{
+    const QString tempFileName = indexFileName + "." + QUuid::createUuid().toString( QUuid::Id128 ) + ".tmp";
+    const auto    tempPath     = RiaStringEncodingTools::toNativeEncoded( tempFileName );
+
+    if ( !ecl_file_write_index( ecl_file, tempPath.data() ) )
+    {
+        RiaLogging::error( std::format( "Failed to exported index file to {} ", indexFileName ) );
+        return;
+    }
+
+    std::error_code errorCode;
+    std::filesystem::rename( tempPath.data(), RiaStringEncodingTools::toNativeEncoded( indexFileName ).data(), errorCode );
+    if ( errorCode )
+    {
+        // Windows cannot replace a file opened by another process, keep the existing index file
+        std::filesystem::remove( tempPath.data(), errorCode );
+    }
+}
+} // namespace
 
 //--------------------------------------------------------------------------------------------------
 /// Constructor
@@ -111,12 +141,7 @@ bool RifEclipseUnifiedRestartFileAccess::openFile()
                     QString   resultPath = fi.absolutePath();
                     if ( caf::Utils::isFolderWritable( resultPath ) )
                     {
-                        bool success = ecl_file_write_index( m_ecl_file, RiaStringEncodingTools::toNativeEncoded( indexFileName ).data() );
-
-                        if ( !success )
-                        {
-                            RiaLogging::error( std::format( "Failed to exported index file to {} ", indexFileName ) );
-                        }
+                        writeIndexFile( m_ecl_file, indexFileName );
                     }
                 }
             }
