@@ -147,6 +147,20 @@ ctest -R "roffcpp-tests" -C RelWithDebInfo
 ctest -R "regression-analysis-tests" -C RelWithDebInfo
 ```
 
+### Parallel gtest run
+
+`scripts/run_gtest_shards.py` runs `ResInsight-tests` as several processes using GoogleTest sharding. Additional
+arguments, like `--gtest_filter`, are passed on to every process.
+
+```bash
+python scripts/run_gtest_shards.py -j 8 build/ApplicationLibCode/UnitTests/ResInsight-tests
+```
+
+### Keeping tests fast
+
+A new test taking more than 1 s needs a reason. Find the slowest tests with `pytest --durations=25`, or in the timing
+printed by gtest. Tests can run in parallel, so write output to a temporary directory owned by the test.
+
 ## Performance Tests
 
 The performance tests are gtest tests named `DISABLED_Perf_<Name>` in `ResInsight-tests`. They are not part of a
@@ -187,4 +201,15 @@ pip install pytest
 cd GrpcInterface\Python\rips
 $env:RESINSIGHT_EXECUTABLE="..\..\..\..\build\RelWithDebInfo\ResInsight.exe"
 python -m pytest tests/test_polygons.py --console
+```
+
+### Run in parallel
+
+With `pytest-xdist`, each worker process launches its own ResInsight instance. Give a fixed number of workers, as
+`-n auto` launches one instance per core. Parallel runs cannot be combined with `--existing`.
+
+```bash
+pip install pytest-xdist
+cd GrpcInterface/Python/rips
+python -m pytest -n 8 --console
 ```

@@ -34,10 +34,12 @@ def test_launch_sequential(rips_instance, initialize_test):
     if resinsight_executable_from_env is None:
         print("RESINSIGHT_EXECUTABLE environment variable is not set")
         return
+    # Instances running at the same time must get their own port
     instance_list = []
-    for i in range(4):
-        rips_instance = rips.Instance.launch(console=True)
-        instance_list.append(rips_instance)
+    for i in range(2):
+        instance_list.append(rips.Instance.launch(console=True))
+
+    assert len({instance.location for instance in instance_list}) == len(instance_list)
 
     for instance in instance_list:
         print(instance)
@@ -52,7 +54,7 @@ def test_launch_parallell(rips_instance, initialize_test):
 
     process_list = []
 
-    instance_count = 10
+    instance_count = 3
     for i in range(instance_count):
         process = multiprocessing.Process(target=launch_resinsight)
         process_list.append(process)
@@ -63,3 +65,5 @@ def test_launch_parallell(rips_instance, initialize_test):
     # completing process
     for p in process_list:
         p.join()
+
+    assert [p.exitcode for p in process_list] == [0] * instance_count

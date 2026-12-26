@@ -37,6 +37,7 @@ dev = [
     # below 7 (ortools and friends).
     "grpcio-tools<1.82.0.dev0",
     "pytest",
+    "pytest-xdist",
     "mypy",
     "types-protobuf",
     "packaging>=22.0",

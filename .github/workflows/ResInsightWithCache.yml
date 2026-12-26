@@ -445,7 +445,7 @@ jobs:
           RESINSIGHT_EXECUTABLE: ${{ runner.workspace }}/ResInsight/cmakebuild/ResInsight${{ runner.os == 'Windows' && '.exe' || '' }}
         run: |
           cd GrpcInterface/Python/rips
-          ${{ steps.python-path.outputs.PYTHON_EXECUTABLE }} -m pytest --console --junitxml="${{ runner.temp }}/pytest-results/pytest-${{ matrix.config.os }}-${{ matrix.config.cc }}.xml"
+          ${{ steps.python-path.outputs.PYTHON_EXECUTABLE }} -m pytest --console -n 4 --durations=25 --junitxml="${{ runner.temp }}/pytest-results/pytest-${{ matrix.config.os }}-${{ matrix.config.cc }}.xml"
 
       - name: Upload pytest results
         if: always() && matrix.config.execute-pytests

@@ -41,6 +41,18 @@ def pytest_addoption(parser):
 
 def pytest_configure(config):
     global _rips_instance
+
+    # pytest-xdist sets "dist" for -n runs, and resets it to "no" in the workers
+    if getattr(config.option, "dist", "no") != "no":
+        if config.getoption("--existing"):
+            raise pytest.UsageError(
+                "--existing cannot be combined with -n, the workers would share one "
+                "instance and close each other's project"
+            )
+        # This is the controller process, which runs no tests. Each worker launches
+        # its own instance.
+        return
+
     console = False
     if config.getoption("--existing"):
         print("Looking for existing ResInsight")

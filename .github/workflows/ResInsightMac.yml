@@ -39,6 +39,8 @@ jobs:
             arch: arm64
             arch_label: "Apple Silicon (arm64)"
             deployment_target: "15.0"
+            # Matches the cores of the runner
+            pytest_workers: 3
           # Intel, built natively on GitHub's Intel macOS runner so
           # ResInsight also runs on x86_64 Macs (issue #1009).  The older
           # macos-13 Intel image was retired on 2025-12-04; macos-15-intel
@@ -55,6 +57,7 @@ jobs:
             arch: x64
             arch_label: "Intel (x86_64)"
             deployment_target: "13.3"
+            pytest_workers: 4
     env:
       BUILD_TYPE: Release
       VCPKG_BINARY_SOURCES: "clear;x-gha,readwrite"
@@ -240,6 +243,7 @@ jobs:
         run: |
           cd GrpcInterface/Python/rips
           ${{ steps.python-path.outputs.PYTHON_EXECUTABLE }} -m pytest --console \
+            -n ${{ matrix.pytest_workers }} --durations=25 \
             --junitxml="${{ runner.temp }}/pytest-results/pytest-macOS-${{ matrix.arch }}.xml" \
             --deselect rips/tests/test_completion_export.py::test_export_completion_files_unified
 
