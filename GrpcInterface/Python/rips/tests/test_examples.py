@@ -82,6 +82,8 @@ LAUNCHING_EXAMPLES = {
 SETUP_OVERRIDES: dict[str, str] = {
     "basic_operations/case_info_streaming_example.py": "brugge",
     "basic_operations/replace_case.py": "saved_project",
+    # Works for any case, and the smaller grid makes it much faster
+    "case_and_grid_operations/export_corner_point_grid.py": "brugge",
     "wells_and_fractures/well_event_schedule.py": "well_path",
 }
 
