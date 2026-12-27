@@ -291,7 +291,7 @@ TEST( RigGridNodeDeduplicationTest, HashSlotsAboveDuplicateBitDoNotMarkUniqueNod
         SCOPED_TRACE( duplicateBit );
 
         // Force table capacity to twice duplicateBit, including a case spanning multiple parallel blocks.
-        const uint32_t         uniqueCount = duplicateBit * 3 / 4 - 1;
+        const uint32_t          uniqueCount = duplicateBit * 3 / 4 - 1;
         std::vector<cvf::Vec3d> expectedNodes;
         for ( uint32_t i = 0; i < uniqueCount; ++i )
         {
