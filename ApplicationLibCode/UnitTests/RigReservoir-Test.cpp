@@ -30,6 +30,7 @@
 #include <array>
 #include <cmath>
 #include <limits>
+#include <numeric>
 #include <set>
 
 //--------------------------------------------------------------------------------------------------
@@ -278,6 +279,36 @@ TEST( RigGridNodeDeduplicationTest, NanNodesWithEqualBitsAreMerged )
     EXPECT_TRUE( std::isnan( nodes[0].x() ) );
     EXPECT_EQ( cvf::Vec3d( 1.0, 2.0, 3.0 ), nodes[1] );
     EXPECT_EQ( ( std::vector<uint32_t>{ 0, 1, 0, 0 } ), oldToNew );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+TEST( RigGridNodeDeduplicationTest, HashSlotsAboveDuplicateBitDoNotMarkUniqueNodes )
+{
+    for ( uint32_t duplicateBit : { 128u, 32768u } )
+    {
+        SCOPED_TRACE( duplicateBit );
+
+        // Force table capacity to twice duplicateBit, including a case spanning multiple parallel blocks.
+        const uint32_t         uniqueCount = duplicateBit * 3 / 4 - 1;
+        std::vector<cvf::Vec3d> expectedNodes;
+        for ( uint32_t i = 0; i < uniqueCount; ++i )
+        {
+            expectedNodes.emplace_back( i, 0.0, 0.0 );
+        }
+        auto nodes = expectedNodes;
+        nodes.push_back( nodes.front() );
+
+        std::vector<uint32_t> expectedMapping( nodes.size() );
+        std::iota( expectedMapping.begin(), expectedMapping.end(), 0u );
+        expectedMapping.back() = 0;
+
+        const auto oldToNew = RigGridNodeDeduplication::detail::removeDuplicateNodes( nodes, duplicateBit );
+
+        EXPECT_EQ( expectedNodes, nodes );
+        EXPECT_EQ( expectedMapping, oldToNew );
+    }
 }
 
 //--------------------------------------------------------------------------------------------------

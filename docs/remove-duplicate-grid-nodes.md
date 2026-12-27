@@ -19,7 +19,7 @@ flowchart TD
     G -- yes --> R0([return 0])
     G -- no --> T["Allocate hash table<br/>capacity = power of 2 ≥ 1.5 × n<br/>fill with emptySlot (parallel)"]
     T --> P1["<b>Pass 1 – insert (parallel)</b><br/>probe from nodeHash(node) & mask<br/>empty slot → CAS in own index<br/>equal node → atomic min of index<br/>oldToNew[i] = slot"]
-    P1 --> P2["<b>Pass 2 – resolve (parallel)</b><br/>first = table[slot]<br/>first == i → unique, count it for the block<br/>else oldToNew[i] = first | duplicateBit"]
+    P1 --> P2["<b>Pass 2 – resolve (parallel)</b><br/>first = table[slot]<br/>first == i → oldToNew[i] = first, count it for the block<br/>else oldToNew[i] = first | duplicateBit"]
     P2 --> F["Free table<br/>partial_sum of block counts → blockOffsets"]
     F --> D{removed > 0?}
     D -- no --> E
@@ -36,7 +36,7 @@ flowchart TD
 | **Fixed blocks of 16,384 nodes** | Each block is numbered from its own offset, so new indices don't depend on how OpenMP schedules the work. |
 | **Lock-free insertion** | Slots are claimed with `compare_exchange` through `std::atomic_ref`. A filled slot never changes coordinate; its index can only decrease, through an atomic min. After pass 1 each slot holds the **lowest** index for its coordinate, which is the first occurrence. |
 | **`oldToNew` reused for every stage** | It holds the slot (pass 1), then the first index with a duplicate bit (pass 2), then the new index (passes 3–4). No extra per-node arrays are needed. |
-| **Duplicate bit (bit 31)** | Separates "first index of my coordinate" from "my new index". This is why the node limit is 2³¹. |
+| **Duplicate bit (bit 31)** | Separates "first index of my coordinate" from "my new index". This is why the node limit is 2³¹. Hash slots can use bit 31, so pass 2 replaces every slot with a node index before marking duplicates. |
 | **Pass 4 has no races** | Duplicates only read entries of unique nodes, and those were finished in pass 3 and are never written in pass 4. |
 | **`nodeHash`** | A splitmix64 mix of the exact bit pattern, with −0.0 normalized to 0.0. About 2.4x faster than `std::hash<double>` here. |
 | **`isSameNode`** | Compares the same normalized bit patterns as `nodeHash`. It matches `operator==` except for NaN, so NaN nodes with equal bits are merged instead of each probing past all the earlier ones. |

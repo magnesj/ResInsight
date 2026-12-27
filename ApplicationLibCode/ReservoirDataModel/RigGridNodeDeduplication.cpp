@@ -87,12 +87,19 @@ uint64_t nodeHash( const cvf::Vec3d& p )
 //--------------------------------------------------------------------------------------------------
 std::vector<uint32_t> RigGridNodeDeduplication::removeDuplicateNodes( std::vector<cvf::Vec3d>& nodes )
 {
+    return detail::removeDuplicateNodes( nodes, uint32_t( 1 ) << 31 );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::vector<uint32_t> RigGridNodeDeduplication::detail::removeDuplicateNodes( std::vector<cvf::Vec3d>& nodes, uint32_t duplicateBit )
+{
     const size_t oldNodeCount = nodes.size();
 
     // 32-bit indices keep the temporary memory low, and the top bit marks duplicates in oldToNew
-    using IndexType                  = uint32_t;
-    constexpr IndexType duplicateBit = IndexType( 1 ) << 31;
-    constexpr IndexType emptySlot    = std::numeric_limits<IndexType>::max();
+    using IndexType               = uint32_t;
+    constexpr IndexType emptySlot = std::numeric_limits<IndexType>::max();
     if ( oldNodeCount == 0 || oldNodeCount >= duplicateBit ) return {};
 
     // Open addressing table of node indices, with a load factor of at most 2/3
@@ -167,6 +174,8 @@ std::vector<uint32_t> RigGridNodeDeduplication::removeDuplicateNodes( std::vecto
             const IndexType firstIndex = table[oldToNew[nodeIndex]];
             if ( firstIndex == nodeIndex )
             {
+                // Hash slots can use duplicateBit even though node indices cannot.
+                oldToNew[nodeIndex] = firstIndex;
                 blockOffsets[block + 1]++;
             }
             else

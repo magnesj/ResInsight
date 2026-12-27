@@ -31,4 +31,10 @@
 namespace RigGridNodeDeduplication
 {
 std::vector<uint32_t> removeDuplicateNodes( std::vector<cvf::Vec3d>& nodes );
+
+namespace detail
+{
+    // duplicateBit must be a power of two. A smaller bit lets tests exercise large-table boundaries with few nodes.
+    std::vector<uint32_t> removeDuplicateNodes( std::vector<cvf::Vec3d>& nodes, uint32_t duplicateBit );
+} // namespace detail
 } // namespace RigGridNodeDeduplication
