@@ -24,14 +24,7 @@
 #include <string>
 #include <vector>
 
-namespace Opm
-{
-namespace EclIO
-{
-    class EGrid;
-}
-} // namespace Opm
-
+class RifEclipseGrid;
 class RigMainGrid;
 class RigGridBase;
 class RigEclipseCaseData;
@@ -48,11 +41,11 @@ public:
     static bool importCylindricalCoordinates( const std::string& gridFilePath, RigEclipseCaseData* caseData );
 
     static std::map<int, std::pair<double, double>>
-        computeXyCenterForTopOfCells( Opm::EclIO::EGrid& opmMainGrid, Opm::EclIO::EGrid& opmGrid, RigGridBase* riGrid );
+        computeXyCenterForTopOfCells( RifEclipseGrid& opmMainGrid, RifEclipseGrid& opmGrid, RigGridBase* riGrid );
 
     static void lockToHostPillars( cvf::Vec3d&         riNode,
-                                   Opm::EclIO::EGrid&  opmMainGrid,
-                                   Opm::EclIO::EGrid&  opmGrid,
+                                   RifEclipseGrid&     opmMainGrid,
+                                   RifEclipseGrid&     opmGrid,
                                    std::array<int, 3>& ijkCell,
                                    int                 hostCellIndex,
                                    int                 opmCellIndex,
@@ -64,14 +57,11 @@ public:
     static cvf::Vec3d convertNodeToCartesian( const cvf::Vec3d& node );
 
 private:
-    static void
-        transferCylindricalCoords( Opm::EclIO::EGrid& opmMainGrid, Opm::EclIO::EGrid& opmGrid, RigMainGrid* riMainGrid, RigGridBase* riGrid );
+    static void transferCylindricalCoords( RifEclipseGrid& opmMainGrid, RifEclipseGrid& opmGrid, RigMainGrid* riMainGrid, RigGridBase* riGrid );
 
-    static void convertRadialGridToCartesianGrid( Opm::EclIO::EGrid& opmMainGrid,
-                                                  Opm::EclIO::EGrid& opmGrid,
-                                                  RigMainGrid*       riMainGrid,
-                                                  RigGridBase*       riGrid );
+    static void
+        convertRadialGridToCartesianGrid( RifEclipseGrid& opmMainGrid, RifEclipseGrid& opmGrid, RigMainGrid* riMainGrid, RigGridBase* riGrid );
 
     static std::vector<std::vector<cvf::Vec3d>>
-        computeSnapToCoordinates( Opm::EclIO::EGrid& opmMainGrid, Opm::EclIO::EGrid& opmGrid, int mainGridCellIndex, int lgrCellIndex );
+        computeSnapToCoordinates( RifEclipseGrid& opmMainGrid, RifEclipseGrid& opmGrid, int mainGridCellIndex, int lgrCellIndex );
 };

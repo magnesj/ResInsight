@@ -25,6 +25,7 @@
 
 #include "ExportCommands/RicExportLgrFeature.h"
 #include "RicCreateTemporaryLgrFeature.h"
+#include "RifEclipseGrid.h"
 
 #include "RigActiveCellInfo.h"
 #include "RigEclipseCaseData.h"
@@ -32,7 +33,7 @@
 
 #include "cafAssert.h"
 
-#include "opm/io/eclipse/EGrid.hpp"
+#include "opm/io/eclipse/EclFile.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -75,16 +76,16 @@ bool RifOpmRadialGridTools::importCylindricalCoordinates( const std::string& gri
 
         bool lgrIsCreated = false;
 
-        Opm::EclIO::EGrid opmMainGrid( gridFilePath );
+        RifEclipseGrid opmMainGrid( gridFilePath );
 
-        if ( opmMainGrid.is_radial() )
+        if ( opmMainGrid.isRadial() )
         {
             riMainGrid->setIsRadial( true );
             transferCylindricalCoords( opmMainGrid, opmMainGrid, riMainGrid, riMainGrid );
 
             auto minimumAngularCellCount = RiaPreferencesSystem::current()->minimumAngularCellCount();
 
-            if ( opmMainGrid.is_radial() && opmMainGrid.dimension().at( 1 ) < minimumAngularCellCount )
+            if ( opmMainGrid.isRadial() && opmMainGrid.dimension().at( 1 ) < minimumAngularCellCount )
             {
                 RiaLogging::info(
                     std::format( "Radial grid with less than 4 cells in J direction detected, creating refinement : {}", gridFilePath ) );
@@ -140,19 +141,19 @@ bool RifOpmRadialGridTools::tryConvertRadialGridToCartesianGrid( const std::stri
 
         if ( !isRadialGrid( gridFilePath ) ) return false;
 
-        Opm::EclIO::EGrid opmMainGrid( gridFilePath );
+        RifEclipseGrid opmMainGrid( gridFilePath );
 
-        if ( opmMainGrid.is_radial() )
+        if ( opmMainGrid.isRadial() )
         {
             convertRadialGridToCartesianGrid( opmMainGrid, opmMainGrid, riMainGrid, riMainGrid );
         }
 
-        auto lgrNames = opmMainGrid.list_of_lgrs();
+        auto lgrNames = opmMainGrid.lgrNames();
         for ( const auto& lgrName : lgrNames )
         {
-            Opm::EclIO::EGrid opmLgrGrid( gridFilePath, lgrName );
+            RifEclipseGrid opmLgrGrid = opmMainGrid.localGrid( lgrName );
 
-            if ( opmLgrGrid.is_radial() )
+            if ( opmLgrGrid.isRadial() )
             {
                 for ( size_t i = 0; i < riMainGrid->gridCount(); i++ )
                 {
@@ -202,12 +203,12 @@ bool RifOpmRadialGridTools::tryConvertRadialGridToCartesianGrid( const std::stri
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RifOpmRadialGridTools::transferCylindricalCoords( Opm::EclIO::EGrid& opmMainGrid,
-                                                       Opm::EclIO::EGrid& opmGrid,
-                                                       RigMainGrid*       riMainGrid,
-                                                       RigGridBase*       riGrid )
+void RifOpmRadialGridTools::transferCylindricalCoords( RifEclipseGrid& opmMainGrid,
+                                                       RifEclipseGrid& opmGrid,
+                                                       RigMainGrid*    riMainGrid,
+                                                       RigGridBase*    riGrid )
 {
-    size_t cellCount = opmGrid.totalNumberOfCells();
+    size_t cellCount = opmGrid.cellCount();
     if ( cellCount != riGrid->cellCount() ) return;
 
     // Read out the corner coordinates from the EGRID file using cylindrical coordinates.
@@ -217,8 +218,7 @@ void RifOpmRadialGridTools::transferCylindricalCoords( Opm::EclIO::EGrid& opmMai
     std::array<double, 8> opmY{};
     std::array<double, 8> opmZ{};
 
-    const auto  hostCellGlobalIndices = opmGrid.hostCellsGlobalIndex();
-    const auto& cornerIndexMapping    = cvf::StructGridInterface::reservoirSimulatorCornerIndexMapping();
+    const auto& cornerIndexMapping = cvf::StructGridInterface::reservoirSimulatorCornerIndexMapping();
 
     bool convertCylindricalCoords = false;
 
@@ -226,8 +226,8 @@ void RifOpmRadialGridTools::transferCylindricalCoords( Opm::EclIO::EGrid& opmMai
 
     for ( int opmCellIndex = 0; opmCellIndex < static_cast<int>( cellCount ); opmCellIndex++ )
     {
-        auto ijkCell = opmGrid.ijk_from_global_index( opmCellIndex );
-        opmGrid.getCellCorners( ijkCell, opmX, opmY, opmZ, convertCylindricalCoords );
+        auto ijkCell = opmGrid.ijkFromGlobalIndex( opmCellIndex );
+        opmGrid.cellCorners( ijkCell, opmX, opmY, opmZ, convertCylindricalCoords );
 
         // Each cell has 8 nodes, use reservoir cell index and multiply to find first node index for cell
         auto riNodeStartIndex = riGrid->reservoirCellIndex( opmCellIndex ) * 8;
@@ -247,12 +247,12 @@ void RifOpmRadialGridTools::transferCylindricalCoords( Opm::EclIO::EGrid& opmMai
 // 2. Find the closest point on the pillars of the host cell
 // 3. Find the closest point on this pillar, and use this point as the adjusted coordinate for the node
 //--------------------------------------------------------------------------------------------------
-void RifOpmRadialGridTools::convertRadialGridToCartesianGrid( Opm::EclIO::EGrid& opmMainGrid,
-                                                              Opm::EclIO::EGrid& opmGrid,
-                                                              RigMainGrid*       riMainGrid,
-                                                              RigGridBase*       riGrid )
+void RifOpmRadialGridTools::convertRadialGridToCartesianGrid( RifEclipseGrid& opmMainGrid,
+                                                              RifEclipseGrid& opmGrid,
+                                                              RigMainGrid*    riMainGrid,
+                                                              RigGridBase*    riGrid )
 {
-    size_t cellCount = opmGrid.totalNumberOfCells();
+    size_t cellCount = opmGrid.cellCount();
     if ( cellCount != riGrid->cellCount() ) return;
 
     // Read out the corner coordinates from the EGRID file using radial coordinates.
@@ -265,18 +265,18 @@ void RifOpmRadialGridTools::convertRadialGridToCartesianGrid( Opm::EclIO::EGrid&
     std::array<double, 8> opmY{};
     std::array<double, 8> opmZ{};
 
-    const auto  hostCellGlobalIndices = opmGrid.hostCellsGlobalIndex();
+    const auto& hostCellGlobalIndices = opmGrid.hostCellIndices();
     const auto& cornerIndexMapping    = cvf::StructGridInterface::reservoirSimulatorCornerIndexMapping();
     const auto  gridDimension         = opmGrid.dimension();
     const auto  riNodes               = riMainGrid->modifiableNodes();
 
     for ( int opmCellIndex = 0; opmCellIndex < static_cast<int>( cellCount ); opmCellIndex++ )
     {
-        opmGrid.getCellCorners( opmCellIndex, opmX, opmY, opmZ );
+        opmGrid.cellCorners( opmCellIndex, opmX, opmY, opmZ );
 
         // Each cell has 8 nodes, use reservoir cell index and multiply to find first node index for cell
         auto riNodeStartIndex = riGrid->reservoirCellIndex( opmCellIndex ) * 8;
-        auto ijkCell          = opmGrid.ijk_from_global_index( opmCellIndex );
+        auto ijkCell          = opmGrid.ijkFromGlobalIndex( opmCellIndex );
 
         double xCenterCoordOpm = 0.0;
         double yCenterCoordOpm = 0.0;
@@ -312,8 +312,8 @@ void RifOpmRadialGridTools::convertRadialGridToCartesianGrid( Opm::EclIO::EGrid&
 //
 //--------------------------------------------------------------------------------------------------
 void RifOpmRadialGridTools::lockToHostPillars( cvf::Vec3d&         riNode,
-                                               Opm::EclIO::EGrid&  opmMainGrid,
-                                               Opm::EclIO::EGrid&  opmGrid,
+                                               RifEclipseGrid&     opmMainGrid,
+                                               RifEclipseGrid&     opmGrid,
                                                std::array<int, 3>& ijkCell,
                                                int                 hostCellIndex,
                                                int                 opmCellIndex,
@@ -325,7 +325,7 @@ void RifOpmRadialGridTools::lockToHostPillars( cvf::Vec3d&         riNode,
     std::array<double, 8> cellTheta{};
     std::array<double, 8> cellZ{};
     bool                  convertToRadialCoords = false;
-    opmGrid.getCellCorners( ijkCell, cellRadius, cellTheta, cellZ, convertToRadialCoords );
+    opmGrid.cellCorners( ijkCell, cellRadius, cellTheta, cellZ, convertToRadialCoords );
 
     double maxRadius = *std::max_element( cellRadius.begin(), cellRadius.end() );
 
@@ -338,7 +338,7 @@ void RifOpmRadialGridTools::lockToHostPillars( cvf::Vec3d&         riNode,
         std::array<double, 8> opmY{};
         std::array<double, 8> opmZ{};
 
-        opmGrid.getCellCorners( opmCellIndex, opmX, opmY, opmZ );
+        opmGrid.cellCorners( opmCellIndex, opmX, opmY, opmZ );
 
         double closestPillarDistance = std::numeric_limits<double>::max();
         int    closestPillarIndex    = -1;
@@ -436,11 +436,11 @@ cvf::Vec3d RifOpmRadialGridTools::convertNodeToCartesian( const cvf::Vec3d& node
 ///
 //--------------------------------------------------------------------------------------------------
 std::map<int, std::pair<double, double>>
-    RifOpmRadialGridTools::computeXyCenterForTopOfCells( Opm::EclIO::EGrid& opmMainGrid, Opm::EclIO::EGrid& opmGrid, RigGridBase* riGrid )
+    RifOpmRadialGridTools::computeXyCenterForTopOfCells( RifEclipseGrid& opmMainGrid, RifEclipseGrid& opmGrid, RigGridBase* riGrid )
 {
     if ( !riGrid || riGrid->isMainGrid() ) return {};
 
-    size_t cellCount = opmGrid.totalNumberOfCells();
+    size_t cellCount = opmGrid.cellCount();
     if ( cellCount != riGrid->cellCount() ) return {};
 
     // Read out the corner coordinates from the EGRID file using radial coordinates.
@@ -455,14 +455,14 @@ std::map<int, std::pair<double, double>>
 
         std::map<int, std::vector<std::pair<double, double>>> xyCenterPerLayer;
 
-        auto hostCellGlobalIndices = opmGrid.hostCellsGlobalIndex();
+        const auto& hostCellGlobalIndices = opmGrid.hostCellIndices();
 
         for ( size_t cIdx = 0; cIdx < cellCount; cIdx++ )
         {
             auto mainGridCellIndex = hostCellGlobalIndices[cIdx];
-            opmMainGrid.getCellCorners( mainGridCellIndex, opmX, opmY, opmZ );
+            opmMainGrid.cellCorners( mainGridCellIndex, opmX, opmY, opmZ );
 
-            auto ijkLocalGrid = opmGrid.ijk_from_global_index( static_cast<int>( cIdx ) );
+            auto ijkLocalGrid = opmGrid.ijkFromGlobalIndex( static_cast<int>( cIdx ) );
             auto layer        = ijkLocalGrid[2];
 
             // Four corners for top
@@ -494,21 +494,19 @@ std::map<int, std::pair<double, double>>
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::vector<std::vector<cvf::Vec3d>> RifOpmRadialGridTools::computeSnapToCoordinates( Opm::EclIO::EGrid& opmMainGrid,
-                                                                                      Opm::EclIO::EGrid& opmGrid,
-                                                                                      int                mainGridCellIndex,
-                                                                                      int                lgrCellIndex )
+std::vector<std::vector<cvf::Vec3d>>
+    RifOpmRadialGridTools::computeSnapToCoordinates( RifEclipseGrid& opmMainGrid, RifEclipseGrid& opmGrid, int mainGridCellIndex, int lgrCellIndex )
 {
-    auto hostCellIndices = opmGrid.hostCellsGlobalIndex();
-    auto lgrIjk          = opmGrid.ijk_from_global_index( lgrCellIndex );
+    const auto& hostCellIndices = opmGrid.hostCellIndices();
+    auto        lgrIjk          = opmGrid.ijkFromGlobalIndex( lgrCellIndex );
 
     std::vector<double> zDistanceAlongPillar;
 
-    for ( int gridCellIndex = 0; gridCellIndex < opmGrid.totalNumberOfCells(); gridCellIndex++ )
+    for ( int gridCellIndex = 0; gridCellIndex < opmGrid.cellCount(); gridCellIndex++ )
     {
         if ( hostCellIndices[gridCellIndex] == mainGridCellIndex )
         {
-            auto ijk = opmGrid.ijk_from_global_index( gridCellIndex );
+            auto ijk = opmGrid.ijkFromGlobalIndex( gridCellIndex );
 
             // Find all LGR cells for the same IJ column
             if ( ijk[0] == lgrIjk[0] && ijk[1] == lgrIjk[1] )
@@ -517,7 +515,7 @@ std::vector<std::vector<cvf::Vec3d>> RifOpmRadialGridTools::computeSnapToCoordin
                 std::array<double, 8> cellY{};
                 std::array<double, 8> cellZ{};
 
-                opmGrid.getCellCorners( gridCellIndex, cellX, cellY, cellZ );
+                opmGrid.cellCorners( gridCellIndex, cellX, cellY, cellZ );
 
                 // Get top and bottom of one pillar
                 zDistanceAlongPillar.push_back( cellZ[0] );
@@ -556,7 +554,7 @@ std::vector<std::vector<cvf::Vec3d>> RifOpmRadialGridTools::computeSnapToCoordin
     std::array<double, 8>                hostCellY{};
     std::array<double, 8>                hostCellZ{};
 
-    opmMainGrid.getCellCorners( mainGridCellIndex, hostCellX, hostCellY, hostCellZ );
+    opmMainGrid.cellCorners( mainGridCellIndex, hostCellX, hostCellY, hostCellZ );
 
     for ( int pillarIndex = 0; pillarIndex < 4; pillarIndex++ )
     {
