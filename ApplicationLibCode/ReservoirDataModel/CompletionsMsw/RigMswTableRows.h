@@ -30,7 +30,7 @@
 // If a parameter has a default defined, std::optional is used
 // 
 // Example file path:
-// custom-opm-common/generated-opm-common/include/opm/input/eclipse/Parser/ParserKeywords/W.hpp
+// <build>/ThirdParty/custom-opm-common/generated/opm/input/eclipse/Parser/ParserKeywords/W.hpp
 
 //==================================================================================================
 /// Header structure for WELSEGS table (well-level information)

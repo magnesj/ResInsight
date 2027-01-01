@@ -35,8 +35,8 @@ public:
 protected:
     bool importGrid( RigMainGrid* mainGrid, RigEclipseCaseData* caseData ) override;
 
-    void transferActiveGeometry( Opm::EclIO::EGrid&  opmMainGrid,
-                                 Opm::EclIO::EGrid&  opmGrid,
+    void transferActiveGeometry( RifEgridReader&     opmMainGrid,
+                                 RifEgridReader&     opmGrid,
                                  RigActiveCellGrid*  activeGrid,
                                  RigGridBase*        localGrid,
                                  RigEclipseCaseData* eclipseCaseData );

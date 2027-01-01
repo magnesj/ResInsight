@@ -1,0 +1,82 @@
+name: Build with upstream opm-common
+
+# Replays the ResInsight patches on top of OPM/opm-common master, then builds and
+# runs the tests. A failure means an update of the submodule needs work. See
+# ThirdParty/custom-opm-common/update-procedure.md
+
+on:
+  schedule:
+    - cron: '0 3 * * 1' # Runs every Monday at 03:00
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    env:
+      CC: gcc-14
+      CXX: g++-14
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Move ResInsight patches to upstream opm-common master
+        working-directory: ThirdParty/custom-opm-common/opm-common
+        run: |
+          base=$(tr -d '\r\n' < ../upstream-base.txt)
+          patched=$(git rev-parse HEAD)
+          git fetch --unshallow origin "$patched"
+          git fetch https://github.com/OPM/opm-common "refs/tags/$base:refs/tags/$base"
+          git fetch https://github.com/OPM/opm-common master
+          git checkout --detach FETCH_HEAD
+          git log -1 --oneline
+          git -c user.name=ci -c user.email=ci@localhost cherry-pick --empty=drop "$base..$patched"
+
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update --option="APT::Acquire::Retries=3"
+          sudo apt-get install --option="APT::Acquire::Retries=3" gcc-14 g++-14 ninja-build libxkbcommon-x11-0 libgl1-mesa-dev mesa-common-dev libglfw3-dev libglu1-mesa-dev
+
+      - name: Install Qt
+        uses: CeetronSolutions/install-qt-action@bump-node24
+        with:
+          version: 6.7.0
+          dir: "${{ github.workspace }}/Qt/"
+          cache: true
+          setup-python: false
+          modules: "qtnetworkauth"
+
+      - name: vcpkg bootstrap
+        run: ThirdParty/vcpkg/bootstrap-vcpkg.sh
+
+      # Reuses the binary cache saved by the ResInsightWithCache workflow
+      - name: Restore vcpkg cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ github.workspace }}/.vcpkg-cache
+          key: vcpkg-${{ runner.os }}-g++-14-
+          restore-keys: vcpkg-${{ runner.os }}-g++-14-
+
+      - name: Configure
+        env:
+          VCPKG_BINARY_SOURCES: "clear;files,${{ github.workspace }}/.vcpkg-cache,readwrite"
+        run: >
+          cmake -S . -B cmakebuild
+          -DVCPKG_TARGET_TRIPLET=x64-linux-release
+          -DVCPKG_HOST_TRIPLET=x64-linux-release
+          -DCMAKE_BUILD_TYPE=Release
+          -DRESINSIGHT_INCLUDE_APPLICATION_UNIT_TESTS=true
+          -DRESINSIGHT_ENABLE_GRPC=false
+          -DRESINSIGHT_ENABLE_HDF5=false
+          -DCMAKE_TOOLCHAIN_FILE=ThirdParty/vcpkg/scripts/buildsystems/vcpkg.cmake
+          -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+          -G Ninja
+
+      - name: Build
+        run: cmake --build cmakebuild --target ResInsight-tests opm-parser-tests
+
+      - name: Run tests
+        run: |
+          cmakebuild/opm-parser-tests
+          cmakebuild/ApplicationLibCode/UnitTests/ResInsight-tests

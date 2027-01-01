@@ -32,6 +32,7 @@
 #include "RifEclipseReportKeywords.h"
 #include "RifEclipseUnifiedRestartFileAccess.h"
 #include "RifEdfmTools.h"
+#include "RifEgridReader.h"
 #include "RifOpmRadialGridTools.h"
 #include "RifReaderEclipseWell.h"
 
@@ -47,7 +48,6 @@
 
 #include "cafProgressInfo.h"
 
-#include "opm/io/eclipse/EGrid.hpp"
 #include "opm/io/eclipse/EInit.hpp"
 #include "opm/io/eclipse/ERst.hpp"
 #include "opm/output/eclipse/VectorItems/intehead.hpp"
@@ -85,13 +85,13 @@ RifReaderOpmCommon::GridDimensions RifReaderOpmCommon::readGridDimensions( const
 
     try
     {
-        Opm::EclIO::EGrid opmGrid( gridFileName.toStdString() );
+        RifEgridReader opmGrid( gridFileName.toStdString() );
 
         const auto& dims       = opmGrid.dimension();
         result.i               = dims[0];
         result.j               = dims[1];
         result.k               = dims[2];
-        result.activeCellCount = opmGrid.activeCells();
+        result.activeCellCount = opmGrid.matrixActiveCellCount();
     }
     catch ( std::exception& e )
     {
@@ -212,54 +212,54 @@ bool RifReaderOpmCommon::importGrid( RigMainGrid* mainGrid, RigEclipseCaseData* 
 {
     caf::ProgressInfo progInfo( 5, "Importing Eclipse Grid" );
 
-    Opm::EclIO::EGrid opmGrid( m_gridFileName );
+    RifEgridReader opmGrid( m_gridFileName );
 
-    m_radialGridDetected = opmGrid.is_radial();
+    m_radialGridDetected = opmGrid.isRadial();
 
     const auto& dims = opmGrid.dimension();
     mainGrid->setCellCounts( cvf::Vec3st( dims[0], dims[1], dims[2] ) );
     mainGrid->setGridName( "Main grid" );
-    mainGrid->setDualPorosity( opmGrid.porosity_mode() > 0 );
+    mainGrid->setDualPorosity( opmGrid.porosityMode() > 0 );
 
     // assign grid unit, if found (1 = Metric, 2 = Field, 3 = Lab)
     // Note: Accepts "m" or "M" as abbreviation for "METRES" (METRIC units)
-    auto gridUnitStr = RiaStdStringTools::toUpper( opmGrid.grid_unit() );
+    auto gridUnitStr = RiaStdStringTools::toUpper( opmGrid.gridUnit() );
     if ( gridUnitStr.starts_with( 'M' ) )
     {
         m_gridUnit = 1;
-        RiaLogging::debug( std::format( "Grid unit from EGRID file: '{}' (interpreted as METRIC)", opmGrid.grid_unit() ) );
+        RiaLogging::debug( std::format( "Grid unit from EGRID file: '{}' (interpreted as METRIC)", opmGrid.gridUnit() ) );
     }
     else if ( gridUnitStr.starts_with( 'F' ) )
     {
         m_gridUnit = 2;
-        RiaLogging::debug( std::format( "Grid unit from EGRID file: '{}' (interpreted as FIELD)", opmGrid.grid_unit() ) );
+        RiaLogging::debug( std::format( "Grid unit from EGRID file: '{}' (interpreted as FIELD)", opmGrid.gridUnit() ) );
     }
     else if ( gridUnitStr.starts_with( 'C' ) )
     {
         m_gridUnit = 3;
-        RiaLogging::debug( std::format( "Grid unit from EGRID file: '{}' (interpreted as LAB)", opmGrid.grid_unit() ) );
+        RiaLogging::debug( std::format( "Grid unit from EGRID file: '{}' (interpreted as LAB)", opmGrid.gridUnit() ) );
     }
     else if ( !gridUnitStr.empty() )
     {
-        RiaLogging::warning( std::format( "Unknown grid unit from EGRID file: '{}'", opmGrid.grid_unit() ) );
+        RiaLogging::warning( std::format( "Unknown grid unit from EGRID file: '{}'", opmGrid.gridUnit() ) );
     }
 
-    auto totalCellCount           = opmGrid.totalNumberOfCells();
-    auto globalMatrixActiveSize   = opmGrid.activeCells();
-    auto globalFractureActiveSize = opmGrid.activeFracCells();
+    auto totalCellCount           = opmGrid.cellCount();
+    auto globalMatrixActiveSize   = opmGrid.matrixActiveCellCount();
+    auto globalFractureActiveSize = opmGrid.fractureActiveCellCount();
 
-    const auto& lgr_names = opmGrid.list_of_lgrs();
+    const auto& lgr_names = opmGrid.lgrNames();
     m_gridNames.clear();
     m_gridNames.push_back( "global" );
     m_gridNames.insert( m_gridNames.end(), lgr_names.begin(), lgr_names.end() );
-    const auto& lgr_parent_names = opmGrid.list_of_lgr_parents();
+    const auto& lgr_parent_names = opmGrid.lgrParentNames();
     const int   numLGRs          = (int)lgr_names.size();
 
-    std::vector<Opm::EclIO::EGrid> lgrGrids;
+    std::vector<RifEgridReader> lgrGrids;
 
     for ( int lgrIdx = 0; lgrIdx < numLGRs; lgrIdx++ )
     {
-        lgrGrids.emplace_back( Opm::EclIO::EGrid( m_gridFileName, lgr_names[lgrIdx] ) );
+        lgrGrids.emplace_back( opmGrid.localGrid( lgr_names[lgrIdx] ) );
         RigLocalGrid* localGrid = new RigLocalGrid( mainGrid );
 
         const auto& lgrDims = lgrGrids[lgrIdx].dimension();
@@ -269,7 +269,7 @@ bool RifReaderOpmCommon::importGrid( RigMainGrid* mainGrid, RigEclipseCaseData* 
         localGrid->setIndexToStartOfCells( totalCellCount );
         mainGrid->addLocalGrid( localGrid );
 
-        totalCellCount += lgrGrids[lgrIdx].totalNumberOfCells();
+        totalCellCount += lgrGrids[lgrIdx].cellCount();
     }
 
     // active cell information
@@ -286,36 +286,36 @@ bool RifReaderOpmCommon::importGrid( RigMainGrid* mainGrid, RigEclipseCaseData* 
 
         for ( int lgrIdx = 0; lgrIdx < numLGRs; lgrIdx++ )
         {
-            globalMatrixActiveSize += lgrGrids[lgrIdx].activeCells();
-            globalFractureActiveSize += lgrGrids[lgrIdx].activeFracCells();
+            globalMatrixActiveSize += lgrGrids[lgrIdx].matrixActiveCellCount();
+            globalFractureActiveSize += lgrGrids[lgrIdx].fractureActiveCellCount();
         }
 
         // Intersect defines the active cells of dual porosity models by PORV in the INIT file, while the ACTNUM in the grid file has all
         // cells active. The INIT NACTIVE is not comparable with the grid active cell counts for dual porosity, so always use PORV, like
         // resdata. For other models, only use PORV when init file and grid file disagrees with number of active cells.
-        if ( opmGrid.porosity_mode() > 0 || !verifyActiveCellInfo( globalMatrixActiveSize, globalFractureActiveSize ) )
+        if ( opmGrid.porosityMode() > 0 || !verifyActiveCellInfo( globalMatrixActiveSize, globalFractureActiveSize ) )
         {
             updateActiveCellInfo( eclipseCaseData, opmGrid, lgrGrids, mainGrid );
         }
 
-        globalMatrixActiveSize   = opmGrid.activeCells();
-        globalFractureActiveSize = opmGrid.activeFracCells();
+        globalMatrixActiveSize   = opmGrid.matrixActiveCellCount();
+        globalFractureActiveSize = opmGrid.fractureActiveCellCount();
 
         activeCellInfo->setGridActiveCellCounts( 0, globalMatrixActiveSize );
         fractureActiveCellInfo->setGridActiveCellCounts( 0, globalFractureActiveSize );
 
         transferActiveCells( opmGrid, 0, eclipseCaseData, 0, 0 );
-        size_t cellCount = opmGrid.totalNumberOfCells();
+        size_t cellCount = opmGrid.cellCount();
 
         for ( int lgrIdx = 0; lgrIdx < numLGRs; lgrIdx++ )
         {
             auto& lgrGrid = lgrGrids[lgrIdx];
             transferActiveCells( lgrGrid, cellCount, eclipseCaseData, globalMatrixActiveSize, globalFractureActiveSize );
-            cellCount += lgrGrid.totalNumberOfCells();
-            globalMatrixActiveSize += lgrGrid.activeCells();
-            globalFractureActiveSize += lgrGrid.activeFracCells();
-            activeCellInfo->setGridActiveCellCounts( lgrIdx + 1, lgrGrid.activeCells() );
-            fractureActiveCellInfo->setGridActiveCellCounts( lgrIdx + 1, lgrGrid.activeFracCells() );
+            cellCount += lgrGrid.cellCount();
+            globalMatrixActiveSize += lgrGrid.matrixActiveCellCount();
+            globalFractureActiveSize += lgrGrid.fractureActiveCellCount();
+            activeCellInfo->setGridActiveCellCounts( lgrIdx + 1, lgrGrid.matrixActiveCellCount() );
+            fractureActiveCellInfo->setGridActiveCellCounts( lgrIdx + 1, lgrGrid.fractureActiveCellCount() );
         }
 
         activeCellInfo->computeDerivedData();
@@ -360,8 +360,8 @@ bool RifReaderOpmCommon::importGrid( RigMainGrid* mainGrid, RigEclipseCaseData* 
 //--------------------------------------------------------------------------------------------------
 double RifReaderOpmCommon::mapAxesScaleFactor( const std::string& mapUnits, int gridUnit )
 {
-    // opm-common scales MAPAXES to meter based on the MAPUNITS keyword, see EGrid.cpp. The string comparisons must
-    // mirror opm-common exactly, as the intention is to detect what opm-common did and not what the file says.
+    // RifEgridReader scales MAPAXES to meter based on the MAPUNITS keyword. The string comparisons must mirror
+    // RifEgridReader exactly, as the intention is to detect what was done and not what the file says.
     double mapUnitInMeter = 0.0;
     if ( mapUnits == "METRES" )
         mapUnitInMeter = 1.0;
@@ -370,7 +370,7 @@ double RifReaderOpmCommon::mapAxesScaleFactor( const std::string& mapUnits, int 
     else if ( mapUnits == "CM" )
         mapUnitInMeter = 0.01;
 
-    // MAPUNITS is missing or not recognized by opm-common, the map axes are left unscaled
+    // MAPUNITS is missing or not recognized, the map axes are left unscaled
     if ( mapUnitInMeter == 0.0 ) return 1.0;
 
     // 1 = Metric, 2 = Field, 3 = Lab
@@ -382,7 +382,7 @@ double RifReaderOpmCommon::mapAxesScaleFactor( const std::string& mapUnits, int 
     else if ( gridUnit == 3 )
         gridUnitInMeter = 0.01;
 
-    // Unknown grid unit, undo the scaling applied by opm-common
+    // Unknown grid unit, undo the scaling to meter
     if ( gridUnitInMeter == 0.0 ) return 1.0 / mapUnitInMeter;
 
     // Convert from meter to grid unit
@@ -392,15 +392,14 @@ double RifReaderOpmCommon::mapAxesScaleFactor( const std::string& mapUnits, int 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RifReaderOpmCommon::applyMapAxes( const Opm::EclIO::EGrid& opmGrid, RigMainGrid* mainGrid )
+void RifReaderOpmCommon::applyMapAxes( const RifEgridReader& opmGrid, RigMainGrid* mainGrid )
 {
-    // get_mapaxes() returns a fixed size array that is only assigned when the MAPAXES keyword is present
-    if ( !opmGrid.with_mapaxes() ) return;
+    if ( !opmGrid.mapAxes() ) return;
 
     // The cell corner coordinates are in grid units, scale the map axes to match before they are used as a translation
-    const double scaleFactor = mapAxesScaleFactor( opmGrid.get_mapunits(), m_gridUnit );
+    const double scaleFactor = mapAxesScaleFactor( opmGrid.mapUnits(), m_gridUnit );
 
-    const auto&           opmMapAxes = opmGrid.get_mapaxes();
+    const auto&           opmMapAxes = *opmGrid.mapAxes();
     std::array<double, 6> mapAxes;
     for ( size_t i = 0; i < opmMapAxes.size(); ++i )
     {
@@ -430,30 +429,27 @@ void RifReaderOpmCommon::applyMapAxes( const Opm::EclIO::EGrid& opmGrid, RigMain
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RifReaderOpmCommon::transferStaticNNCData( Opm::EclIO::EGrid& opmMainGrid, std::vector<Opm::EclIO::EGrid>& lgrGrids, RigMainGrid* mainGrid )
+void RifReaderOpmCommon::transferStaticNNCData( const RifEgridReader&              opmMainGrid,
+                                                const std::vector<RifEgridReader>& lgrGrids,
+                                                RigMainGrid*                       mainGrid )
 {
-    // EGrid::load_nnc_data() throws if the matrix and fracture active cell counts differ from the INIT file, e.g. for dual porosity
-    // models where the active cells are defined by PORV. Skip static NNCs instead of failing to open the model.
+    // nncConnections() throws if the active cell counts differ from the INIT file, e.g. for dual porosity models where the active
+    // cells are defined by PORV. Skip static NNCs instead of failing to open the model.
+    std::vector<RifEgridReader::Connection> connections;
     try
     {
-        opmMainGrid.load_nnc_data();
-        for ( auto& lgr : lgrGrids )
+        connections = opmMainGrid.nncConnections( 0 );
+
+        for ( int i = 0; i < (int)lgrGrids.size(); i++ )
         {
-            lgr.load_nnc_data();
+            auto conn = lgrGrids[i].nncConnections( i + 1 );
+            connections.insert( connections.end(), conn.begin(), conn.end() );
         }
     }
     catch ( const std::exception& e )
     {
         RiaLogging::warning( std::format( "Unable to read NNC data, static NNCs are ignored: {}", e.what() ) );
         return;
-    }
-
-    auto connections = opmMainGrid.nnc_connections( 0 );
-
-    for ( int i = 0; i < (int)lgrGrids.size(); i++ )
-    {
-        auto conn = lgrGrids[i].nnc_connections( i + 1 );
-        connections.insert( connections.end(), conn.begin(), conn.end() );
     }
 
     if ( !connections.empty() )
@@ -464,14 +460,15 @@ void RifReaderOpmCommon::transferStaticNNCData( Opm::EclIO::EGrid& opmMainGrid, 
 
         for ( auto& c : connections )
         {
-            RigGridBase* grid1 = mainGrid->gridByIndex( c.grid1_Id );
-            RigGridBase* grid2 = mainGrid->gridByIndex( c.grid2_Id );
+            RigGridBase* grid1 = mainGrid->gridByIndex( c.grid1Id );
+            RigGridBase* grid2 = mainGrid->gridByIndex( c.grid2Id );
 
-            RigConnection nncConnection( grid1->reservoirCellIndex( c.grid1_CellIdx - 1 ), grid2->reservoirCellIndex( c.grid2_CellIdx - 1 ) );
+            RigConnection nncConnection( grid1->reservoirCellIndex( c.grid1CellNumber - 1 ),
+                                         grid2->reservoirCellIndex( c.grid2CellNumber - 1 ) );
 
             nncConnections.push_back( nncConnection );
 
-            transmissibilityValues.push_back( c.transValue );
+            transmissibilityValues.push_back( c.transmissibility );
         }
 
         mainGrid->nncData()->setEclipseConnections( nncConnections );
@@ -506,33 +503,29 @@ void RifReaderOpmCommon::transferDynamicNNCData( RigMainGrid* mainGrid )
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RifReaderOpmCommon::transferActiveCells( Opm::EclIO::EGrid&  opmGrid,
-                                              size_t              cellStartIndex,
-                                              RigEclipseCaseData* eclipseCaseData,
-                                              size_t              matrixActiveStartIndex,
-                                              size_t              fractureActiveStartIndex )
+void RifReaderOpmCommon::transferActiveCells( const RifEgridReader& opmGrid,
+                                              size_t                cellStartIndex,
+                                              RigEclipseCaseData*   eclipseCaseData,
+                                              size_t                matrixActiveStartIndex,
+                                              size_t                fractureActiveStartIndex )
 {
-    const int cellCount = opmGrid.totalNumberOfCells();
+    const int cellCount = opmGrid.cellCount();
 
     RigActiveCellInfo* activeCellInfo         = eclipseCaseData->activeCellInfo( RiaDefines::PorosityModelType::MATRIX_MODEL );
     RigActiveCellInfo* fractureActiveCellInfo = eclipseCaseData->activeCellInfo( RiaDefines::PorosityModelType::FRACTURE_MODEL );
 
-    const auto& active_indexes      = opmGrid.active_indexes();
-    const auto& active_frac_indexes = opmGrid.active_frac_indexes();
-
-    // Only use the OPM indexes as active flags. EGrid::set_active_cells() numbers matrix and fracture cells with a shared
-    // counter, which gives wrong result indices when the matrix and fracture active cells differ
+    // Matrix and fracture cells have separate result index numbering
     size_t matrixActiveIndex   = 0;
     size_t fractureActiveIndex = 0;
     for ( int opmCellIndex = 0; opmCellIndex < cellCount; opmCellIndex++ )
     {
-        if ( active_indexes[opmCellIndex] != -1 )
+        if ( opmGrid.isMatrixActive( opmCellIndex ) )
         {
             activeCellInfo->setCellResultIndex( ReservoirCellIndex( cellStartIndex + opmCellIndex ),
                                                 ActiveCellIndex( matrixActiveStartIndex + matrixActiveIndex++ ) );
         }
 
-        if ( active_frac_indexes[opmCellIndex] != -1 )
+        if ( opmGrid.isFractureActive( opmCellIndex ) )
         {
             fractureActiveCellInfo->setCellResultIndex( ReservoirCellIndex( cellStartIndex + opmCellIndex ),
                                                         ActiveCellIndex( fractureActiveStartIndex + fractureActiveIndex++ ) );
@@ -543,13 +536,13 @@ void RifReaderOpmCommon::transferActiveCells( Opm::EclIO::EGrid&  opmGrid,
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RifReaderOpmCommon::transferGeometry( Opm::EclIO::EGrid&  opmMainGrid,
-                                           Opm::EclIO::EGrid&  opmGrid,
+void RifReaderOpmCommon::transferGeometry( RifEgridReader&     opmMainGrid,
+                                           RifEgridReader&     opmGrid,
                                            RigMainGrid*        mainGrid,
                                            RigGridBase*        localGrid,
                                            RigEclipseCaseData* eclipseCaseData )
 {
-    int    cellCount      = opmGrid.totalNumberOfCells();
+    int    cellCount      = opmGrid.cellCount();
     size_t cellStartIndex = mainGrid->reservoirCells().size();
     size_t nodeStartIndex = mainGrid->nodes().size();
 
@@ -562,13 +555,13 @@ void RifReaderOpmCommon::transferGeometry( Opm::EclIO::EGrid&  opmMainGrid,
 
     std::span<cvf::Vec3d> riNodes = mainGrid->allocateNodes( static_cast<size_t>( cellCount ) * 8 );
 
-    opmGrid.loadData();
-    opmGrid.load_grid_data();
+    // Must be loaded before the parallel loop
+    opmGrid.loadGeometry();
 
-    const bool isRadialGrid = opmGrid.is_radial();
+    const bool isRadialGrid = opmGrid.isRadial();
 
     const auto& gridDimension         = opmGrid.dimension();
-    const auto& hostCellGlobalIndices = opmGrid.hostCellsGlobalIndex();
+    const auto& hostCellGlobalIndices = opmGrid.hostCellIndices();
 
     // Compute the center of the LGR radial grid cells for each K layer
     auto radialGridCenterTopLayerOpm = isRadialGrid ? RifOpmRadialGridTools::computeXyCenterForTopOfCells( opmMainGrid, opmGrid, localGrid )
@@ -579,7 +572,7 @@ void RifReaderOpmCommon::transferGeometry( Opm::EclIO::EGrid&  opmMainGrid,
 #pragma omp parallel for
     for ( int opmCellIndex = 0; opmCellIndex < static_cast<int>( localGrid->cellCount() ); opmCellIndex++ )
     {
-        auto opmIJK = opmGrid.ijk_from_global_index( opmCellIndex );
+        auto opmIJK = opmGrid.ijkFromGlobalIndex( opmCellIndex );
 
         double xCenterCoordOpm = 0.0;
         double yCenterCoordOpm = 0.0;
@@ -609,7 +602,7 @@ void RifReaderOpmCommon::transferGeometry( Opm::EclIO::EGrid&  opmMainGrid,
         std::array<double, 8> opmX{};
         std::array<double, 8> opmY{};
         std::array<double, 8> opmZ{};
-        opmGrid.getCellCorners( opmCellIndex, opmX, opmY, opmZ );
+        opmGrid.cellCorners( opmCellIndex, opmX, opmY, opmZ );
 
         // Each cell has 8 nodes, use reservoir cell index and multiply to find first node index for cell
         auto riNodeStartIndex = nodeStartIndex + riReservoirIndex * 8;
@@ -667,8 +660,8 @@ void RifReaderOpmCommon::transferGeometry( Opm::EclIO::EGrid&  opmMainGrid,
 //--------------------------------------------------------------------------------------------------
 bool RifReaderOpmCommon::staticResult( const QString& result, RiaDefines::PorosityModelType matrixOrFracture, std::vector<double>* values )
 {
-    // Active cell info is populated from the EGRID during grid import via transferActiveCells(), which reads ACTNUM from the OPM EGrid
-    // object, or from PORV in the INIT file when INIT and EGRID disagree or the model is dual porosity. Most simulators also write it to
+    // Active cell info is populated from the EGRID during grid import via transferActiveCells(), which reads ACTNUM from the EGRID
+    // file, or from PORV in the INIT file when INIT and EGRID disagree or the model is dual porosity. Most simulators also write it to
     // INIT, but some do not. Derive the values directly from the active cell info to handle both cases consistently.
     if ( result.compare( "ACTNUM", Qt::CaseInsensitive ) == 0 )
     {
@@ -1389,22 +1382,22 @@ std::vector<std::vector<int>> RifReaderOpmCommon::readActiveCellInfoFromPorv( Ri
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RifReaderOpmCommon::updateActiveCellInfo( RigEclipseCaseData*             eclipseCaseData,
-                                               Opm::EclIO::EGrid&              opmGrid,
-                                               std::vector<Opm::EclIO::EGrid>& lgrGrids,
-                                               RigMainGrid*                    mainGrid )
+void RifReaderOpmCommon::updateActiveCellInfo( RigEclipseCaseData*          eclipseCaseData,
+                                               RifEgridReader&              opmGrid,
+                                               std::vector<RifEgridReader>& lgrGrids,
+                                               RigMainGrid*                 mainGrid )
 {
-    auto activeCellInfoPerGrid = readActiveCellInfoFromPorv( eclipseCaseData, opmGrid.porosity_mode() > 0 );
+    auto activeCellInfoPerGrid = readActiveCellInfoFromPorv( eclipseCaseData, opmGrid.porosityMode() > 0 );
 
     int nInfos = (int)activeCellInfoPerGrid.size();
     if ( nInfos > 0 )
     {
         int gridIdx = 0;
-        opmGrid.set_active_cells( activeCellInfoPerGrid[gridIdx++] );
+        opmGrid.setActiveCells( activeCellInfoPerGrid[gridIdx++] );
 
         for ( auto& lgr : lgrGrids )
         {
-            if ( gridIdx < nInfos ) lgr.set_active_cells( activeCellInfoPerGrid[gridIdx++] );
+            if ( gridIdx < nInfos ) lgr.setActiveCells( activeCellInfoPerGrid[gridIdx++] );
         }
     }
 }

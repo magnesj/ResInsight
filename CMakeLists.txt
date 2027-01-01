@@ -651,19 +651,10 @@ endif() # MSVC
 add_subdirectory(ThirdParty/custom-opm-flowdiagnostics)
 add_subdirectory(ThirdParty/custom-opm-flowdiag-app)
 
-# CREATE_OPM_COMMON_KEYWORDS is used to create c++-code for the keywords in
-# opm-common JSON files See description in
-# ThirdParty/custom-opm-common/CMakeLists.txt When changing this flag, it is
-# required to reopen the Visual Studio project
-set(CREATE_OPM_COMMON_KEYWORDS OFF)
-
 add_subdirectory(ThirdParty/custom-opm-common)
-
-if(NOT CREATE_OPM_COMMON_KEYWORDS)
-  add_subdirectory(ThirdParty/custom-opm-common/custom-opm-parser-tests)
-  list(APPEND OPM_LIBRARIES custom-opm-common)
-  set_property(TARGET opm-parser-tests PROPERTY FOLDER "Thirdparty/OPM")
-endif()
+add_subdirectory(ThirdParty/custom-opm-common/custom-opm-parser-tests)
+list(APPEND OPM_LIBRARIES custom-opm-common)
+set_property(TARGET opm-parser-tests PROPERTY FOLDER "Thirdparty/OPM")
 
 list(APPEND OPM_LIBRARIES custom-opm-flowdiagnostics custom-opm-flowdiag-app)
 set_property(TARGET ${OPM_LIBRARIES} PROPERTY FOLDER "Thirdparty/OPM")

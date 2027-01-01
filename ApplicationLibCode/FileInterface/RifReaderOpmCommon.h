@@ -33,9 +33,9 @@ namespace Opm::EclIO
 {
 class EInit;
 class ERst;
-class EGrid;
 } // namespace Opm::EclIO
 
+class RifEgridReader;
 class RigMainGrid;
 class RigActiveCellGrid;
 class RigGridBase;
@@ -75,7 +75,7 @@ public:
 
     static GridDimensions readGridDimensions( const QString& gridFileName );
 
-    // opm-common scales MAPAXES to meter based on the MAPUNITS keyword, while the cell corner coordinates are left in
+    // RifEgridReader scales MAPAXES to meter based on the MAPUNITS keyword, while the cell corner coordinates are left in
     // the units given by GRIDUNIT. Returns the factor required to bring the map axes into grid units.
     static double       mapAxesScaleFactor( const std::string& mapUnits, int gridUnit );
     static std::int64_t restartDataSize( const Opm::EclIO::ERst& restartFile, const std::string& keyword, int reportStepNumber );
@@ -83,20 +83,20 @@ public:
 protected:
     virtual bool importGrid( RigMainGrid* mainGrid, RigEclipseCaseData* caseData );
 
-    void applyMapAxes( const Opm::EclIO::EGrid& opmGrid, RigMainGrid* mainGrid );
+    void applyMapAxes( const RifEgridReader& opmGrid, RigMainGrid* mainGrid );
 
-    void transferActiveCells( Opm::EclIO::EGrid&  opmGrid,
-                              size_t              cellStartIndex,
-                              RigEclipseCaseData* eclipseCaseData,
-                              size_t              matrixActiveStartIndex,
-                              size_t              fractureActiveStartIndex );
-    void transferStaticNNCData( Opm::EclIO::EGrid& opmMainGrid, std::vector<Opm::EclIO::EGrid>& lgrGrids, RigMainGrid* mainGrid );
+    void transferActiveCells( const RifEgridReader& opmGrid,
+                              size_t                cellStartIndex,
+                              RigEclipseCaseData*   eclipseCaseData,
+                              size_t                matrixActiveStartIndex,
+                              size_t                fractureActiveStartIndex );
+    void transferStaticNNCData( const RifEgridReader& opmMainGrid, const std::vector<RifEgridReader>& lgrGrids, RigMainGrid* mainGrid );
 
     bool verifyActiveCellInfo( int activeSizeMat, int activeSizeFrac );
-    void updateActiveCellInfo( RigEclipseCaseData*             eclipseCaseData,
-                               Opm::EclIO::EGrid&              opmGrid,
-                               std::vector<Opm::EclIO::EGrid>& lgrGrids,
-                               RigMainGrid*                    mainGrid );
+    void updateActiveCellInfo( RigEclipseCaseData*          eclipseCaseData,
+                               RifEgridReader&              opmGrid,
+                               std::vector<RifEgridReader>& lgrGrids,
+                               RigMainGrid*                 mainGrid );
 
 private:
     void buildMetaData( RigEclipseCaseData* caseData, caf::ProgressInfo& progress );
@@ -104,8 +104,8 @@ private:
     std::vector<RigEclipseTimeStepInfo> createFilteredTimeStepInfos();
     std::vector<std::vector<int>>       readActiveCellInfoFromPorv( RigEclipseCaseData* eclipseCaseData, bool isDualPorosity );
 
-    void transferGeometry( Opm::EclIO::EGrid&  opmMainGrid,
-                           Opm::EclIO::EGrid&  opmGrid,
+    void transferGeometry( RifEgridReader&     opmMainGrid,
+                           RifEgridReader&     opmGrid,
                            RigMainGrid*        riMainGrid,
                            RigGridBase*        riGrid,
                            RigEclipseCaseData* caseData );

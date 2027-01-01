@@ -19,10 +19,9 @@
 #include "RimcExtractSurfaces.h"
 
 #include "RiaLogging.h"
+#include "RifEgridReader.h"
 #include "RifSurfaceExporter.h"
 #include "RimCommandRouter.h"
-
-#include "opm/io/eclipse/EGrid.hpp"
 
 #include "cafPdmAbstractFieldScriptingCapability.h"
 #include "cafPdmFieldScriptingCapability.h"
@@ -75,8 +74,7 @@ std::expected<QStringList, QString> RimcCommandRouter_extractSurfaces::extractSu
 
     try
     {
-        std::string       filename = gridModelFilename.toStdString();
-        Opm::EclIO::EGrid grid1( filename );
+        RifEgridReader grid1( gridModelFilename.toStdString() );
 
         auto dims = grid1.dimension();
         minI      = minI == -1 ? 0 : minI;
@@ -89,8 +87,8 @@ std::expected<QStringList, QString> RimcCommandRouter_extractSurfaces::extractSu
         for ( auto layer : layers )
         {
             bool bottom   = false;
-            auto xyz_data = grid1.getXYZ_layer( layer, range, bottom );
-            auto mapAxis  = grid1.get_mapaxes();
+            auto xyz_data = grid1.layerCorners( layer, range, bottom );
+            auto mapAxis  = grid1.mapAxes();
 
             // Create surface from coords
 
@@ -105,10 +103,10 @@ std::expected<QStringList, QString> RimcCommandRouter_extractSurfaces::extractSu
                     auto coord1   = xyz_data[startOfCellCoordIndex + cornerIdx];
                     auto cvfCoord = cvf::Vec3d( coord1[0], coord1[1], -coord1[2] );
 
-                    if ( !mapAxis.empty() )
+                    if ( mapAxis )
                     {
-                        cvfCoord[0] += mapAxis[2];
-                        cvfCoord[1] += mapAxis[3];
+                        cvfCoord[0] += ( *mapAxis )[2];
+                        cvfCoord[1] += ( *mapAxis )[3];
                     }
                     vertices.push_back( cvfCoord );
                 }
@@ -167,7 +165,7 @@ bool RimcCommandRouter_extractSurfaces::readMinMaxLayerFromGridFile( const QStri
 {
     try
     {
-        Opm::EclIO::EGrid grid1( gridFileName.toStdString() );
+        RifEgridReader grid1( gridFileName.toStdString() );
 
         auto dims = grid1.dimension();
         minK      = 1;

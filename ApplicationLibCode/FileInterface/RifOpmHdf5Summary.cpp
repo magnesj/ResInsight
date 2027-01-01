@@ -96,10 +96,10 @@ bool RifOpmHdf5Summary::open( const QString& headerFileName, bool includeRestart
         }
     }
 
+    m_headerFileName = headerFileName;
     createAndSetAddresses();
 
-    m_headerFileName = headerFileName;
-    m_unitSystem     = std::nullopt;
+    m_unitSystem = std::nullopt;
 
     return true;
 }
@@ -175,10 +175,11 @@ void RifOpmHdf5Summary::createAndSetAddresses()
 {
     if ( m_eSmry )
     {
-        auto [addresses, smspecIndices, addressToKeywordMap] = RifOpmSummaryTools::buildAddressesSmspecAndKeywordMap( m_eSmry.get() );
-        m_allResultAddresses                                 = addresses;
-        m_adrToSmspecIndices                                 = smspecIndices;
-        m_summaryAddressToKeywordMap                         = addressToKeywordMap;
+        auto [addresses, smspecIndices, addressToKeywordMap] =
+            RifOpmSummaryTools::buildAddressesSmspecAndKeywordMap( m_eSmry.get(), m_headerFileName.toStdString() );
+        m_allResultAddresses         = addresses;
+        m_adrToSmspecIndices         = smspecIndices;
+        m_summaryAddressToKeywordMap = addressToKeywordMap;
     }
 }
 

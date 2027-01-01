@@ -42,7 +42,11 @@ namespace EclIO
 namespace RifOpmSummaryTools
 {
 std::tuple<std::set<RifEclipseSummaryAddress>, std::map<RifEclipseSummaryAddress, size_t>, std::map<RifEclipseSummaryAddress, std::string>>
-    buildAddressesSmspecAndKeywordMap( const Opm::EclIO::ESmry* summaryFile );
+    buildAddressesSmspecAndKeywordMap( const Opm::EclIO::ESmry* summaryFile, const std::string& smspecFileName );
+
+// Position of each summary keyword in the KEYWORDS array of the SMSPEC file, used to identify vectors in H5 summary files.
+// The keyword texts match the ones in Opm::EclIO::ESmry::keywordList()
+std::map<std::string, size_t> smspecKeywordIndices( const std::string& smspecFileName );
 
 std::pair<std::set<RifEclipseSummaryAddress>, std::map<RifEclipseSummaryAddress, std::string>>
     buildAddressesAndKeywordMap( const std::vector<std::string>& keywords );

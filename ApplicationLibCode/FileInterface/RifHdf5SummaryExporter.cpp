@@ -142,7 +142,7 @@ bool RifHdf5SummaryExporter::ensureHdf5FileIsCreated( const std::string& smspecF
                     RifHdf5Exporter exporter( h5FileName );
 
                     writeGeneralSection( exporter, sourceSummaryData );
-                    writeSummaryVectors( exporter, sourceSummaryData );
+                    writeSummaryVectors( exporter, sourceSummaryData, RifOpmSummaryTools::smspecKeywordIndices( smspecFileName ) );
 
                     hdfFilesCreatedCount++;
                 }
@@ -225,7 +225,9 @@ bool RifHdf5SummaryExporter::writeGeneralSection( RifHdf5Exporter& exporter, Opm
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-bool RifHdf5SummaryExporter::writeSummaryVectors( RifHdf5Exporter& exporter, Opm::EclIO::ESmry& sourceSummaryData )
+bool RifHdf5SummaryExporter::writeSummaryVectors( RifHdf5Exporter&                     exporter,
+                                                  Opm::EclIO::ESmry&                   sourceSummaryData,
+                                                  const std::map<std::string, size_t>& smspecKeywordIndices )
 {
     size_t valueCount = sourceSummaryData.numberOfTimeSteps();
     if ( valueCount == 0 ) return false;
@@ -261,7 +263,8 @@ bool RifHdf5SummaryExporter::writeSummaryVectors( RifHdf5Exporter& exporter, Opm
         for ( const auto& address : addresses )
         {
             auto           keyword            = addressToKeywordMap[address];
-            auto           smspecKeywordIndex = sourceSummaryData.getSmspecIndexForKeyword( keyword );
+            const auto     it                 = smspecKeywordIndices.find( keyword );
+            const size_t   smspecKeywordIndex = it != smspecKeywordIndices.end() ? it->second : std::numeric_limits<size_t>::max();
             const QString& smspecKeywordText  = QString( "%1" ).arg( smspecKeywordIndex );
 
             try

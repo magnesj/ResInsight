@@ -69,6 +69,8 @@ public:
     // Boundary conditions
     std::vector<Opm::DeckRecord> bcpropKeywords() const;
     void                         setBcpropKeywords( const std::vector<Opm::DeckRecord>& keywords );
+    std::vector<Opm::DeckRecord> bcmechKeywords() const;
+    void                         setBcmechKeywords( const std::vector<Opm::DeckRecord>& keywords );
 
     RiaModelExportDefines::BoundaryCondition boundaryCondition() const;
     void                                     setBoundaryCondition( RiaModelExportDefines::BoundaryCondition value );
@@ -93,6 +95,7 @@ private:
     std::unique_ptr<RigRefinement> m_refinement;
     std::vector<std::string>       m_keywordsToRemove;
     std::vector<Opm::DeckRecord>   m_bcpropKeywords;
+    std::vector<Opm::DeckRecord>   m_bcmechKeywords;
     BoundaryConditionEnum          m_boundaryCondition;
     double                         m_porvMultiplier;
     QString                        m_inputDeckFileName;
