@@ -110,13 +110,16 @@ void RicExportSectorModelFeature::doExport( RicExportSectorModelUi* exportSettin
     settings.setKeywordsToRemove( keywordsToRemove );
 
     std::vector<Opm::DeckRecord> bcpropKeywords;
+    std::vector<Opm::DeckRecord> bcmechKeywords;
     for ( auto bcprop : exportSettings->bcpropKeywords() )
     {
         Opm::DeckKeyword kw     = bcprop->keyword();
         const auto&      record = kw.getRecord( 0 );
         bcpropKeywords.push_back( record );
+        bcmechKeywords.push_back( bcprop->mechanicalRecord() );
     }
     settings.setBcpropKeywords( bcpropKeywords );
+    settings.setBcmechKeywords( bcmechKeywords );
     settings.setBoundaryCondition( exportSettings->boundaryCondition() );
     settings.setPorvMultiplier( exportSettings->porvMultiplier() );
     settings.setPaddingSettings( exportSettings->paddingSettings() );

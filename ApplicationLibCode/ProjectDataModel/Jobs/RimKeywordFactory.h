@@ -73,6 +73,9 @@ Opm::DeckKeyword faultsKeyword( const RigMainGrid* mainGrid, const cvf::Vec3st& 
 Opm::DeckKeyword bcconKeyword( const std::vector<RigEclipseResultTools::BorderCellFace>& borderCellFaces );
 Opm::DeckKeyword bcpropKeyword( const std::vector<RigEclipseResultTools::BorderCellFace>& boundaryConditions,
                                 const std::vector<Opm::DeckRecord>&                       boundaryConditionProperties );
+// Records without items in mechanicalProperties are skipped. Returns an empty keyword if no record is defined.
+Opm::DeckKeyword bcmechKeyword( const std::vector<RigEclipseResultTools::BorderCellFace>& boundaryConditions,
+                                const std::vector<Opm::DeckRecord>&                       mechanicalProperties );
 Opm::DeckKeyword operaterKeyword( std::string          targetProperty,
                                   int                  regionId,
                                   std::string          equation,

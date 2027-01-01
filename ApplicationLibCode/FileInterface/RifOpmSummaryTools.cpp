@@ -96,7 +96,7 @@ std::string summaryKeyword( const std::string&            keyword,
             return keyword;
         }
         case 'N':
-            return wgname.empty() ? keyword : std::format( "{}:{}", keyword, wgname );
+            return wgname.empty() || wgname == noWgname ? keyword : std::format( "{}:{}", keyword, wgname );
         case 'R':
         {
             if ( num <= 0 ) return "";
@@ -282,6 +282,9 @@ std::pair<std::set<RifEclipseSummaryAddress>, std::map<RifEclipseSummaryAddress,
 //--------------------------------------------------------------------------------------------------
 RifEclipseSummaryAddressDefines::SummaryCategory RifOpmSummaryTools::categoryFromKeyword( const std::string& keyword )
 {
+    // LGR vectors have their own categories, determined by the caller
+    if ( keyword.starts_with( "L" ) ) return SummaryCategory::SUMMARY_INVALID;
+
     auto opmCategory = Opm::EclIO::SummaryNode::category_from_keyword( keyword );
     switch ( opmCategory )
     {
@@ -297,6 +300,10 @@ RifEclipseSummaryAddressDefines::SummaryCategory RifOpmSummaryTools::categoryFro
             return SummaryCategory::SUMMARY_FIELD;
         case Opm::EclIO::SummaryNode::Category::Group:
             return SummaryCategory::SUMMARY_GROUP;
+        case Opm::EclIO::SummaryNode::Category::Node:
+            // Group vectors for network nodes, like GNETPR, are handled as group vectors
+            if ( keyword.starts_with( "G" ) ) return SummaryCategory::SUMMARY_GROUP;
+            break;
     }
 
     return SummaryCategory::SUMMARY_INVALID;

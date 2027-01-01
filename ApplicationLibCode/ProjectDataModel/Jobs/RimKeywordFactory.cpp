@@ -676,6 +676,47 @@ Opm::DeckKeyword bcconKeyword( const std::vector<RigEclipseResultTools::BorderCe
 }
 
 //--------------------------------------------------------------------------------------------------
+/// Add one record per boundary condition face, prefixed by the boundary condition INDEX
+//--------------------------------------------------------------------------------------------------
+static void addBoundaryConditionRecords( Opm::DeckKeyword&                                         kw,
+                                         const std::vector<RigEclipseResultTools::BorderCellFace>& boundaryConditions,
+                                         const std::vector<Opm::DeckRecord>&                       properties )
+{
+    const std::string indexName = Opm::ParserKeywords::BCPROP::INDEX::itemName;
+
+    int bcIndex = 1;
+    // Add one entry per boundary condition
+    for ( const auto& bc : boundaryConditions )
+    {
+        // Find the corresponding property record
+        // The properties vector should be indexed by boundaryCondition - 1
+        int propIndex = bc.boundaryCondition - 1;
+        if ( propIndex >= 0 && propIndex < static_cast<int>( properties.size() ) && properties[propIndex].size() > 0 )
+        {
+            const auto& propRecord = properties[propIndex];
+
+            // Create a new record with the boundary condition INDEX
+            std::vector<Opm::DeckItem> items;
+
+            // Add INDEX field
+            items.push_back( RifOpmDeckTools::item( indexName, bcIndex ) );
+
+            // Copy all items from the property record (which doesn't include INDEX)
+            for ( size_t i = 0; i < propRecord.size(); ++i )
+            {
+                if ( propRecord.getItem( i ).name() != indexName )
+                {
+                    items.push_back( propRecord.getItem( i ) );
+                }
+            }
+
+            kw.addRecord( Opm::DeckRecord{ std::move( items ) } );
+        }
+        bcIndex++;
+    }
+}
+
+//--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
 Opm::DeckKeyword bcpropKeyword( const std::vector<RigEclipseResultTools::BorderCellFace>& boundaryConditions,
@@ -686,40 +727,22 @@ Opm::DeckKeyword bcpropKeyword( const std::vector<RigEclipseResultTools::BorderC
         return Opm::DeckKeyword();
     }
 
-    using B = Opm::ParserKeywords::BCPROP;
-
     Opm::DeckKeyword kw{ Opm::ParserKeywords::BCPROP() };
+    addBoundaryConditionRecords( kw, boundaryConditions, boundaryConditionProperties );
 
-    int bcIndex = 1;
-    // Add one entry per boundary condition
-    for ( const auto& bc : boundaryConditions )
-    {
-        // Find the corresponding property record
-        // The properties vector should be indexed by boundaryCondition - 1
-        int propIndex = bc.boundaryCondition - 1;
-        if ( propIndex >= 0 && propIndex < static_cast<int>( boundaryConditionProperties.size() ) )
-        {
-            const auto& propRecord = boundaryConditionProperties[propIndex];
+    return kw;
+}
 
-            // Create a new record with the boundary condition INDEX
-            std::vector<Opm::DeckItem> items;
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+Opm::DeckKeyword bcmechKeyword( const std::vector<RigEclipseResultTools::BorderCellFace>& boundaryConditions,
+                                const std::vector<Opm::DeckRecord>&                       mechanicalProperties )
+{
+    Opm::DeckKeyword kw{ Opm::ParserKeywords::BCMECH() };
+    addBoundaryConditionRecords( kw, boundaryConditions, mechanicalProperties );
 
-            // Add INDEX field
-            items.push_back( RifOpmDeckTools::item( B::INDEX::itemName, bcIndex ) );
-
-            // Copy all items from the property record (which doesn't include INDEX)
-            for ( size_t i = 0; i < propRecord.size(); ++i )
-            {
-                if ( propRecord.getItem( i ).name() != B::INDEX::itemName )
-                {
-                    items.push_back( propRecord.getItem( i ) );
-                }
-            }
-
-            kw.addRecord( Opm::DeckRecord{ std::move( items ) } );
-        }
-        bcIndex++;
-    }
+    if ( kw.size() == 0 ) return Opm::DeckKeyword();
 
     return kw;
 }

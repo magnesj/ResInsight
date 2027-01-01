@@ -137,14 +137,28 @@ Opm::DeckKeyword RimKeywordBcprop::keyword()
         items.push_back( RifOpmDeckTools::item( B::RATE::itemName, m_rate() ) );
         items.push_back( RifOpmDeckTools::optionalItem( B::PRESSURE::itemName, m_press() ) );
         items.push_back( RifOpmDeckTools::optionalItem( B::TEMPERATURE::itemName, m_temp() ) );
-        items.push_back( RifOpmDeckTools::item( B::MECHTYPE::itemName, m_mechType().text().toStdString() ) );
-        items.push_back( RifOpmDeckTools::item( B::FIXEDX::itemName, m_fixedX() ) );
-        items.push_back( RifOpmDeckTools::item( B::FIXEDY::itemName, m_fixedY() ) );
-        items.push_back( RifOpmDeckTools::item( B::FIXEDZ::itemName, m_fixedZ() ) );
     }
 
     Opm::DeckKeyword kw( ( Opm::ParserKeywords::BCPROP() ) );
     kw.addRecord( Opm::DeckRecord{ std::move( items ) } );
 
     return kw;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+Opm::DeckRecord RimKeywordBcprop::mechanicalRecord() const
+{
+    if ( m_type() == RimKeywordBcprop::Type::FREE || m_mechType() == RimKeywordBcprop::MechType::NONE ) return {};
+
+    using M = Opm::ParserKeywords::BCMECH;
+
+    std::vector<Opm::DeckItem> items;
+    items.push_back( RifOpmDeckTools::item( M::MECHTYPE::itemName, m_mechType().text().toStdString() ) );
+    items.push_back( RifOpmDeckTools::item( M::FIXEDX::itemName, m_fixedX() ) );
+    items.push_back( RifOpmDeckTools::item( M::FIXEDY::itemName, m_fixedY() ) );
+    items.push_back( RifOpmDeckTools::item( M::FIXEDZ::itemName, m_fixedZ() ) );
+
+    return Opm::DeckRecord{ std::move( items ) };
 }

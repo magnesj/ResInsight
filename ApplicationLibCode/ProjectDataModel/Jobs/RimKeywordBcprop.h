@@ -81,6 +81,9 @@ public:
 
     Opm::DeckKeyword keyword();
 
+    // Record for the BCMECH keyword without the INDEX item. Empty if no mechanical boundary condition is defined.
+    Opm::DeckRecord mechanicalRecord() const;
+
 private:
     caf::PdmField<int>                     m_index;
     caf::PdmField<caf::AppEnum<Type>>      m_type;

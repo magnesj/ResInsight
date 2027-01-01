@@ -557,6 +557,15 @@ std::expected<void, QString> RigSimulationInputTool::addBorderBoundaryConditions
             {
                 return std::unexpected( "Failed to insert BCPROP keyword at start of SCHEDULE section" );
             }
+
+            // Existing BCMECH records refer to the replaced boundary condition indices
+            deckFile.removeKeywords( Opm::ParserKeywords::BCMECH::keywordName );
+
+            Opm::DeckKeyword bcmechKw = RimKeywordFactory::bcmechKeyword( borderCellFaces, settings.bcmechKeywords() );
+            if ( bcmechKw.size() > 0 && !deckFile.insertKeywordAtSectionStart( Opm::ParserKeywords::SCHEDULE::keywordName, bcmechKw ) )
+            {
+                return std::unexpected( "Failed to insert BCMECH keyword at start of SCHEDULE section" );
+            }
         }
         else
         {

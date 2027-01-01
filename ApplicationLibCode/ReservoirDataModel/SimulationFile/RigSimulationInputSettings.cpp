@@ -138,6 +138,22 @@ void RigSimulationInputSettings::setBcpropKeywords( const std::vector<Opm::DeckR
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+std::vector<Opm::DeckRecord> RigSimulationInputSettings::bcmechKeywords() const
+{
+    return m_bcmechKeywords;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RigSimulationInputSettings::setBcmechKeywords( const std::vector<Opm::DeckRecord>& keywords )
+{
+    m_bcmechKeywords = keywords;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 RiaModelExportDefines::BoundaryCondition RigSimulationInputSettings::boundaryCondition() const
 {
     return m_boundaryCondition;
