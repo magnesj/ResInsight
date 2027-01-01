@@ -282,6 +282,8 @@ list(APPEND ALL_SOURCE_FILES ${CPP_SOURCES} ${QRC_FILES})
 
 add_library(${PROJECT_NAME} OBJECT ${ALL_SOURCE_FILES})
 
+add_subdirectory(FileInterface/EclipseGridIO)
+
 # NOTE: Scope ENABLE_GRPC/USE_ODB_API to the few files that use them, to avoid a
 # full rebuild of this target on toggle. RiaPreferences.cpp and
 # RimContextCommandBuilder.cpp need both, so combine them into a single
@@ -389,6 +391,8 @@ set(LINK_LIBRARIES
     ${THIRD_PARTY_LIBRARIES}
     ${OPENGL_LIBRARIES}
     ${QT_LIBRARIES}
+    # EclipseGridIO must precede the OPM libraries for single pass linkers
+    EclipseGridIO
     ${OPM_LIBRARIES}
     ${APP_FWK_LIBRARIES}
     ${VIZ_FWK_LIBRARIES}
