@@ -20,7 +20,7 @@
 
 #include "RiaLogging.h"
 
-#include "opm/io/eclipse/EGrid.hpp"
+#include "RifEclipseGrid.h"
 
 #include <algorithm>
 #include <tuple>
@@ -30,19 +30,20 @@
 //--------------------------------------------------------------------------------------------------
 RifOpmCommonFlowDiagGridSource::RifOpmCommonFlowDiagGridSource( const std::string& gridFileName )
 {
-    // The EGrid constructor only indexes the file and reads small topology arrays (GRIDHEAD, ACTNUM, NNC, LGR info). COORD and ZCORN are
+    // RifEclipseGrid only indexes the file and reads small topology arrays (GRIDHEAD, ACTNUM, LGR info) when opened. COORD and ZCORN are
     // loaded lazily on the first geometry access, which is never done here.
-    m_grids.push_back( std::make_unique<Opm::EclIO::EGrid>( gridFileName ) );
+    const RifEclipseGrid mainGrid( gridFileName );
+    m_grids.push_back( std::make_unique<RifEclipseGrid>( mainGrid ) );
 
-    m_lgrNames   = m_grids.front()->list_of_lgrs();
-    m_lgrParents = m_grids.front()->list_of_lgr_parents();
+    m_lgrNames   = mainGrid.lgrNames();
+    m_lgrParents = mainGrid.lgrParentNames();
 
     for ( const auto& lgrName : m_lgrNames )
     {
-        m_grids.push_back( std::make_unique<Opm::EclIO::EGrid>( gridFileName, lgrName ) );
+        m_grids.push_back( std::make_unique<RifEclipseGrid>( mainGrid.localGrid( lgrName ) ) );
     }
 
-    if ( m_grids.front()->hasKey( "NNA1" ) )
+    if ( mainGrid.hasArray( "NNA1" ) )
     {
         RiaLogging::warning( "Flow diagnostics: NNCs between local grids are not supported for opm-common grid import, and are ignored." );
     }
@@ -84,13 +85,13 @@ std::array<int, 3> RifOpmCommonFlowDiagGridSource::dimensions( int gridID ) cons
 //--------------------------------------------------------------------------------------------------
 std::vector<int> RifOpmCommonFlowDiagGridSource::activeToGlobal( int gridID ) const
 {
-    // EGrid marks matrix-inactive cells with -1, also for dual porosity, matching resdata's matrix active cells
-    const auto& activeIndexes = m_grids[gridID]->active_indexes();
+    // Only matrix active cells, also for dual porosity, matching resdata's matrix active cells
+    const auto& grid = *m_grids[gridID];
 
     std::vector<int> globalIndexes;
-    for ( int globalIndex = 0; globalIndex < static_cast<int>( activeIndexes.size() ); globalIndex++ )
+    for ( int globalIndex = 0; globalIndex < grid.cellCount(); globalIndex++ )
     {
-        if ( activeIndexes[globalIndex] >= 0 ) globalIndexes.push_back( globalIndex );
+        if ( grid.isMatrixActive( globalIndex ) ) globalIndexes.push_back( globalIndex );
     }
 
     return globalIndexes;
@@ -108,7 +109,7 @@ std::vector<bool> RifOpmCommonFlowDiagGridSource::activeIsSubdivided( int gridID
     {
         if ( parentGridId( lgrIndex ) != gridID ) continue;
 
-        for ( int hostCell : m_grids[lgrIndex + 1]->hostCellsGlobalIndex() )
+        for ( int hostCell : m_grids[lgrIndex + 1]->hostCellIndices() )
         {
             if ( hostCell >= 0 && hostCell < static_cast<int>( isGlobalCellSubdivided.size() ) ) isGlobalCellSubdivided[hostCell] = true;
         }
@@ -133,17 +134,17 @@ std::vector<Opm::ECLGraphNNC> RifOpmCommonFlowDiagGridSource::nncs() const
 
     for ( int gridID = 0; gridID < numGrids(); gridID++ )
     {
-        // nnc_connections() lists NNC1/NNC2 (TRANNNC) followed by NNCG/NNCL (TRANGL). The input index is the position
+        // nncConnections() lists NNC1/NNC2 (TRANNNC) followed by NNCG/NNCL (TRANGL). The input index is the position
         // within each of these arrays, as used by resdata to map NNC flux vectors in restart files.
         int nncIndex       = 0;
         int globalNncIndex = 0;
 
-        for ( const auto& c : m_grids[gridID]->nnc_connections( gridID ) )
+        for ( const auto& c : m_grids[gridID]->nncConnections( gridID ) )
         {
-            const bool isGlobalLocal = c.grid1_Id != gridID;
+            const bool isGlobalLocal = c.grid1Id != gridID;
             const int  inputIndex    = isGlobalLocal ? globalNncIndex++ : nncIndex++;
 
-            nncs.push_back( { c.grid1_Id, c.grid2_Id, c.grid1_CellIdx - 1, c.grid2_CellIdx - 1, c.transValue, inputIndex } );
+            nncs.push_back( { c.grid1Id, c.grid2Id, c.grid1CellNumber - 1, c.grid2CellNumber - 1, c.transmissibility, inputIndex } );
         }
     }
 
