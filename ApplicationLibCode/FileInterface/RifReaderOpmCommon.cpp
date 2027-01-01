@@ -28,11 +28,11 @@
 #include "RiaResultNames.h"
 #include "RiaStdStringTools.h"
 
-#include "RifEclipseGrid.h"
 #include "RifEclipseOutputFileTools.h"
 #include "RifEclipseReportKeywords.h"
 #include "RifEclipseUnifiedRestartFileAccess.h"
 #include "RifEdfmTools.h"
+#include "RifEgridReader.h"
 #include "RifOpmRadialGridTools.h"
 #include "RifReaderEclipseWell.h"
 
@@ -85,7 +85,7 @@ RifReaderOpmCommon::GridDimensions RifReaderOpmCommon::readGridDimensions( const
 
     try
     {
-        RifEclipseGrid opmGrid( gridFileName.toStdString() );
+        RifEgridReader opmGrid( gridFileName.toStdString() );
 
         const auto& dims       = opmGrid.dimension();
         result.i               = dims[0];
@@ -212,7 +212,7 @@ bool RifReaderOpmCommon::importGrid( RigMainGrid* mainGrid, RigEclipseCaseData* 
 {
     caf::ProgressInfo progInfo( 5, "Importing Eclipse Grid" );
 
-    RifEclipseGrid opmGrid( m_gridFileName );
+    RifEgridReader opmGrid( m_gridFileName );
 
     m_radialGridDetected = opmGrid.isRadial();
 
@@ -255,7 +255,7 @@ bool RifReaderOpmCommon::importGrid( RigMainGrid* mainGrid, RigEclipseCaseData* 
     const auto& lgr_parent_names = opmGrid.lgrParentNames();
     const int   numLGRs          = (int)lgr_names.size();
 
-    std::vector<RifEclipseGrid> lgrGrids;
+    std::vector<RifEgridReader> lgrGrids;
 
     for ( int lgrIdx = 0; lgrIdx < numLGRs; lgrIdx++ )
     {
@@ -360,8 +360,8 @@ bool RifReaderOpmCommon::importGrid( RigMainGrid* mainGrid, RigEclipseCaseData* 
 //--------------------------------------------------------------------------------------------------
 double RifReaderOpmCommon::mapAxesScaleFactor( const std::string& mapUnits, int gridUnit )
 {
-    // RifEclipseGrid scales MAPAXES to meter based on the MAPUNITS keyword. The string comparisons must mirror
-    // RifEclipseGrid exactly, as the intention is to detect what was done and not what the file says.
+    // RifEgridReader scales MAPAXES to meter based on the MAPUNITS keyword. The string comparisons must mirror
+    // RifEgridReader exactly, as the intention is to detect what was done and not what the file says.
     double mapUnitInMeter = 0.0;
     if ( mapUnits == "METRES" )
         mapUnitInMeter = 1.0;
@@ -392,7 +392,7 @@ double RifReaderOpmCommon::mapAxesScaleFactor( const std::string& mapUnits, int 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RifReaderOpmCommon::applyMapAxes( const RifEclipseGrid& opmGrid, RigMainGrid* mainGrid )
+void RifReaderOpmCommon::applyMapAxes( const RifEgridReader& opmGrid, RigMainGrid* mainGrid )
 {
     if ( !opmGrid.mapAxes() ) return;
 
@@ -429,13 +429,13 @@ void RifReaderOpmCommon::applyMapAxes( const RifEclipseGrid& opmGrid, RigMainGri
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RifReaderOpmCommon::transferStaticNNCData( const RifEclipseGrid&              opmMainGrid,
-                                                const std::vector<RifEclipseGrid>& lgrGrids,
+void RifReaderOpmCommon::transferStaticNNCData( const RifEgridReader&              opmMainGrid,
+                                                const std::vector<RifEgridReader>& lgrGrids,
                                                 RigMainGrid*                       mainGrid )
 {
     // nncConnections() throws if the active cell counts differ from the INIT file, e.g. for dual porosity models where the active
     // cells are defined by PORV. Skip static NNCs instead of failing to open the model.
-    std::vector<RifEclipseGrid::Connection> connections;
+    std::vector<RifEgridReader::Connection> connections;
     try
     {
         connections = opmMainGrid.nncConnections( 0 );
@@ -503,7 +503,7 @@ void RifReaderOpmCommon::transferDynamicNNCData( RigMainGrid* mainGrid )
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RifReaderOpmCommon::transferActiveCells( const RifEclipseGrid& opmGrid,
+void RifReaderOpmCommon::transferActiveCells( const RifEgridReader& opmGrid,
                                               size_t                cellStartIndex,
                                               RigEclipseCaseData*   eclipseCaseData,
                                               size_t                matrixActiveStartIndex,
@@ -536,8 +536,8 @@ void RifReaderOpmCommon::transferActiveCells( const RifEclipseGrid& opmGrid,
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RifReaderOpmCommon::transferGeometry( RifEclipseGrid&     opmMainGrid,
-                                           RifEclipseGrid&     opmGrid,
+void RifReaderOpmCommon::transferGeometry( RifEgridReader&     opmMainGrid,
+                                           RifEgridReader&     opmGrid,
                                            RigMainGrid*        mainGrid,
                                            RigGridBase*        localGrid,
                                            RigEclipseCaseData* eclipseCaseData )
@@ -1383,8 +1383,8 @@ std::vector<std::vector<int>> RifReaderOpmCommon::readActiveCellInfoFromPorv( Ri
 ///
 //--------------------------------------------------------------------------------------------------
 void RifReaderOpmCommon::updateActiveCellInfo( RigEclipseCaseData*          eclipseCaseData,
-                                               RifEclipseGrid&              opmGrid,
-                                               std::vector<RifEclipseGrid>& lgrGrids,
+                                               RifEgridReader&              opmGrid,
+                                               std::vector<RifEgridReader>& lgrGrids,
                                                RigMainGrid*                 mainGrid )
 {
     auto activeCellInfoPerGrid = readActiveCellInfoFromPorv( eclipseCaseData, opmGrid.porosityMode() > 0 );

@@ -20,7 +20,7 @@
 
 #include "RiaLogging.h"
 
-#include "RifEclipseGrid.h"
+#include "RifEgridReader.h"
 
 #include <algorithm>
 #include <tuple>
@@ -30,17 +30,17 @@
 //--------------------------------------------------------------------------------------------------
 RifOpmCommonFlowDiagGridSource::RifOpmCommonFlowDiagGridSource( const std::string& gridFileName )
 {
-    // RifEclipseGrid only indexes the file and reads small topology arrays (GRIDHEAD, ACTNUM, LGR info) when opened. COORD and ZCORN are
+    // RifEgridReader only indexes the file and reads small topology arrays (GRIDHEAD, ACTNUM, LGR info) when opened. COORD and ZCORN are
     // loaded lazily on the first geometry access, which is never done here.
-    const RifEclipseGrid mainGrid( gridFileName );
-    m_grids.push_back( std::make_unique<RifEclipseGrid>( mainGrid ) );
+    const RifEgridReader mainGrid( gridFileName );
+    m_grids.push_back( std::make_unique<RifEgridReader>( mainGrid ) );
 
     m_lgrNames   = mainGrid.lgrNames();
     m_lgrParents = mainGrid.lgrParentNames();
 
     for ( const auto& lgrName : m_lgrNames )
     {
-        m_grids.push_back( std::make_unique<RifEclipseGrid>( mainGrid.localGrid( lgrName ) ) );
+        m_grids.push_back( std::make_unique<RifEgridReader>( mainGrid.localGrid( lgrName ) ) );
     }
 
     if ( mainGrid.hasArray( "NNA1" ) )

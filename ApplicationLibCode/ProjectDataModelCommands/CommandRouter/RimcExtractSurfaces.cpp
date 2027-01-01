@@ -19,7 +19,7 @@
 #include "RimcExtractSurfaces.h"
 
 #include "RiaLogging.h"
-#include "RifEclipseGrid.h"
+#include "RifEgridReader.h"
 #include "RifSurfaceExporter.h"
 #include "RimCommandRouter.h"
 
@@ -74,7 +74,7 @@ std::expected<QStringList, QString> RimcCommandRouter_extractSurfaces::extractSu
 
     try
     {
-        RifEclipseGrid grid1( gridModelFilename.toStdString() );
+        RifEgridReader grid1( gridModelFilename.toStdString() );
 
         auto dims = grid1.dimension();
         minI      = minI == -1 ? 0 : minI;
@@ -165,7 +165,7 @@ bool RimcCommandRouter_extractSurfaces::readMinMaxLayerFromGridFile( const QStri
 {
     try
     {
-        RifEclipseGrid grid1( gridFileName.toStdString() );
+        RifEgridReader grid1( gridFileName.toStdString() );
 
         auto dims = grid1.dimension();
         minK      = 1;

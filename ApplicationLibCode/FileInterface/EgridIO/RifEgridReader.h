@@ -33,7 +33,7 @@
 // by ResInsight. The main grid and the LGRs opened with localGrid() share the same file.
 //
 //==================================================================================================
-class RifEclipseGrid
+class RifEgridReader
 {
 public:
     struct Connection
@@ -46,9 +46,9 @@ public:
     };
 
     // Opens the main grid. Throws on failure.
-    explicit RifEclipseGrid( const std::filesystem::path& gridFilePath );
+    explicit RifEgridReader( const std::filesystem::path& gridFilePath );
 
-    RifEclipseGrid localGrid( const std::string& lgrName ) const;
+    RifEgridReader localGrid( const std::string& lgrName ) const;
 
     const std::string&              name() const;
     const std::vector<std::string>& lgrNames() const;
@@ -105,7 +105,7 @@ public:
 private:
     struct FileContent;
 
-    RifEclipseGrid( std::shared_ptr<FileContent> fileContent, const std::string& gridName );
+    RifEgridReader( std::shared_ptr<FileContent> fileContent, const std::string& gridName );
 
     int arrayIndex( const std::string& arrayName ) const;
 

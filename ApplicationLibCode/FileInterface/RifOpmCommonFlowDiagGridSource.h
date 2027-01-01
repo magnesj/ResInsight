@@ -24,10 +24,10 @@
 #include <string>
 #include <vector>
 
-class RifEclipseGrid;
+class RifEgridReader;
 
 //==================================================================================================
-// Grid topology for flow diagnostics read directly from EGRID using RifEclipseGrid. Reads only grid
+// Grid topology for flow diagnostics read directly from EGRID using RifEgridReader. Reads only grid
 // headers, ACTNUM, LGR host cells and NNC arrays, never cell geometry, so it works the same for
 // full and active-cells-only grid import.
 //==================================================================================================
@@ -49,7 +49,7 @@ private:
 
 private:
     // Main grid followed by LGRs, in EGRID order
-    std::vector<std::unique_ptr<RifEclipseGrid>> m_grids;
+    std::vector<std::unique_ptr<RifEgridReader>> m_grids;
     std::vector<std::string>                     m_lgrNames;
     std::vector<std::string>                     m_lgrParents;
 };

@@ -22,7 +22,7 @@
 #include "RiaQStringFormatter.h"
 #include "RiaStdStringTools.h"
 
-#include "EclipseGridIO/RifEclipseGrid.h"
+#include "EgridIO/RifEgridReader.h"
 #include "RifOpmRadialGridTools.h"
 
 #include "RigActiveCellGrid.h"
@@ -58,7 +58,7 @@ bool RifReaderOpmCommonActive::importGrid( RigMainGrid* /* mainGrid*/, RigEclips
 
     caf::ProgressInfo progInfo( 4, "Importing Eclipse Grid" );
 
-    RifEclipseGrid opmGrid( m_gridFileName );
+    RifEgridReader opmGrid( m_gridFileName );
 
     if ( opmGrid.isRadial() )
     {
@@ -109,7 +109,7 @@ bool RifReaderOpmCommonActive::importGrid( RigMainGrid* /* mainGrid*/, RigEclips
     const auto& lgr_parent_names = opmGrid.lgrParentNames();
     const int   numLGRs          = (int)lgr_names.size();
 
-    std::vector<RifEclipseGrid> lgrGrids;
+    std::vector<RifEgridReader> lgrGrids;
 
     // init LGR grids
     for ( int lgrIdx = 0; lgrIdx < numLGRs; lgrIdx++ )
@@ -228,8 +228,8 @@ bool RifReaderOpmCommonActive::importGrid( RigMainGrid* /* mainGrid*/, RigEclips
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RifReaderOpmCommonActive::transferActiveGeometry( RifEclipseGrid&     opmMainGrid,
-                                                       RifEclipseGrid&     opmGrid,
+void RifReaderOpmCommonActive::transferActiveGeometry( RifEgridReader&     opmMainGrid,
+                                                       RifEgridReader&     opmGrid,
                                                        RigActiveCellGrid*  activeGrid,
                                                        RigGridBase*        localGrid,
                                                        RigEclipseCaseData* eclipseCaseData )

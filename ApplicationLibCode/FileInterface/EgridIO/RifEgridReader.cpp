@@ -16,7 +16,7 @@
 //
 /////////////////////////////////////////////////////////////////////////////////
 
-#include "RifEclipseGrid.h"
+#include "RifEgridReader.h"
 
 #include "opm/io/eclipse/EInit.hpp"
 #include "opm/io/eclipse/EclFile.hpp"
@@ -38,7 +38,7 @@ constexpr int FRACTURE_BIT = 2;
 //--------------------------------------------------------------------------------------------------
 /// The parts of the file shared between the main grid and the LGRs
 //--------------------------------------------------------------------------------------------------
-struct RifEclipseGrid::FileContent
+struct RifEgridReader::FileContent
 {
     explicit FileContent( const std::filesystem::path& gridFilePath );
 
@@ -64,7 +64,7 @@ struct RifEclipseGrid::FileContent
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-RifEclipseGrid::FileContent::FileContent( const std::filesystem::path& gridFilePath )
+RifEgridReader::FileContent::FileContent( const std::filesystem::path& gridFilePath )
     : path( gridFilePath )
     , file( gridFilePath.string() )
 {
@@ -140,7 +140,7 @@ RifEclipseGrid::FileContent::FileContent( const std::filesystem::path& gridFileP
 //--------------------------------------------------------------------------------------------------
 /// Returns nullptr if there is no INIT file
 //--------------------------------------------------------------------------------------------------
-Opm::EclIO::EInit* RifEclipseGrid::FileContent::initFile()
+Opm::EclIO::EInit* RifEgridReader::FileContent::initFile()
 {
     if ( !init )
     {
@@ -158,15 +158,15 @@ Opm::EclIO::EInit* RifEclipseGrid::FileContent::initFile()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-RifEclipseGrid::RifEclipseGrid( const std::filesystem::path& gridFilePath )
-    : RifEclipseGrid( std::make_shared<FileContent>( gridFilePath ), MAIN_GRID_NAME )
+RifEgridReader::RifEgridReader( const std::filesystem::path& gridFilePath )
+    : RifEgridReader( std::make_shared<FileContent>( gridFilePath ), MAIN_GRID_NAME )
 {
 }
 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-RifEclipseGrid::RifEclipseGrid( std::shared_ptr<FileContent> fileContent, const std::string& gridName )
+RifEgridReader::RifEgridReader( std::shared_ptr<FileContent> fileContent, const std::string& gridName )
     : m_file( std::move( fileContent ) )
     , m_name( gridName )
 {
@@ -221,15 +221,15 @@ RifEclipseGrid::RifEclipseGrid( std::shared_ptr<FileContent> fileContent, const 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-RifEclipseGrid RifEclipseGrid::localGrid( const std::string& lgrName ) const
+RifEgridReader RifEgridReader::localGrid( const std::string& lgrName ) const
 {
-    return RifEclipseGrid( m_file, lgrName );
+    return RifEgridReader( m_file, lgrName );
 }
 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-const std::string& RifEclipseGrid::name() const
+const std::string& RifEgridReader::name() const
 {
     return m_name;
 }
@@ -237,7 +237,7 @@ const std::string& RifEclipseGrid::name() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-const std::vector<std::string>& RifEclipseGrid::lgrNames() const
+const std::vector<std::string>& RifEgridReader::lgrNames() const
 {
     return m_file->lgrNames;
 }
@@ -245,7 +245,7 @@ const std::vector<std::string>& RifEclipseGrid::lgrNames() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-const std::vector<std::string>& RifEclipseGrid::lgrParentNames() const
+const std::vector<std::string>& RifEgridReader::lgrParentNames() const
 {
     return m_file->lgrParentNames;
 }
@@ -253,7 +253,7 @@ const std::vector<std::string>& RifEclipseGrid::lgrParentNames() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-const std::array<int, 3>& RifEclipseGrid::dimension() const
+const std::array<int, 3>& RifEgridReader::dimension() const
 {
     return m_dimension;
 }
@@ -261,7 +261,7 @@ const std::array<int, 3>& RifEclipseGrid::dimension() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-int RifEclipseGrid::cellCount() const
+int RifEgridReader::cellCount() const
 {
     return m_dimension[0] * m_dimension[1] * m_dimension[2];
 }
@@ -269,7 +269,7 @@ int RifEclipseGrid::cellCount() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::array<int, 3> RifEclipseGrid::ijkFromGlobalIndex( int globalIndex ) const
+std::array<int, 3> RifEgridReader::ijkFromGlobalIndex( int globalIndex ) const
 {
     if ( globalIndex < 0 || globalIndex >= cellCount() ) throw std::invalid_argument( "Global cell index out of range" );
 
@@ -282,7 +282,7 @@ std::array<int, 3> RifEclipseGrid::ijkFromGlobalIndex( int globalIndex ) const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-bool RifEclipseGrid::isRadial() const
+bool RifEgridReader::isRadial() const
 {
     return m_isRadial;
 }
@@ -290,7 +290,7 @@ bool RifEclipseGrid::isRadial() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-int RifEclipseGrid::porosityMode() const
+int RifEgridReader::porosityMode() const
 {
     return m_file->porosityMode;
 }
@@ -298,7 +298,7 @@ int RifEclipseGrid::porosityMode() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-const std::string& RifEclipseGrid::gridUnit() const
+const std::string& RifEgridReader::gridUnit() const
 {
     return m_file->gridUnit;
 }
@@ -306,7 +306,7 @@ const std::string& RifEclipseGrid::gridUnit() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-const std::string& RifEclipseGrid::mapUnits() const
+const std::string& RifEgridReader::mapUnits() const
 {
     return m_file->mapUnits;
 }
@@ -314,7 +314,7 @@ const std::string& RifEclipseGrid::mapUnits() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-const std::optional<std::array<double, 6>>& RifEclipseGrid::mapAxes() const
+const std::optional<std::array<double, 6>>& RifEgridReader::mapAxes() const
 {
     return m_file->mapAxes;
 }
@@ -322,7 +322,7 @@ const std::optional<std::array<double, 6>>& RifEclipseGrid::mapAxes() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-const std::vector<int>& RifEclipseGrid::hostCellIndices() const
+const std::vector<int>& RifEgridReader::hostCellIndices() const
 {
     return m_hostCellIndices;
 }
@@ -330,7 +330,7 @@ const std::vector<int>& RifEclipseGrid::hostCellIndices() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-bool RifEclipseGrid::hasArray( const std::string& arrayName ) const
+bool RifEgridReader::hasArray( const std::string& arrayName ) const
 {
     return m_file->file.hasKey( arrayName );
 }
@@ -338,7 +338,7 @@ bool RifEclipseGrid::hasArray( const std::string& arrayName ) const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RifEclipseGrid::setActiveCells( const std::vector<int>& activeCellInfo )
+void RifEgridReader::setActiveCells( const std::vector<int>& activeCellInfo )
 {
     m_activity.assign( cellCount(), 0 );
     m_activeCellCount         = 0;
@@ -363,7 +363,7 @@ void RifEclipseGrid::setActiveCells( const std::vector<int>& activeCellInfo )
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-bool RifEclipseGrid::isActive( int globalIndex ) const
+bool RifEgridReader::isActive( int globalIndex ) const
 {
     return m_activity[globalIndex] != 0;
 }
@@ -371,7 +371,7 @@ bool RifEclipseGrid::isActive( int globalIndex ) const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-bool RifEclipseGrid::isMatrixActive( int globalIndex ) const
+bool RifEgridReader::isMatrixActive( int globalIndex ) const
 {
     return ( m_activity[globalIndex] & MATRIX_BIT ) != 0;
 }
@@ -379,7 +379,7 @@ bool RifEclipseGrid::isMatrixActive( int globalIndex ) const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-bool RifEclipseGrid::isFractureActive( int globalIndex ) const
+bool RifEgridReader::isFractureActive( int globalIndex ) const
 {
     return ( m_activity[globalIndex] & FRACTURE_BIT ) != 0;
 }
@@ -387,7 +387,7 @@ bool RifEclipseGrid::isFractureActive( int globalIndex ) const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-int RifEclipseGrid::activeCellCount() const
+int RifEgridReader::activeCellCount() const
 {
     return m_activeCellCount;
 }
@@ -395,7 +395,7 @@ int RifEclipseGrid::activeCellCount() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-int RifEclipseGrid::matrixActiveCellCount() const
+int RifEgridReader::matrixActiveCellCount() const
 {
     return m_matrixActiveCellCount;
 }
@@ -403,7 +403,7 @@ int RifEclipseGrid::matrixActiveCellCount() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-int RifEclipseGrid::fractureActiveCellCount() const
+int RifEgridReader::fractureActiveCellCount() const
 {
     return m_fractureActiveCellCount;
 }
@@ -411,7 +411,7 @@ int RifEclipseGrid::fractureActiveCellCount() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RifEclipseGrid::loadGeometry()
+void RifEgridReader::loadGeometry()
 {
     if ( !m_coord.empty() ) return;
 
@@ -429,7 +429,7 @@ void RifEclipseGrid::loadGeometry()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RifEclipseGrid::cellCorners( int globalIndex, std::array<double, 8>& x, std::array<double, 8>& y, std::array<double, 8>& z )
+void RifEgridReader::cellCorners( int globalIndex, std::array<double, 8>& x, std::array<double, 8>& y, std::array<double, 8>& z )
 {
     cellCorners( ijkFromGlobalIndex( globalIndex ), x, y, z, m_isRadial );
 }
@@ -437,7 +437,7 @@ void RifEclipseGrid::cellCorners( int globalIndex, std::array<double, 8>& x, std
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RifEclipseGrid::cellCorners( const std::array<int, 3>& ijk,
+void RifEgridReader::cellCorners( const std::array<int, 3>& ijk,
                                   std::array<double, 8>&    x,
                                   std::array<double, 8>&    y,
                                   std::array<double, 8>&    z,
@@ -513,7 +513,7 @@ void RifEclipseGrid::cellCorners( const std::array<int, 3>& ijk,
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::vector<std::array<float, 3>> RifEclipseGrid::layerCorners( int layer, const std::array<int, 4>& box, bool bottom )
+std::vector<std::array<float, 3>> RifEgridReader::layerCorners( int layer, const std::array<int, 4>& box, bool bottom )
 {
     const auto [i1, i2, j1, j2] = box;
 
@@ -551,7 +551,7 @@ std::vector<std::array<float, 3>> RifEclipseGrid::layerCorners( int layer, const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::vector<RifEclipseGrid::Connection> RifEclipseGrid::nncConnections( int gridId ) const
+std::vector<RifEgridReader::Connection> RifEgridReader::nncConnections( int gridId ) const
 {
     auto* init = m_file->initFile();
     if ( !init ) return {};
@@ -655,7 +655,7 @@ std::vector<RifEclipseGrid::Connection> RifEclipseGrid::nncConnections( int grid
 //--------------------------------------------------------------------------------------------------
 /// Returns -1 if the grid has no array with the given name
 //--------------------------------------------------------------------------------------------------
-int RifEclipseGrid::arrayIndex( const std::string& arrayName ) const
+int RifEgridReader::arrayIndex( const std::string& arrayName ) const
 {
     const auto section = m_file->sections.find( m_name );
     if ( section == m_file->sections.end() ) return -1;

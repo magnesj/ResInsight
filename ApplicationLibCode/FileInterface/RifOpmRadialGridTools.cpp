@@ -25,7 +25,7 @@
 
 #include "ExportCommands/RicExportLgrFeature.h"
 #include "RicCreateTemporaryLgrFeature.h"
-#include "RifEclipseGrid.h"
+#include "RifEgridReader.h"
 
 #include "RigActiveCellInfo.h"
 #include "RigEclipseCaseData.h"
@@ -76,7 +76,7 @@ bool RifOpmRadialGridTools::importCylindricalCoordinates( const std::string& gri
 
         bool lgrIsCreated = false;
 
-        RifEclipseGrid opmMainGrid( gridFilePath );
+        RifEgridReader opmMainGrid( gridFilePath );
 
         if ( opmMainGrid.isRadial() )
         {
@@ -141,7 +141,7 @@ bool RifOpmRadialGridTools::tryConvertRadialGridToCartesianGrid( const std::stri
 
         if ( !isRadialGrid( gridFilePath ) ) return false;
 
-        RifEclipseGrid opmMainGrid( gridFilePath );
+        RifEgridReader opmMainGrid( gridFilePath );
 
         if ( opmMainGrid.isRadial() )
         {
@@ -151,7 +151,7 @@ bool RifOpmRadialGridTools::tryConvertRadialGridToCartesianGrid( const std::stri
         auto lgrNames = opmMainGrid.lgrNames();
         for ( const auto& lgrName : lgrNames )
         {
-            RifEclipseGrid opmLgrGrid = opmMainGrid.localGrid( lgrName );
+            RifEgridReader opmLgrGrid = opmMainGrid.localGrid( lgrName );
 
             if ( opmLgrGrid.isRadial() )
             {
@@ -203,8 +203,8 @@ bool RifOpmRadialGridTools::tryConvertRadialGridToCartesianGrid( const std::stri
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RifOpmRadialGridTools::transferCylindricalCoords( RifEclipseGrid& opmMainGrid,
-                                                       RifEclipseGrid& opmGrid,
+void RifOpmRadialGridTools::transferCylindricalCoords( RifEgridReader& opmMainGrid,
+                                                       RifEgridReader& opmGrid,
                                                        RigMainGrid*    riMainGrid,
                                                        RigGridBase*    riGrid )
 {
@@ -247,8 +247,8 @@ void RifOpmRadialGridTools::transferCylindricalCoords( RifEclipseGrid& opmMainGr
 // 2. Find the closest point on the pillars of the host cell
 // 3. Find the closest point on this pillar, and use this point as the adjusted coordinate for the node
 //--------------------------------------------------------------------------------------------------
-void RifOpmRadialGridTools::convertRadialGridToCartesianGrid( RifEclipseGrid& opmMainGrid,
-                                                              RifEclipseGrid& opmGrid,
+void RifOpmRadialGridTools::convertRadialGridToCartesianGrid( RifEgridReader& opmMainGrid,
+                                                              RifEgridReader& opmGrid,
                                                               RigMainGrid*    riMainGrid,
                                                               RigGridBase*    riGrid )
 {
@@ -312,8 +312,8 @@ void RifOpmRadialGridTools::convertRadialGridToCartesianGrid( RifEclipseGrid& op
 //
 //--------------------------------------------------------------------------------------------------
 void RifOpmRadialGridTools::lockToHostPillars( cvf::Vec3d&         riNode,
-                                               RifEclipseGrid&     opmMainGrid,
-                                               RifEclipseGrid&     opmGrid,
+                                               RifEgridReader&     opmMainGrid,
+                                               RifEgridReader&     opmGrid,
                                                std::array<int, 3>& ijkCell,
                                                int                 hostCellIndex,
                                                int                 opmCellIndex,
@@ -436,7 +436,7 @@ cvf::Vec3d RifOpmRadialGridTools::convertNodeToCartesian( const cvf::Vec3d& node
 ///
 //--------------------------------------------------------------------------------------------------
 std::map<int, std::pair<double, double>>
-    RifOpmRadialGridTools::computeXyCenterForTopOfCells( RifEclipseGrid& opmMainGrid, RifEclipseGrid& opmGrid, RigGridBase* riGrid )
+    RifOpmRadialGridTools::computeXyCenterForTopOfCells( RifEgridReader& opmMainGrid, RifEgridReader& opmGrid, RigGridBase* riGrid )
 {
     if ( !riGrid || riGrid->isMainGrid() ) return {};
 
@@ -495,7 +495,7 @@ std::map<int, std::pair<double, double>>
 ///
 //--------------------------------------------------------------------------------------------------
 std::vector<std::vector<cvf::Vec3d>>
-    RifOpmRadialGridTools::computeSnapToCoordinates( RifEclipseGrid& opmMainGrid, RifEclipseGrid& opmGrid, int mainGridCellIndex, int lgrCellIndex )
+    RifOpmRadialGridTools::computeSnapToCoordinates( RifEgridReader& opmMainGrid, RifEgridReader& opmGrid, int mainGridCellIndex, int lgrCellIndex )
 {
     const auto& hostCellIndices = opmGrid.hostCellIndices();
     auto        lgrIjk          = opmGrid.ijkFromGlobalIndex( lgrCellIndex );

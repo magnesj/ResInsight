@@ -12,7 +12,7 @@ ResInsight does not use the opm-common CMake files. [CMakeLists.txt](CMakeLists.
 
 - No formatting or refactoring commits in the submodule.
 - A patch is added only if the change can be submitted upstream, and an upstream pull request is opened for it.
-- ResInsight specific behaviour belongs in ResInsight. For example, EGRID grid handling (LGR, dual porosity, NNC, active cells) is done by `ApplicationLibCode/FileInterface/EclipseGridIO/RifEclipseGrid`.
+- ResInsight specific behaviour belongs in ResInsight. For example, EGRID grid handling (LGR, dual porosity, NNC, active cells) is done by `ApplicationLibCode/FileInterface/EgridIO/RifEgridReader`.
 
 List the current patches with
 

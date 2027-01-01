@@ -1,6 +1,6 @@
 #include "gtest/gtest.h"
 
-#include "RifEclipseGrid.h"
+#include "RifEgridReader.h"
 
 #include "opm/io/eclipse/EclOutput.hpp"
 
@@ -122,7 +122,7 @@ void writeLgrInitFile( const std::string& filePath, const std::vector<float>& ma
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-TEST( RifEclipseGridTest, GeometryAndDualPorosityActiveCells )
+TEST( RifEgridReaderTest, GeometryAndDualPorosityActiveCells )
 {
     QTemporaryDir tempDir;
     ASSERT_TRUE( tempDir.isValid() );
@@ -144,7 +144,7 @@ TEST( RifEclipseGridTest, GeometryAndDualPorosityActiveCells )
         file.write( "ENDGRID", std::vector<int>{} );
     }
 
-    RifEclipseGrid grid{ filePath };
+    RifEgridReader grid{ filePath };
 
     EXPECT_EQ( ( std::array<int, 3>{ 2, 2, 1 } ), grid.dimension() );
     EXPECT_EQ( 4, grid.cellCount() );
@@ -192,7 +192,7 @@ TEST( RifEclipseGridTest, GeometryAndDualPorosityActiveCells )
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-TEST( RifEclipseGridTest, RadialGrid )
+TEST( RifEgridReaderTest, RadialGrid )
 {
     QTemporaryDir tempDir;
     ASSERT_TRUE( tempDir.isValid() );
@@ -210,7 +210,7 @@ TEST( RifEclipseGridTest, RadialGrid )
         file.write( "ENDGRID", std::vector<int>{} );
     }
 
-    RifEclipseGrid grid{ filePath };
+    RifEgridReader grid{ filePath };
     EXPECT_TRUE( grid.isRadial() );
     EXPECT_EQ( -1, grid.porosityMode() );
     EXPECT_EQ( 1, grid.matrixActiveCellCount() );
@@ -234,7 +234,7 @@ TEST( RifEclipseGridTest, RadialGrid )
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-TEST( RifEclipseGridTest, LocalGridAndNncs )
+TEST( RifEgridReaderTest, LocalGridAndNncs )
 {
     QTemporaryDir tempDir;
     ASSERT_TRUE( tempDir.isValid() );
@@ -243,12 +243,12 @@ TEST( RifEclipseGridTest, LocalGridAndNncs )
     writeLgrGridFile( gridFilePath );
     writeLgrInitFile( tempDir.filePath( "CASE.INIT" ).toStdString(), { 5.0f } );
 
-    RifEclipseGrid mainGrid{ gridFilePath };
+    RifEgridReader mainGrid{ gridFilePath };
     ASSERT_EQ( std::vector<std::string>{ "LGR1" }, mainGrid.lgrNames() );
     ASSERT_EQ( std::vector<std::string>{ "" }, mainGrid.lgrParentNames() );
     EXPECT_EQ( 3, mainGrid.matrixActiveCellCount() );
 
-    RifEclipseGrid lgr = mainGrid.localGrid( "LGR1" );
+    RifEgridReader lgr = mainGrid.localGrid( "LGR1" );
     EXPECT_EQ( ( std::array<int, 3>{ 1, 1, 1 } ), lgr.dimension() );
     EXPECT_EQ( std::vector<int>{ 3 }, lgr.hostCellIndices() );
     EXPECT_EQ( 1, lgr.matrixActiveCellCount() );
@@ -274,7 +274,7 @@ TEST( RifEclipseGridTest, LocalGridAndNncs )
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-TEST( RifEclipseGridTest, InconsistentNncTransmissibilitiesThrows )
+TEST( RifEgridReaderTest, InconsistentNncTransmissibilitiesThrows )
 {
     QTemporaryDir tempDir;
     ASSERT_TRUE( tempDir.isValid() );
@@ -283,6 +283,6 @@ TEST( RifEclipseGridTest, InconsistentNncTransmissibilitiesThrows )
     writeLgrGridFile( gridFilePath );
     writeLgrInitFile( tempDir.filePath( "CASE.INIT" ).toStdString(), { 5.0f, 6.0f } );
 
-    RifEclipseGrid mainGrid{ gridFilePath };
+    RifEgridReader mainGrid{ gridFilePath };
     EXPECT_ANY_THROW( mainGrid.nncConnections( 0 ) );
 }
