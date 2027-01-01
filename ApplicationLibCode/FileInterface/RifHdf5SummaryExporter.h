@@ -18,6 +18,7 @@
 
 #pragma once
 
+#include <map>
 #include <string>
 #include <vector>
 
@@ -52,5 +53,7 @@ public:
 
 private:
     static bool writeGeneralSection( RifHdf5Exporter& exporter, Opm::EclIO::ESmry& sourceSummaryData );
-    static bool writeSummaryVectors( RifHdf5Exporter& exporter, Opm::EclIO::ESmry& sourceSummaryData );
+    static bool writeSummaryVectors( RifHdf5Exporter&                     exporter,
+                                     Opm::EclIO::ESmry&                   sourceSummaryData,
+                                     const std::map<std::string, size_t>& smspecKeywordIndices );
 };

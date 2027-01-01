@@ -9,6 +9,7 @@
 #include "RifEclipseSummaryAddressParser.h"
 #include "RifEclipseSummaryTools.h"
 #include "RifOpmCommonSummary.h"
+#include "RifOpmSummaryTools.h"
 #include "RifReaderEclipseSummary.h"
 #include "RifReaderOpmRft.h"
 
@@ -16,9 +17,9 @@
 // Disable warning from external library to make sure treat warnings as error works
 #pragma warning( disable : 4267 )
 #endif
-#include "opm/io/eclipse/EGrid.hpp"
 #include "opm/io/eclipse/ERft.hpp"
 #include "opm/io/eclipse/ESmry.hpp"
+#include "opm/io/eclipse/EclFile.hpp"
 #include "opm/io/eclipse/ExtESmry.hpp"
 
 #include <QDebug>
@@ -523,31 +524,29 @@ TEST( OpmSummaryTests, ReadSmspecWithoutUnsmryEmptyReader )
 }
 
 //--------------------------------------------------------------------------------------------------
-///
+/// The index of a keyword in the SMSPEC file is used to identify summary vectors in H5 summary files
 //--------------------------------------------------------------------------------------------------
-TEST( OpmSummaryTests, DISABLED_ReadOpmRadialGrid )
+TEST( OpmSummaryTests, SmspecKeywordIndices )
 {
+    const QString fileNames[] = { H5_TEST_DATA_DIRECTORY + "NORNE_ATW2013_RFTPLT_V2.SMSPEC",
+                                  QString( "%1/msw-export/opm-simulation-reference/BASE_MODEL_1.SMSPEC" ).arg( TEST_MODEL_DIR ) };
+
+    for ( const auto& fileName : fileNames )
     {
-        QString filePath = "e:/models/from_equinor_sftp/2021.10.1-Radial-testcase/global-radial/GLOBAL-RADIAL.EGRID";
+        const std::string filePath = fileName.toStdString();
 
-        Opm::EclIO::EGrid eGrid( filePath.toStdString() );
+        const auto indices = RifOpmSummaryTools::smspecKeywordIndices( filePath );
 
-        auto dims = eGrid.dimension();
+        Opm::EclIO::EclFile smspec( filePath );
+        const auto&         keywords = smspec.get<std::string>( "KEYWORDS" );
 
-        size_t cellCount = dims[0] * dims[1] * dims[2];
-
-        std::array<double, 8> X{};
-        std::array<double, 8> Y{};
-        std::array<double, 8> Z{};
-
-        for ( size_t cidx = 0; cidx < cellCount; cidx++ )
+        Opm::EclIO::ESmry eSmry( filePath );
+        for ( const auto& text : eSmry.keywordList() )
         {
-            eGrid.getCellCorners( cidx, X, Y, Z );
-
-            for ( size_t i = 0; i < 8; i++ )
-            {
-                std::cout << X[i] << " " << Y[i] << " " << Z[i] << "\n";
-            }
+            const auto it = indices.find( text );
+            ASSERT_TRUE( it != indices.end() ) << text;
+            ASSERT_LT( it->second, keywords.size() ) << text;
+            EXPECT_EQ( text.substr( 0, text.find( ':' ) ), keywords[it->second] );
         }
     }
 }

@@ -32,17 +32,161 @@
 #endif
 #include "opm/io/eclipse/ESmry.hpp"
 #include "opm/io/eclipse/EclFile.hpp"
+#include "opm/io/eclipse/EclUtil.hpp"
 #include "opm/io/eclipse/ExtESmry.hpp"
+#include "opm/io/eclipse/SummaryNode.hpp"
 
 #include <QFile>
 #include <QFileInfo>
 #include <QRegularExpression>
 
+#include <format>
+#include <limits>
+#include <regex>
+
+namespace
+{
+struct LgrCell
+{
+    std::string        name;
+    std::array<int, 3> ijk;
+};
+
+//--------------------------------------------------------------------------------------------------
+/// Must produce the same text as the private function Opm::EclIO::ESmry::makeKeyString(). An empty string is returned for
+/// entries ESmry does not include in the keyword list.
+//--------------------------------------------------------------------------------------------------
+std::string summaryKeyword( const std::string&            keyword,
+                            const std::string&            wgname,
+                            int                           num,
+                            const std::optional<LgrCell>& lgr,
+                            const std::array<int, 2>&     gridSizeIJ )
+{
+    const std::string noWgname = ":+:+:+:+";
+
+    auto ijkText = [&]()
+    {
+        const int cellIndex = num - 1;
+        const int i         = 1 + cellIndex % gridSizeIJ[0];
+        const int j         = 1 + ( cellIndex / gridSizeIJ[0] ) % gridSizeIJ[1];
+        const int k         = 1 + cellIndex / gridSizeIJ[0] / gridSizeIJ[1];
+        return std::format( "{},{},{}", i, j, k );
+    };
+
+    if ( keyword.empty() ) return "";
+
+    switch ( keyword[0] )
+    {
+        case 'A':
+            return num <= 0 ? "" : std::format( "{}:{}", keyword, num );
+        case 'B':
+            return num <= 0 ? "" : std::format( "{}:{}", keyword, ijkText() );
+        case 'C':
+            return num <= 0 ? "" : std::format( "{}:{}:{}", keyword, wgname, ijkText() );
+        case 'G':
+            return wgname == noWgname ? "" : std::format( "{}:{}", keyword, wgname );
+        case 'L':
+        {
+            if ( !lgr || keyword.size() < 2 ) return keyword;
+
+            const auto& [i, j, k] = lgr->ijk;
+            if ( keyword[1] == 'B' ) return std::format( "{}:{}:{},{},{}", keyword, lgr->name, i, j, k );
+            if ( keyword[1] == 'C' ) return std::format( "{}:{}:{}:{},{},{}", keyword, lgr->name, wgname, i, j, k );
+            if ( keyword[1] == 'W' ) return std::format( "{}:{}:{}", keyword, lgr->name, wgname );
+            return keyword;
+        }
+        case 'N':
+            return wgname.empty() ? keyword : std::format( "{}:{}", keyword, wgname );
+        case 'R':
+        {
+            if ( num <= 0 ) return "";
+
+            const auto isFlow = [&keyword]( size_t pos )
+            {
+                if ( keyword.size() < pos + 2 ) return false;
+                const auto part = keyword.substr( pos, 2 );
+                return part == "FR" || part == "FT";
+            };
+
+            if ( keyword != "RORFR" && ( isFlow( 2 ) || isFlow( 3 ) ) )
+            {
+                const auto [r1, r2] = Opm::EclIO::splitSummaryNumber( num );
+                return std::format( "{}:{}-{}", keyword, r1, r2 );
+            }
+            return std::format( "{}:{}", keyword, num );
+        }
+        case 'S':
+        {
+            if ( Opm::EclIO::SummaryNode::miscellaneous_exception( keyword ) ) return keyword;
+            return wgname == noWgname || num <= 0 ? "" : std::format( "{}:{}:{}", keyword, wgname, num );
+        }
+        case 'W':
+        {
+            if ( wgname == noWgname ) return "";
+
+            static const std::regex wellCompletionKeyword( R"(W[OGWLV][PIGOLCF][RT]L([0-9_]{2}[0-9])?)" );
+            if ( std::regex_match( keyword, wellCompletionKeyword ) ) return std::format( "{}:{}:{}", keyword, wgname, num );
+
+            return std::format( "{}:{}", keyword, wgname );
+        }
+        default:
+            return keyword;
+    }
+}
+} // namespace
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::map<std::string, size_t> RifOpmSummaryTools::smspecKeywordIndices( const std::string& smspecFileName )
+{
+    Opm::EclIO::EclFile smspec( smspecFileName );
+
+    const auto& dimens   = smspec.get<int>( "DIMENS" );
+    const auto& keywords = smspec.get<std::string>( "KEYWORDS" );
+    const auto& wgnames  = smspec.get<std::string>( smspec.hasKey( "WGNAMES" ) ? "WGNAMES" : "NAMES" );
+    const auto& nums     = smspec.get<int>( "NUMS" );
+
+    if ( dimens.size() < 3 || wgnames.size() < keywords.size() || nums.size() < keywords.size() ) return {};
+
+    const std::array<int, 2> gridSizeIJ = { std::max( 1, dimens[1] ), std::max( 1, dimens[2] ) };
+
+    std::vector<std::string> lgrNames;
+    std::vector<int>         lgrI, lgrJ, lgrK;
+    if ( smspec.hasKey( "LGRS" ) )
+    {
+        lgrNames = smspec.get<std::string>( "LGRS" );
+        lgrI     = smspec.get<int>( "NUMLX" );
+        lgrJ     = smspec.get<int>( "NUMLY" );
+        lgrK     = smspec.get<int>( "NUMLZ" );
+    }
+
+    std::map<std::string, size_t> indices;
+    for ( size_t i = 0; i < keywords.size(); i++ )
+    {
+        std::optional<LgrCell> lgr;
+        if ( i < lgrNames.size() && i < lgrI.size() && i < lgrJ.size() && i < lgrK.size() )
+        {
+            lgr = LgrCell{ lgrNames[i], { lgrI[i], lgrJ[i], lgrK[i] } };
+        }
+
+        const auto category = Opm::EclIO::SummaryNode::category_from_keyword( keywords[i] );
+        const auto name     = Opm::EclIO::SummaryNode::normalise_keyword( category, keywords[i] );
+
+        const auto text = summaryKeyword( name, wgnames[i], nums[i], lgr, gridSizeIJ );
+
+        // Duplicated keywords refer to the first occurrence
+        if ( !text.empty() ) indices.try_emplace( text, i );
+    }
+
+    return indices;
+}
+
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
 std::tuple<std::set<RifEclipseSummaryAddress>, std::map<RifEclipseSummaryAddress, size_t>, std::map<RifEclipseSummaryAddress, std::string>>
-    RifOpmSummaryTools::buildAddressesSmspecAndKeywordMap( const Opm::EclIO::ESmry* summaryFile )
+    RifOpmSummaryTools::buildAddressesSmspecAndKeywordMap( const Opm::EclIO::ESmry* summaryFile, const std::string& smspecFileName )
 {
     std::set<RifEclipseSummaryAddress>              addresses;
     std::map<RifEclipseSummaryAddress, size_t>      addressToSmspecIndexMap;
@@ -50,6 +194,8 @@ std::tuple<std::set<RifEclipseSummaryAddress>, std::map<RifEclipseSummaryAddress
 
     if ( summaryFile )
     {
+        const auto keywordIndices = smspecKeywordIndices( smspecFileName );
+
         auto keywords = summaryFile->keywordList();
         for ( const auto& keyword : keywords )
         {
@@ -63,8 +209,8 @@ std::tuple<std::set<RifEclipseSummaryAddress>, std::map<RifEclipseSummaryAddress
             if ( eclAdr.isValid() )
             {
                 addresses.insert( eclAdr );
-                size_t smspecIndex              = summaryFile->getSmspecIndexForKeyword( keyword );
-                addressToSmspecIndexMap[eclAdr] = smspecIndex;
+                const auto it                   = keywordIndices.find( keyword );
+                addressToSmspecIndexMap[eclAdr] = it != keywordIndices.end() ? it->second : std::numeric_limits<size_t>::max();
                 addressToKeywordMap[eclAdr]     = keyword;
             }
         }
