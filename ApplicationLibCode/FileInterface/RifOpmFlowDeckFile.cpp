@@ -50,6 +50,22 @@
 namespace internal
 {
 //--------------------------------------------------------------------------------------------------
+/// Overloads as the return type of Opm::TimeService::timeFromEclipse differs between opm-common versions
+//--------------------------------------------------------------------------------------------------
+[[maybe_unused]] static std::time_t toTimeT( std::time_t time )
+{
+    return time;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+[[maybe_unused]] static std::time_t toTimeT( const Opm::time_point& time )
+{
+    return Opm::TimeService::to_time_t( time );
+}
+
+//--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
 static std::optional<Opm::FileDeck::Index> locateTimeStep( std::unique_ptr<Opm::FileDeck>& fileDeck, int timeStep )
@@ -690,7 +706,7 @@ std::vector<std::time_t> RifOpmFlowDeckFile::dates()
         if ( kw.name() == Opm::ParserKeywords::DATES::keywordName )
         {
             const auto& rec = kw.getRecord( 0 );
-            values.push_back( Opm::TimeService::timeFromEclipse( rec ) );
+            values.push_back( internal::toTimeT( Opm::TimeService::timeFromEclipse( rec ) ) );
         }
     }
 
