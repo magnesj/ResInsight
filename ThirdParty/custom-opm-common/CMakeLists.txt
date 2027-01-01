@@ -21,8 +21,8 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
   )
 endif()
 
-# ResInsight builds a subset of opm-common. The opm-common CMakeLists is not used,
-# as it requires the OPM build system. See update-procedure.md
+# ResInsight builds a subset of opm-common. The opm-common CMakeLists is not
+# used, as it requires the OPM build system. See update-procedure.md
 project(custom-opm-common)
 
 find_package(Boost)
@@ -31,8 +31,8 @@ set(OPM_COMMON_DIR ${CMAKE_CURRENT_SOURCE_DIR}/opm-common)
 set(OPM_GENERATED_DIR ${CMAKE_CURRENT_BINARY_DIR}/generated)
 
 include(FetchContent)
-# opm-common includes <cjson/cJSON.h>. The opm-common module DownloadCjson uses a
-# symlink to provide this, which requires special privileges on Windows
+# opm-common includes <cjson/cJSON.h>. The opm-common module DownloadCjson uses
+# a symlink to provide this, which requires special privileges on Windows
 FetchContent_Declare(
   cjson
   DOWNLOAD_EXTRACT_TIMESTAMP ON
@@ -71,7 +71,9 @@ string(REGEX MATCHALL "opm/[A-Za-z0-9_/]+\\.cpp" genkw_sources
              "${genkw_source_section}"
 )
 if(NOT genkw_sources)
-  message(FATAL_ERROR "Unable to read genkw sources from GenerateKeywords.cmake")
+  message(
+    FATAL_ERROR "Unable to read genkw sources from GenerateKeywords.cmake"
+  )
 endif()
 list(TRANSFORM genkw_sources PREPEND ${OPM_COMMON_DIR}/)
 
@@ -95,7 +97,35 @@ configure_file(
 )
 
 set(generated_keyword_sources ${OPM_GENERATED_DIR}/ParserInit.cpp)
-foreach(name A B C D E F G H I J K L M N O P Q R S T U V W X Y Z)
+foreach(
+  name
+  A
+  B
+  C
+  D
+  E
+  F
+  G
+  H
+  I
+  J
+  K
+  L
+  M
+  N
+  O
+  P
+  Q
+  R
+  S
+  T
+  U
+  V
+  W
+  X
+  Y
+  Z
+)
   list(
     APPEND
     generated_keyword_sources
